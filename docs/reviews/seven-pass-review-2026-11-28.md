@@ -16,7 +16,7 @@ Date: 2026-11-28. The original seven planning passes were author self-review. Im
 
 The newly requested dual host integration requires one React cohort: Review Router already uses 19.2.5, so Desktop's 19.2.4 receives a patch upgrade and the producer is qualified against 19.2.5. This follows the current exact-catalog peer rule rather than masking peer conflicts or duplicating React.
 
-GitHub Device Flow requires an actual registered public Client ID and an enabled Device Flow setting. The settings audit found no dedicated Desktop registration. The existing Review Router App is not repurposed. Protocol fixtures validate pending/slow-down/expiry/cancellation and storage behavior independently; they cannot prove a live OAuth grant.
+GitHub Device Flow requires an actual registered public Client ID and an enabled Device Flow setting. The initial audit found no dedicated Desktop registration; the separate [Agent Teams Desktop PR Monitor](https://github.com/apps/agent-teams-desktop-pr-monitor) App now provides that registration. A live public-client request successfully initialized Device Flow without a private key or server. Protocol fixtures still qualify pending/slow-down/expiry/cancellation and storage behavior separately from a live user grant. Desktop offers explicit repository selection before sign-in; custom registrations cannot inherit the built-in Client ID or installation link. The existing Review Router App remains separate.
 
 The central organization admission checker and released Foundation cohort currently use different compatibility contracts. The adopted local gates remain active, and central registration remains explicitly unclaimed. Public distribution licensing is also unresolved; manifests retain `UNLICENSED` rather than guessing the owner's license.
 
@@ -41,6 +41,14 @@ Automated review findings were checked against the source before correction. The
 | A closed draft row hid its terminal state                                | Render Closed or Merged before the historical draft flag; retain Draft for open draft PRs                                                         |
 | README bounds overclaimed custom transport guarantees                    | Document the built-in fetch bounds and the host's custom transport/credential-provider responsibility                                             |
 
-The Windows profile digest mismatch was independently reproduced from LF/CRLF bytes. A repository text-checkout rule fixes that platform difference without weakening the topology hash check. These corrections and their final source review remain separate from pending remote matrix and host E2E outcomes.
+The Windows profile digest mismatch was independently reproduced from LF/CRLF bytes. A repository text-checkout rule fixes that platform difference without weakening the topology hash check. At that review stage, the remote matrix and host E2E outcomes were still pending. The later matrix result is recorded below; host qualification remains separate.
 
 The subsequent Review Router browser run exposed a long status badge crossing its lane at a medium viewport. A containment assertion reproduced the defect against the earlier package cohort. The shared badge now wraps within its own box; the host browser must pass that same assertion on the fresh cohort. Source-level semantic tests alone do not establish this visual result.
+
+## Host corrections after the initial review
+
+The Desktop review demonstrated that separate before/after CLI identity probes do not prevent an A→B→A account switch during a repository read. Plan revision 11 explicitly replaces the token-free draft with a per-request credential binding: verify the durable account ID under the exact credential, use it only in the bounded child-process environment, and never retain it in a grant, renderer or persistent store. Regression cases cover the account race and secret-bearing failures.
+
+Device refresh recovery keeps a rotated pair private through transient identity/storage failures and an abandoned replacement login. Cancellation before encrypted-store publication makes zero changes; a completed atomic rename remains committed, while later queued sign-out or replacement stays ordered. These corrections reuse existing owners instead of adding a recovery store or authentication service. The coherent Desktop security/lifecycle batch passed 216 tests; the later public-registration and manual installation-action delta passed 14 focused tests. Host-native qualification remains a separate gate.
+
+The shared runtime cohort passed the complete [Linux/Windows/macOS matrix and aggregate](https://github.com/777genius/pr-monitor/actions/runs/46187644664) at `f70e9f3`. Revision 11 documentation passed the complete local route with unchanged package hashes. Current-head remote checks and final host end-to-end receipts remain authoritative for merge; these historical results are not a deployment claim.

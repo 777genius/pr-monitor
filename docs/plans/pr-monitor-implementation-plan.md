@@ -3,10 +3,10 @@ id: plan.pr-monitor
 status: implementation
 approval: owner-continuation
 created: 2026-11-28
-revision: 11
+revision: 12
 ---
 
-# PR Monitor — implementation plan, revision 11
+# PR Monitor — implementation plan, revision 12
 
 ## Goal
 
@@ -94,12 +94,14 @@ CI queues and running jobs are waited to completion through normal mechanisms. A
 
 The package implementation and native local bootstrap exist. On source `6aeb6a479be4c7ed7dd10b7d51886a24e5c3567b`, the complete local `pnpm check` passed 39 semantic, loopback HTTP, real Get Modular and React SSR tests, all seven Foundation capabilities and the packed-consumer check. Review fixes reserve the final head request within the 100-request budget, preserve the latest cooldown deadline, measure relative limits after response receipt, validate calendar dates and distinguish malformed UTF-8 from network failures. Cleanup errors cannot hide an observed authorization or rate-limit status.
 
-The later real browser scenario exposed a shared status badge overflowing its lane at a 900-pixel viewport. The small presentation correction bounds and wraps badge text without changing lane semantics. A browser containment assertion reproduces the prior defect. Native package builds, the native test-project compile and all 39 semantic tests passed on the correction through direct constituent commands; the complete wrapper was terminated under local memory pressure, so final full qualification remains required.
+The later real browser scenario exposed a shared status badge overflowing its lane at a 900-pixel viewport. The small presentation correction bounds and wraps badge text without changing lane semantics. A browser containment assertion reproduced the prior defect and then passed at 1440/900/390 pixels in both themes. Accessible PR row names also include Open, Draft, Closed or Merged, with terminal state taking precedence over a historical draft flag. The complete local `pnpm check` subsequently passed on runtime head `f70e9f3227b59594ccb430af2c2f4999c4f32b6a`; an earlier terminated wrapper attempt is not counted as success.
 
-The initial Linux and macOS matrix jobs passed. Windows exposed checkout CRLF conversion of the raw FMS profile; `.gitattributes` now preserves LF without changing the recorded digest or gate. Remote qualification of the final source is still required; prior jobs and local checks do not certify a later changed tree.
+Windows initially exposed checkout CRLF conversion of the raw FMS profile; `.gitattributes` preserves LF without changing the recorded digest or gate. The full Linux/Windows/macOS matrix and aggregate passed at runtime head `f70e9f3` in [run 46187644664](https://github.com/777genius/pr-monitor/actions/runs/46187644664). The revision 11 custody documentation also passed the complete local route, including all 39 tests; all three package archives stayed byte-identical. Later documentation heads still receive their own required CI, and neither an earlier matrix nor a local result certifies a later tree.
 
 The integrations are tracked in [Agent Teams Desktop PR #1320](https://github.com/777genius/agent-teams-ai/pull/1320) and [Review Router PR #1036](https://github.com/777genius/review-router-ai/pull/1036). Both are ready for normal CI. Each PR records its exact source, executed checks and remaining native qualification. Review Router's component browser proves signed invalidation, visible SSE updates, cooldown and revoked-access clearing; its separate actual Next/session/App/PostgreSQL 17 harness remains a distinct required qualification. The Desktop owner requires `Full qualification`; Review Router requires `Quality Gates` and `Dedicated Release Authority PG17 contract`, with up-to-date branches. No branch protection is changed for this work.
 
-GitHub settings inspection found no dedicated Desktop login registration; the existing Review Router App has Device Flow disabled and remains untouched. Device protocol/storage tests and all other implementation proceed independently. A real fallback login requires a dedicated authorized registration and subsequent human consent; fixture credentials are never substituted for that registration.
+The initial settings audit found no dedicated Desktop login registration. The dedicated [Agent Teams Desktop PR Monitor](https://github.com/apps/agent-teams-desktop-pr-monitor) GitHub App is now registered under `777genius` (App ID `5970965`, public Client ID `Iv23liJbw2OUhvsXiYjV`) with Device Flow enabled and read-only Actions, Checks, Commit statuses, Metadata and Pull requests permissions. Desktop head `f42a15c179c86f2ef163ca11b6373d8b2f7cc5fc` selects it by default and exposes a manual repository-selection link; custom registrations require paired overrides. Its 14 focused configuration/UI tests passed separately from the preceding 216 security/lifecycle tests. A live request to GitHub's device-code endpoint returned HTTP 200 with the expected verification URL and five-second interval, without a private key, client secret or server. No code value was logged or persisted, no token exchange was attempted, and no repository installation or user grant is implied.
+
+Review Router retains its existing App and credential owners. Its existing signed TLS webhook now subscribes to the previously missing `check_suite` and `pull_request_review` events; both saved settings were read back. Repository/organization permissions, recipients and credentials did not change. This configuration result is separate from code merge, host end-to-end qualification and deployment.
 
 The earlier 2,100–3,900 production-LOC estimate preceded the explicit Device Flow and realtime requirements. It is retained only as historical planning context. Prefer small feature-owned implementations and measure actual scope in each PR instead of using the estimate as a correctness claim.
