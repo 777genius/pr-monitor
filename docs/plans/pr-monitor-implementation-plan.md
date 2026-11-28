@@ -3,10 +3,10 @@ id: plan.pr-monitor
 status: implementation
 approval: owner-continuation
 created: 2026-11-28
-revision: 9
+revision: 10
 ---
 
-# PR Monitor — implementation plan, revision 9
+# PR Monitor — implementation plan, revision 10
 
 ## Goal
 
@@ -49,7 +49,7 @@ P3 and P4 can proceed in parallel after the public package contract stabilizes. 
 
 Reuse the existing repository/worktree membership from `performScanWithWorktreeGrouping`. That scan intentionally skips remote identity resolution; resolve the selected registered path lazily through the existing `gitIdentityResolver`. Do not add another scanner or accept arbitrary renderer paths. Integrate through the host tab and pane mechanism; `Sidebar.tsx` is a task sidebar, not the application navigation contract.
 
-The main process first checks `gh auth status --hostname github.com --json hosts`. JSON mode can exit zero for invalid credentials, so require an active successful account. Invoke the existing CLI execution/path helpers and `gh api` with an allowlisted relative GET path. Do not extract, copy or persist CLI tokens. Bind the reader/cache to the active account and invalidate it when authorization or project context changes.
+The main process probes the active credential with `gh api --hostname github.com --method GET /user --jq '{login: .login}'` and validates the bounded login-only result. This also supports authenticated CLI versions predating the JSON auth-status option. Invoke the existing CLI execution/path helpers and use an allowlisted relative GET path for repository reads. Do not extract, copy or persist CLI tokens. Bind the reader/cache to the active account and invalidate it when authorization or project context changes.
 
 If CLI authorization is unavailable, offer a separate GitHub Device Flow. A dedicated registered public Client ID is required; no client secret or new server is needed. Keep device codes, access tokens and refresh tokens in main. Expose only user-facing verification information and an opaque attempt ID. Honor provider polling intervals, `slow_down`, denial, expiry and cancellation. Reuse the host's encryption service in a separate credential-store instance inaccessible through the existing renderer credential API; refuse insecure storage.
 
@@ -88,11 +88,13 @@ CI queues and running jobs are waited to completion through normal mechanisms. A
 
 ## Current execution record
 
-The package implementation and native local bootstrap exist. After independent and automated review, the complete local `pnpm check` passes 39 semantic, loopback HTTP, real Get Modular and React SSR tests, all seven Foundation capabilities and the packed-consumer check. Review fixes reserve the final head request within the 100-request budget, preserve the latest cooldown deadline, measure relative limits after response receipt, validate calendar dates and distinguish malformed UTF-8 from network failures. Cleanup errors cannot hide an observed authorization or rate-limit status.
+The package implementation and native local bootstrap exist. On source `6aeb6a479be4c7ed7dd10b7d51886a24e5c3567b`, the complete local `pnpm check` passed 39 semantic, loopback HTTP, real Get Modular and React SSR tests, all seven Foundation capabilities and the packed-consumer check. Review fixes reserve the final head request within the 100-request budget, preserve the latest cooldown deadline, measure relative limits after response receipt, validate calendar dates and distinguish malformed UTF-8 from network failures. Cleanup errors cannot hide an observed authorization or rate-limit status.
+
+The later real browser scenario exposed a shared status badge overflowing its lane at a 900-pixel viewport. The small presentation correction bounds and wraps badge text without changing lane semantics. A browser containment assertion reproduces the prior defect. Native package builds, the native test-project compile and all 39 semantic tests passed on the correction through direct constituent commands; the complete wrapper was terminated under local memory pressure, so final full qualification remains required.
 
 The initial Linux and macOS matrix jobs passed. Windows exposed checkout CRLF conversion of the raw FMS profile; `.gitattributes` now preserves LF without changing the recorded digest or gate. Remote qualification of the final source is still required; prior jobs and local checks do not certify a later changed tree.
 
-The integrations are tracked in [Agent Teams Desktop PR #1320](https://github.com/777genius/agent-teams-ai/pull/1320) and [Review Router PR #1036](https://github.com/777genius/review-router-ai/pull/1036). Each PR records its exact source, executed checks and remaining native qualification. The Desktop owner requires `Full qualification`; Review Router requires `Quality Gates` and `Dedicated Release Authority PG17 contract`, with up-to-date branches. No branch protection is changed for this work.
+The integrations are tracked in [Agent Teams Desktop PR #1320](https://github.com/777genius/agent-teams-ai/pull/1320) and [Review Router PR #1036](https://github.com/777genius/review-router-ai/pull/1036). Both are ready for normal CI. Each PR records its exact source, executed checks and remaining native qualification. Review Router's component browser proves signed invalidation, visible SSE updates, cooldown and revoked-access clearing; its separate actual Next/session/App/PostgreSQL 17 harness remains a distinct required qualification. The Desktop owner requires `Full qualification`; Review Router requires `Quality Gates` and `Dedicated Release Authority PG17 contract`, with up-to-date branches. No branch protection is changed for this work.
 
 GitHub settings inspection found no dedicated Desktop login registration; the existing Review Router App has Device Flow disabled and remains untouched. Device protocol/storage tests and all other implementation proceed independently. A real fallback login requires a dedicated authorized registration and subsequent human consent; fixture credentials are never substituted for that registration.
 

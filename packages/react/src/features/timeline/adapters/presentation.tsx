@@ -54,7 +54,10 @@ export function Badge({
         color: toneColors[tone],
         fontSize: 11,
         fontWeight: 600,
-        whiteSpace: "nowrap",
+        boxSizing: "border-box",
+        maxWidth: "100%",
+        overflowWrap: "anywhere",
+        whiteSpace: "normal",
       }}
     >
       {children}

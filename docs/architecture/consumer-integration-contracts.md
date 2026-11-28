@@ -36,7 +36,7 @@ The canonical host is [777genius/agent-teams-ai](https://github.com/777genius/ag
 
 Repository grouping is already owned by `performScanWithWorktreeGrouping`, which does not resolve Git identity. Resolve only a selected registered worktree through `gitIdentityResolver`. Accept a host-owned project/worktree identifier, not an arbitrary filesystem path or GitHub URL from the renderer.
 
-Prefer an already authenticated `gh` and use the host's runtime discovery and bounded CLI execution. Parse active successful account state; the JSON command's zero exit status alone is insufficient. `gh api` owns its token and refresh. Validate the exported `isGitHubReadPath` boundary and the authorized repository before execution.
+Prefer an already authenticated `gh` and use the host's runtime discovery and bounded CLI execution. Probe the active credential through a fixed GitHub `/user` GET that selects only the login; validate that result and retain account-switch fencing before and after repository reads. This avoids depending on a newer JSON auth-status flag. `gh api` owns its token and refresh. Validate the exported `isGitHubReadPath` boundary and the authorized repository before execution.
 
 If necessary, a separate host Device Flow uses a dedicated public Client ID. The main process owns polling, expiry, refresh and a dedicated encrypted store. It returns a short verification code/URL and an opaque attempt handle, never the device code or tokens. Actual OAuth scope must be described honestly. The module's GET-only behavior does not reduce a classic OAuth token's granted write scope.
 

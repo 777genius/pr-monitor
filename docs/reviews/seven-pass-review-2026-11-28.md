@@ -42,3 +42,5 @@ Automated review findings were checked against the source before correction. The
 | README bounds overclaimed custom transport guarantees                    | Document the built-in fetch bounds and the host's custom transport/credential-provider responsibility                                             |
 
 The Windows profile digest mismatch was independently reproduced from LF/CRLF bytes. A repository text-checkout rule fixes that platform difference without weakening the topology hash check. These corrections and their final source review remain separate from pending remote matrix and host E2E outcomes.
+
+The subsequent Review Router browser run exposed a long status badge crossing its lane at a medium viewport. A containment assertion reproduced the defect against the earlier package cohort. The shared badge now wraps within its own box; the host browser must pass that same assertion on the fresh cohort. Source-level semantic tests alone do not establish this visual result.
