@@ -1,0 +1,87 @@
+---
+id: plan.pr-monitor
+status: proposed
+date: 2026-11-28
+owner: 777genius/pr-monitor
+revision: 7
+---
+
+# PR Monitor — implementation plan, revision 7
+
+## Goal and boundaries
+
+A reusable **read-only** GitHub PR / Actions timeline, first in **Agent Teams Desktop**, then **Review Router**. Project-specific list and PR detail first; all-repository view later. Show elapsed time, queue wait, job execution, review iterations, merge blockers, stale data and failures. Visual inspiration: Inflight; do not copy its code without verified licensing.
+
+**No** new IAM, backend service, database, custom event bus, dynamic plugin platform, forecast ETA, GitLab adapter or merge/retry write operations in MVP. This repository is planning-only until native gates and actual source are added.
+
+## Architecture authority
+
+Read and follow:
+- [Organization engineering standard](https://github.com/agent-teams-ai/.github/blob/main/docs/engineering-quality-standard.md), [governance](https://github.com/agent-teams-ai/.github/blob/main/GOVERNANCE.md), [new repository admission](https://github.com/agent-teams-ai/.github/blob/main/docs/repository-admission.md), [FMS v1.1](https://github.com/agent-teams-ai/.github/blob/main/docs/architecture/feature-module-standard/v1.1.md).
+- [Identity implementation plan](https://github.com/agent-teams-ai/identity/blob/main/docs/plans/identity-service-implementation-plan.md) and active Identity PRs: copy the **trust-boundary discipline**, not Identity's business model. Identity/Keycloak owns user authentication, products own SCM grants and sessions.
+- [Get Modular CMS](https://github.com/agent-teams-ai/get-modular/blob/main/docs/architecture/common-assembly.md#consumer-module-standard), its public static composition contracts, [Engineering Foundation](https://github.com/agent-teams-ai/engineering-foundation) as dev-only. Refresh exact released package versions, pinned source heads, compatibility and admission before implementation.
+- Audit actual Agent Teams frontend/main-process GitHub/auth/navigation code and Review Router GitHub App/review events before writing host adapters. **Adapt existing contributor-owned code, do not broadly refactor it.**
+
+Repo is under `777genius`, not `agent-teams-ai`: explicitly adopt relevant organization policy locally; do not claim automatic inheritance or registration.
+
+## Ownership and dependency direction
+
+```text
+Agent Teams renderer ─┐
+                      ├─ host adapter → @pr-monitor/react → @pr-monitor/core
+Review Router web ────┘                                  ↑
+             GitHub App server / Desktop main → @pr-monitor/github
+```
+
+- `core`: feature `pull-request-lifecycle`; immutable snapshot/view model, durations, stage projection and semantic provider ports. No React, Electron, HTTP, Octokit, Get Modular or Identity dependencies.
+- `github`: feature `github-pull-requests`; GitHub API mapping, bounded pagination, conditional fetches, rate limits, SHA and attempt correlation. No credential storage.
+- `react`: feature `timeline`; accessible list, lanes and details; only data/callback props. No direct API or tokens.
+- Host-owned integration: Desktop Electron main process, existing local credentials and navigation; Review Router existing GitHub App and review-event APIs. Do **not** create Electron/Review Router distribution packages without demonstrated reuse.
+
+Full FMS v1.1, feature-owned public entrypoints, actual repository-local profile, topology fixtures, strict TS >=7.0.2 and Get Modular CMS static host composition are **implementation requirements**. No empty production packages to fake adoption. Engineering Foundation only for development/conformance. One shared lifecycle model, no duplicated status logic in hosts.
+
+## Authorization and security
+
+Desktop: recognize valid GitHub HTTPS/SSH remotes; use existing host credential integration or consented `gh auth`; Device Flow only if no suitable existing route. Check scopes/SSO; do not copy CLI tokens into a second store. Never put tokens in renderer, Zustand, URLs, logs or AI agent prompts. If app-owned credentials are necessary, use existing OS-secure host storage and verify safe Linux backend; refuse insecure fallback.
+
+Review Router: existing installation access token server-side, scoped to permitted installations and repositories; no second end-user GitHub login solely for PR monitoring. Identity login does not imply GitHub repository permission. Read-only least privilege. Handle 401/403/404, revoked grants, secondary rate limits and offline.
+
+## Data correctness and UX
+
+CI, reviews and merge eligibility are overlapping facts, not one mutually exclusive state machine. Render parallel lanes. Correlate checks and workflow runs with **head SHA**, run ID and **attempt**; distinguish queued, running, completed and conclusions: success, failure, cancelled, timed_out, neutral, skipped, action_required. Skipped/neutral are **not** PASS by default. Never call a PR ready just because CI is green: approvals, branch protection, conflicts and merge queue matter.
+
+Show queue duration, job execution duration and PR wall-clock age separately. Preserve timestamps and source freshness; show unknown/partial instead of fabricated ETA. Support pagination, reruns, matrix jobs and long-running workflows. Desktop: bounded polling/backoff and pause when hidden; Review Router: reuse existing webhook/SSE where available, reconcile after missed events. No authoritative central persistence in v1.
+
+## Delivery sequence and gates
+
+| Phase | Deliverable | Production LOC (estimate) | Evidence |
+|---|---|---:|---|
+| P0 | Source audit, owner ADR, exact stack/tooling pins, actual FMS/CMS profile and native bootstrap | 0–250 | Local architecture/admission checks, recorded source SHAs |
+| P1 | Core lifecycle and GitHub adapter | 650–1,050 | Strict TS, contract fixtures, SHA/attempt/permission tests |
+| P2 | React list, parallel timeline, detail panel | 600–1,000 | Accessibility, deterministic UI tests |
+| P3 | Agent Teams project page, remote detection, auth reuse | 300–650 | Real packaged Windows/macOS E2E, offline and token isolation |
+| P4 | Review Router GitHub App/review-round adapter | 300–650 | Installation scoping and review/webhook E2E |
+| P5 | All-repository view, limits and release hardening | 250–500 | Large-repo, concurrency, rate-limit and cross-repo E2E |
+
+**Production estimate:** 2,100–3,900 LOC; tests/tooling ~1,000–2,000 LOC, ±40% before consumer code audit. Complexity 6/10; confidence 5/10. No guarantee of these numbers.
+
+## Seven rounds of adversarial self-review
+
+1. **Scope:** cut generic observability platform and new backend; GitHub read-only.
+2. **Identity:** separated human sign-in from SCM authorization and token custody.
+3. **Modularity:** three real capability boundaries, static Get Modular composition; no empty packages or dynamic lifecycle.
+4. **UX:** replaced misleading linear PR state with concurrent CI/review/merge lanes.
+5. **Correctness:** introduced SHA/attempt correlation, queue timing and non-PASS skipped/neutral.
+6. **Consumer compatibility:** keep existing Agent Teams and Review Router auth/UI; use narrow host adapters.
+7. **Release discipline:** deferred GitLab, ETA, persistence and write APIs; added source audit, native gates, independent review and packaged E2E.
+
+These are **seven author review passes**, not seven independent approvals or executed tests.
+
+## Acceptance checklist and open questions
+
+- Identify the actual Agent Teams desktop repo/branch and existing frontend extension points; verify Review Router installation permissions.
+- Refresh source baselines and exact compatible public Get Modular / Foundation / FMS versions. Pin reviewed revisions and dependency lock.
+- Obtain owner acceptance for ADRs; enforce full FMS/CMS with real production features and positive/negative fixtures.
+- Validate GitHub remote parsing, missing/revoked scopes, offline, rate limits, stale SHA, reruns, skipped/neutral, merge blockers, matrix jobs, and multi-repo isolation.
+- Run real native checks, integration tests and packaged Desktop E2E before calling code ready. Independent APPROVED required for code merge; CI queue is not failure.
+- Maintain Draft PR until implementation scope is accepted; do not merge the planning PR without explicit owner review.
