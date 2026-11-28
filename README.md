@@ -61,8 +61,8 @@ The host supplies its clock, loading/error state, selection and navigation. Desk
 - Independent workflow run IDs remain independent; only attempts of the same run supersede one another. Matrix jobs and recent previous attempts are retained within declared limits.
 - Green CI describes the observed sources, not branch-protection approval or permission to merge. Neutral, skipped, unknown and incomplete sources do not become a fabricated pass.
 - Job timestamps support queue/execution duration. Workflow `updated_at` is not a completion timestamp, and legacy commit-status timestamps are not execution times.
-- Pagination, job expansion, total requests, cached responses, response size and request duration are bounded. Truncation and unavailable sources are visible.
-- A refresh failure preserves the historical snapshot with an explicit error. Historical running durations freeze at the snapshot timestamp.
+- Pagination, job expansion, total requests and cached responses are bounded. `createFetchTransport` also caps response bodies at 4 MiB and HTTP requests at 20 seconds. Hosts supplying custom transports or credential providers must enforce their own size and time limits. Truncation and unavailable sources are visible.
+- A host can retain a historical snapshot after a transient refresh failure, with an explicit error and frozen running durations. Authorization loss requires clearing the host's private observations and recreating its reader when access is granted again.
 
 The default reader expands up to three pages per source, four workflow runs and two attempts per run. Callers can choose documented bounded limits. GitHub.com is the supported provider/host in this version.
 

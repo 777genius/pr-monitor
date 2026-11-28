@@ -58,10 +58,10 @@ function PullRequestRow({
           <strong style={{ fontSize: 13, fontWeight: 600, overflowWrap: "anywhere", flex: 1 }}>
             {pr.title}
           </strong>
-          {pr.draft ? (
-            <Badge>Draft</Badge>
-          ) : pr.state !== "open" ? (
+          {pr.state !== "open" ? (
             <Badge>{pr.state === "merged" ? "Merged" : "Closed"}</Badge>
+          ) : pr.draft ? (
+            <Badge>Draft</Badge>
           ) : null}
         </span>
         <span style={{ ...mutedStyle, display: "block", marginTop: 5, overflowWrap: "anywhere" }}>

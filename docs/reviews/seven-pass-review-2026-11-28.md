@@ -25,3 +25,20 @@ The central organization admission checker and released Foundation cohort curren
 An initial fresh local build passed 30 semantic, loopback-HTTP, real assembly and React SSR tests. Native architecture witnesses passed six cases, including rejected orphan composition. Foundation's seven active capabilities and a clean packed-consumer install passed in the bootstrap review. Subsequent source/cohort changes require the final full route again.
 
 The [Foundation bootstrap review](foundation-bootstrap-review.md) identifies its configuration fingerprints and limits. Integration PRs must attach host-specific native results and source provenance. Before merge, an independent reviewer inspects the exact changed tree and successful required checks. A review of an earlier working tree, a queued job, a fixture login or SSR alone never qualifies the final deployment.
+
+## Subsequent source-review corrections
+
+Automated review findings were checked against the source before correction. The follow-up independent review found an additional cleanup path that could hide an already observed HTTP status. The full local route then passed 39 tests, with no skips, and all existing architecture, native type/lint, Foundation and packed-consumer gates.
+
+| Finding                                                                  | Correction and regression                                                                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Large expansion exhausted the final head check                           | Reserve one of the same 100 requests for head verification; saturated expansion preserves collected observations and still detects a changed head |
+| Concurrent rate-limit replies shortened the wait                         | Preserve the later deadline; relative and fallback waits begin when the response arrives                                                          |
+| Invalid UTF-8 became a network error                                     | Convert streaming and final decoder failures to invalid provider data while keeping network failures distinct                                     |
+| Early stream exit leaked unread data, and cleanup could hide HTTP errors | Cancel unfinished streams; preserve the original failure or already observed 401/403/404/429 status if cleanup rejects                            |
+| Calendar overflow was accepted                                           | Reject impossible Gregorian dates, with valid leap-day and century regressions                                                                    |
+| Omitted workflow attempts claimed complete expansion                     | Mark detail expansion partial and retain the explicit truncation issue; current workflow-list coverage remains a separate observation             |
+| A closed draft row hid its terminal state                                | Render Closed or Merged before the historical draft flag; retain Draft for open draft PRs                                                         |
+| README bounds overclaimed custom transport guarantees                    | Document the built-in fetch bounds and the host's custom transport/credential-provider responsibility                                             |
+
+The Windows profile digest mismatch was independently reproduced from LF/CRLF bytes. A repository text-checkout rule fixes that platform difference without weakening the topology hash check. These corrections and their final source review remain separate from pending remote matrix and host E2E outcomes.

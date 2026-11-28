@@ -3,10 +3,10 @@ id: plan.pr-monitor
 status: implementation
 approval: owner-continuation
 created: 2026-11-28
-revision: 8
+revision: 9
 ---
 
-# PR Monitor — implementation plan, revision 8
+# PR Monitor — implementation plan, revision 9
 
 ## Goal
 
@@ -88,7 +88,11 @@ CI queues and running jobs are waited to completion through normal mechanisms. A
 
 ## Current execution record
 
-The package implementation and native local bootstrap exist. The initial complete semantic set passed 30 tests, including loopback HTTP, real Get Modular composition and React SSR. These observations do not certify a later changed tree: final local checks, remote matrix results, host E2E and final-source independent review remain required at delivery.
+The package implementation and native local bootstrap exist. After independent and automated review, the complete local `pnpm check` passes 39 semantic, loopback HTTP, real Get Modular and React SSR tests, all seven Foundation capabilities and the packed-consumer check. Review fixes reserve the final head request within the 100-request budget, preserve the latest cooldown deadline, measure relative limits after response receipt, validate calendar dates and distinguish malformed UTF-8 from network failures. Cleanup errors cannot hide an observed authorization or rate-limit status.
+
+The initial Linux and macOS matrix jobs passed. Windows exposed checkout CRLF conversion of the raw FMS profile; `.gitattributes` now preserves LF without changing the recorded digest or gate. Remote qualification of the final source is still required; prior jobs and local checks do not certify a later changed tree.
+
+The integrations are tracked in [Agent Teams Desktop PR #1320](https://github.com/777genius/agent-teams-ai/pull/1320) and [Review Router PR #1036](https://github.com/777genius/review-router-ai/pull/1036). Each PR records its exact source, executed checks and remaining native qualification. The Desktop owner requires `Full qualification`; Review Router requires `Quality Gates` and `Dedicated Release Authority PG17 contract`, with up-to-date branches. No branch protection is changed for this work.
 
 GitHub settings inspection found no dedicated Desktop login registration; the existing Review Router App has Device Flow disabled and remains untouched. Device protocol/storage tests and all other implementation proceed independently. A real fallback login requires a dedicated authorized registration and subsequent human consent; fixture credentials are never substituted for that registration.
 

@@ -86,3 +86,68 @@ await test("Fetch rejects oversized/malformed bodies and forbidden paths without
     200,
   );
 });
+
+await test("invalid UTF-8 stays a provider error and unfinished streams are cancelled", async () => {
+  let cancellations = 0;
+  const invalid = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(Uint8Array.of(0xff));
+    },
+    cancel() {
+      cancellations++;
+      throw new Error("private cleanup failure");
+    },
+  });
+  const transport = createFetchTransport({ fetch: async () => new Response(invalid) });
+  const result = await createGitHubReader({ transport }).list({ repository });
+  assert.ok(!result.ok);
+  assert.equal(result.error.kind, "invalid_response");
+  assert.equal(cancellations, 1);
+  assert.ok(!invalid.locked);
+  assert.ok(!JSON.stringify(result).includes("private cleanup failure"));
+
+  const incomplete = createFetchTransport({ fetch: async () => new Response(Uint8Array.of(0xe2)) });
+  const flushed = await createGitHubReader({ transport: incomplete }).list({ repository });
+  assert.ok(!flushed.ok);
+  assert.equal(flushed.error.kind, "invalid_response");
+
+  const failed = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.error(new TypeError("private network failure"));
+    },
+  });
+  const network = createFetchTransport({ fetch: async () => new Response(failed) });
+  const offline = await createGitHubReader({ transport: network }).list({ repository });
+  assert.ok(!offline.ok);
+  assert.equal(offline.error.kind, "offline");
+  assert.ok(!failed.locked);
+});
+
+await test("response cleanup cannot hide authorization loss or rate limiting", async () => {
+  for (const [status, kind] of [
+    [401, "unauthorized"],
+    [403, "forbidden"],
+    [404, "not_found"],
+    [429, "rate_limited"],
+  ] as const) {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      cancel() {
+        cancelled = true;
+        throw new Error("private cleanup failure");
+      },
+    });
+    const transport = createFetchTransport({
+      fetch: async () =>
+        new Response(body, {
+          status,
+          headers: status === 429 ? { "retry-after": "60" } : {},
+        }),
+    });
+    const result = await createGitHubReader({ transport, now: () => now }).list({ repository });
+    assert.ok(!result.ok);
+    assert.equal(result.error.kind, kind);
+    assert.ok(cancelled);
+    assert.ok(!JSON.stringify(result).includes("private cleanup failure"));
+  }
+});

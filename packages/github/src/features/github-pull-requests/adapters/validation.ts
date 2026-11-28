@@ -44,6 +44,14 @@ export function timestamp(value: unknown): string {
   if (!/^\d{4}-\d\d-\d\dT/.test(result) || !Number.isFinite(Date.parse(result))) {
     throw new InvalidResponse();
   }
+  const year = Number(result.slice(0, 4));
+  const month = Number(result.slice(5, 7));
+  const day = Number(result.slice(8, 10));
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  if (days === undefined || day < 1 || day > days) {
+    throw new InvalidResponse();
+  }
   return result;
 }
 

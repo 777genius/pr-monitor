@@ -8,6 +8,14 @@ export interface FetchTransportOptions {
   readonly fetch?: typeof globalThis.fetch;
 }
 
+function decode(decoder: TextDecoder, chunk?: Uint8Array): string {
+  try {
+    return chunk === undefined ? decoder.decode() : decoder.decode(chunk, { stream: true });
+  } catch {
+    throw new InvalidResponse();
+  }
+}
+
 async function readBoundedJson(response: Response): Promise<unknown> {
   if (!response.body) {
     throw new InvalidResponse();
@@ -16,21 +24,27 @@ async function readBoundedJson(response: Response): Promise<unknown> {
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let body = "";
   let size = 0;
+  let ended = false;
   try {
     for (;;) {
       const chunk = await reader.read();
       if (chunk.done) {
+        ended = true;
         break;
       }
       size += chunk.value.byteLength;
       if (size > 4 * 1024 * 1024) {
-        await reader.cancel();
         throw new InvalidResponse();
       }
-      body += decoder.decode(chunk.value, { stream: true });
+      body += decode(decoder, chunk.value);
     }
-    body += decoder.decode();
+    body += decode(decoder);
   } finally {
+    if (!ended) {
+      await reader.cancel().catch(() => {
+        // Cleanup cannot replace the original decoding, size or network failure.
+      });
+    }
     reader.releaseLock();
   }
   let parsed: unknown;
@@ -75,7 +89,9 @@ export function createFetchTransport(options: FetchTransportOptions = {}): GitHu
       }
     }
     if (response.status !== 200) {
-      await response.body?.cancel();
+      await response.body?.cancel().catch(() => {
+        // The observed HTTP status still governs authorization and cooldown.
+      });
       return { status: response.status, headers, body: null };
     }
     return { status: response.status, headers, body: await readBoundedJson(response) };

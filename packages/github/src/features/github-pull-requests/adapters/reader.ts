@@ -21,7 +21,7 @@ import {
   responseItems,
 } from "./mapping.js";
 import { readPages, type ReadContext, type SourceItems } from "./pagination.js";
-import { createRequestClient } from "./request-client.js";
+import { createRequestClient, type Read } from "./request-client.js";
 import { isRepositoryKey } from "./remote.js";
 import type { GitHubReaderOptions } from "./transport.js";
 import { InvalidResponse, timestamp } from "./validation.js";
@@ -170,9 +170,9 @@ function checksCoverage(sources: Sources): Coverage {
 async function verifyHead(
   prefix: string,
   original: PullRequestSummary,
-  context: ReadContext,
+  read: Read,
 ): Promise<readonly SnapshotIssue[]> {
-  const response = await context.read(`${prefix}/pulls/${original.number}`);
+  const response = await read(`${prefix}/pulls/${original.number}`);
   const current = mapPullRequest(response.body, original.repository);
   if (current.number !== original.number) {
     throw new InvalidResponse();
@@ -193,6 +193,7 @@ async function verifyHead(
 async function getPullRequest(
   request: Parameters<PullRequestReader["get"]>[0],
   context: ReaderContext,
+  verifyRead: Read,
 ): Promise<ReaderResult<PullRequestSnapshot>> {
   const { repository, number } = request.pullRequest;
   if (
@@ -223,7 +224,7 @@ async function getPullRequest(
       ...sources.reviews.issues,
       ...details.issues,
     ];
-    issues.push(...(await verifyHead(prefix, pullRequest, context)));
+    issues.push(...(await verifyHead(prefix, pullRequest, verifyRead)));
     return {
       ok: true,
       value: {
@@ -264,6 +265,8 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
   });
   return {
     list: (request) => listPullRequests(request, context(1, request.signal)),
-    get: (request) => getPullRequest(request, context(100, request.signal)),
+    // Reserve the final request for head verification within the same total limit.
+    get: (request) =>
+      getPullRequest(request, context(99, request.signal), createRead(1, request.signal)),
   };
 }

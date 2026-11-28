@@ -21,10 +21,17 @@ function handleFailure(response: GitHubResponse, state: ClientState, now: string
     rejectHttp(response, now);
   } catch (error) {
     if (error instanceof SourceFailure && error.safe.kind === "rate_limited") {
-      state.cooldown = {
+      const next: ReaderError = {
         ...error.safe,
         retryAt: error.safe.retryAt ?? new Date(Date.parse(now) + 60_000).toISOString(),
       };
+      if (
+        state.cooldown?.retryAt === null ||
+        state.cooldown === null ||
+        Date.parse(state.cooldown.retryAt) < Date.parse(next.retryAt ?? now)
+      ) {
+        state.cooldown = next;
+      }
       throw new SourceFailure(state.cooldown);
     }
     throw error;
@@ -87,7 +94,7 @@ export function createRequestClient(
         return cached.response;
       }
       if (response.status !== 200) {
-        handleFailure(response, state, at);
+        handleFailure(response, state, timestamp(now()));
       }
       remember(path, response, state.cache);
       return response;

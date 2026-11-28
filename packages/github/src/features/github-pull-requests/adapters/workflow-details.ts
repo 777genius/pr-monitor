@@ -29,7 +29,7 @@ async function expandRun(
   const runs: WorkflowRun[] = [];
   const issues: SnapshotIssue[] =
     current.attempt > input.maxAttempts ? [truncated("workflows")] : [];
-  let coverage: Coverage = "complete";
+  let coverage: Coverage = current.attempt > input.maxAttempts ? "partial" : "complete";
   for (
     let attempt = Math.max(1, current.attempt - input.maxAttempts + 1);
     attempt <= current.attempt;

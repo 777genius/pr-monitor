@@ -72,6 +72,23 @@ function render(value: PullRequestSnapshot = snapshot, error?: ReaderError): str
   return renderToStaticMarkup(<PullRequestTimeline snapshot={value} now={now} error={error} />);
 }
 
+await test("terminal list states take precedence over the historical draft flag", () => {
+  for (const state of ["open", "closed", "merged"] as const) {
+    const html = renderToStaticMarkup(
+      <PullRequestList
+        items={[{ ...snapshot.pullRequest, state, draft: true }]}
+        onSelect={() => {
+          // Static rendering does not dispatch selection.
+        }}
+      />,
+    );
+    assert.match(html, state === "open" ? />Draft</ : state === "closed" ? />Closed</ : />Merged</);
+    if (state !== "open") {
+      assert.doesNotMatch(html, />Draft</);
+    }
+  }
+});
+
 await test("green CI, pending review and unknown merge eligibility remain separate accessible lanes", () => {
   const html = render();
   assert.match(html, /aria-label="CI lane"/);
