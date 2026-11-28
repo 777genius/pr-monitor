@@ -72,18 +72,30 @@ function render(value: PullRequestSnapshot = snapshot, error?: ReaderError): str
   return renderToStaticMarkup(<PullRequestTimeline snapshot={value} now={now} error={error} />);
 }
 
-await test("terminal list states take precedence over the historical draft flag", () => {
-  for (const state of ["open", "closed", "merged"] as const) {
+await test("list accessible names expose state and terminal states override the historical draft flag", () => {
+  for (const [state, draft, label] of [
+    ["open", false, "Open"],
+    ["open", true, "Draft"],
+    ["closed", true, "Closed"],
+    ["merged", true, "Merged"],
+  ] as const) {
     const html = renderToStaticMarkup(
       <PullRequestList
-        items={[{ ...snapshot.pullRequest, state, draft: true }]}
+        items={[{ ...snapshot.pullRequest, state, draft }]}
         onSelect={() => {
           // Static rendering does not dispatch selection.
         }}
       />,
     );
-    assert.match(html, state === "open" ? />Draft</ : state === "closed" ? />Closed</ : />Merged</);
-    if (state !== "open") {
+    assert.ok(
+      html.includes(
+        `aria-label="Open pull request #42: Keep checks and reviews separate (${label})"`,
+      ),
+    );
+    if (label !== "Open") {
+      assert.ok(html.includes(`>${label}<`));
+    }
+    if (label !== "Draft") {
       assert.doesNotMatch(html, />Draft</);
     }
   }

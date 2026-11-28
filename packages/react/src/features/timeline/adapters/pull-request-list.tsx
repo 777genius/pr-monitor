@@ -42,12 +42,20 @@ function PullRequestRow({
   const background = selected
     ? "var(--pr-monitor-selected, rgba(104, 126, 210, 0.12))"
     : "transparent";
+  const state =
+    pr.state === "merged"
+      ? "Merged"
+      : pr.state === "closed"
+        ? "Closed"
+        : pr.draft
+          ? "Draft"
+          : "Open";
   return (
     <li>
       <button
         type="button"
         aria-current={selected ? "true" : undefined}
-        aria-label={`Open pull request #${pr.number}: ${pr.title}`}
+        aria-label={`Open pull request #${pr.number}: ${pr.title} (${state})`}
         onClick={() => {
           onSelect(pr);
         }}
@@ -58,11 +66,7 @@ function PullRequestRow({
           <strong style={{ fontSize: 13, fontWeight: 600, overflowWrap: "anywhere", flex: 1 }}>
             {pr.title}
           </strong>
-          {pr.state !== "open" ? (
-            <Badge>{pr.state === "merged" ? "Merged" : "Closed"}</Badge>
-          ) : pr.draft ? (
-            <Badge>Draft</Badge>
-          ) : null}
+          {state !== "Open" ? <Badge>{state}</Badge> : null}
         </span>
         <span style={{ ...mutedStyle, display: "block", marginTop: 5, overflowWrap: "anywhere" }}>
           {pr.author} · {pr.headBranch} → {pr.baseBranch}
