@@ -92,3 +92,17 @@ These are **seven author review passes**, not seven independent approvals or exe
 - Existing main-process IPC entry points include `src/main/ipc/projects.ts`, `src/main/ipc/handlers.ts`, `src/main/ipc/review.ts`, `src/main/ipc/extensions.ts`. These are **candidates for audit**, not proven extension contracts. No renderer-side token transport is authorized.
 - Review Router canonical source is not yet verified: `agent-teams-ai/review-router-ai` was inaccessible via the current GitHub connection. Do not infer current GitHub App scopes or backend contract.
 - This evidence does **not** establish local builds, packaged E2E or accepted FMS/CMS adoption. Next inspect specific IPC/preload/renderer navigation code and exact lock versions before editing Desktop.
+
+## Desktop integration audit — verified source entrypoints
+
+Read the current `777genius/agent-teams-ai` main source. `src/main/ipc/projects.ts` already registers `get-projects` and `get-repository-groups`, and its handler calls `projectScanner.scanWithWorktreeGrouping()`. Reuse this repository grouping; do not add a competing repository scanner. `src/preload/index.ts` and `src/preload/constants/ipcChannels.ts` are the bridge surfaces to inspect before exposing a read-only, validated PR-monitor IPC method. `src/renderer/App.tsx` and `src/renderer/components/layout/Sidebar.tsx` are navigation surfaces to inspect before adding the page. Existing `src/main/ipc/handlers.ts` controls handler registration; avoid direct renderer-to-GitHub API requests.
+
+**Qualification caveat:** these are observed file paths and actual project IPC behavior, not an accepted host extension contract. Confirm branch freshness and tests before editing host code. Electron packaged E2E must use sandbox projects per Desktop `AGENTS.md`; the `pnpm dev:mcp` path is for development UI verification, not packaged release evidence.
+
+### Minimal Desktop E2E acceptance scenario
+1. Fixture repo with GitHub HTTPS remote and authorized read-only credential → project PR page appears and returns one PR with current SHA.
+2. Equivalent SSH remote → same repo identity; non-GitHub remote → page hidden or unsupported state.
+3. Workflow queued → running → success and separate review pending → green CI does not claim merge-ready.
+4. Workflow rerun attempt 2 and updated PR head → historical attempt remains visible, old SHA is not presented as current.
+5. Missing/revoked auth, rate limit, disconnected network → bounded failure/stale UI, no token in renderer logs or IPC payloads.
+6. Windows and macOS packaged Electron E2E must verify the real main/preload/renderer boundary; simulated API tests alone do not qualify packaged E2E.
