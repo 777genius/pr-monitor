@@ -3,10 +3,10 @@ id: plan.pr-monitor
 status: implementation
 approval: owner-continuation
 created: 2026-11-28
-revision: 10
+revision: 11
 ---
 
-# PR Monitor — implementation plan, revision 10
+# PR Monitor — implementation plan, revision 11
 
 ## Goal
 
@@ -49,7 +49,11 @@ P3 and P4 can proceed in parallel after the public package contract stabilizes. 
 
 Reuse the existing repository/worktree membership from `performScanWithWorktreeGrouping`. That scan intentionally skips remote identity resolution; resolve the selected registered path lazily through the existing `gitIdentityResolver`. Do not add another scanner or accept arbitrary renderer paths. Integrate through the host tab and pane mechanism; `Sidebar.tsx` is a task sidebar, not the application navigation contract.
 
-The main process probes the active credential with `gh api --hostname github.com --method GET /user --jq '{login: .login}'` and validates the bounded login-only result. This also supports authenticated CLI versions predating the JSON auth-status option. Invoke the existing CLI execution/path helpers and use an allowlisted relative GET path for repository reads. Do not extract, copy or persist CLI tokens. Bind the reader/cache to the active account and invalidate it when authorization or project context changes.
+The main process probes the active credential with `gh api --hostname github.com --method GET /user --jq '{id: .id}'` and validates the bounded durable user ID. This supports authenticated CLI versions predating the JSON auth-status option. Invoke the existing CLI execution/path helpers and use an allowlisted relative GET path for repository reads.
+
+Revision 11 explicitly replaces the initial token-free transport design after review demonstrated an A→B→A account-switch race: checking identity before and after separate CLI processes cannot bind the intervening read. Before each repository GET, main obtains the current token with the official `gh auth token --hostname github.com`, validates `/user` under that exact token and requires the granted user ID. Both requests use the same private child-process `GH_TOKEN` binding. Keep the credential only for that bounded operation; never persist it, place it in argv/global environment, return it to the renderer, log it or retain it in the reader/cache. Disable inherited CLI tracing and replace secret-bearing subprocess errors. The existing consent, fixed-host/read-path restrictions and account/context cancellation remain required. This changes the draft's credential custody mechanism without broadening the user's GitHub grant.
+
+GitHub CLI owns credential storage and refresh. Reacquire tokens on demand because refreshable CLI credentials may rotate or expire; environment tokens are not refreshed by `gh`. CLI 2.80 supports the needed token command and environment precedence. Do not use a stored token for another inactive account as fallback. Bind the reader/cache to the granted durable account ID and invalidate it on observed authorization or project context changes. See the [official token command](https://cli.github.com/manual/gh_auth_token), [environment contract](https://cli.github.com/manual/gh_help_environment) and [refreshable credential guidance](https://docs.github.com/en/github-cli/github-cli/authenticating-with-github-cli#using-expiring-refreshable-tokens).
 
 If CLI authorization is unavailable, offer a separate GitHub Device Flow. A dedicated registered public Client ID is required; no client secret or new server is needed. Keep device codes, access tokens and refresh tokens in main. Expose only user-facing verification information and an opaque attempt ID. Honor provider polling intervals, `slow_down`, denial, expiry and cancellation. Reuse the host's encryption service in a separate credential-store instance inaccessible through the existing renderer credential API; refuse insecure storage.
 
