@@ -1,0 +1,228 @@
+import type {
+  Check,
+  Conclusion,
+  ExecutionStatus,
+  PullRequestSummary,
+  RepositoryKey,
+  Review,
+  WorkflowJob,
+  WorkflowRun,
+} from "@pr-monitor/core";
+import {
+  array,
+  boolean,
+  integer,
+  InvalidResponse,
+  optionalTimestamp,
+  record,
+  safeUrl,
+  sha,
+  string,
+  timestamp,
+} from "./validation.js";
+
+function executionStatus(value: unknown): ExecutionStatus {
+  switch (value) {
+    case "queued":
+    case "in_progress":
+    case "completed":
+    case "waiting":
+    case "pending":
+    case "requested":
+      return value;
+    default:
+      return "unknown";
+  }
+}
+
+function conclusion(value: unknown): Conclusion | null {
+  switch (value) {
+    case null:
+    case undefined:
+      return null;
+    case "success":
+    case "failure":
+    case "cancelled":
+    case "timed_out":
+    case "neutral":
+    case "skipped":
+    case "action_required":
+    case "stale":
+    case "startup_failure":
+      return value;
+    default:
+      return "unknown";
+  }
+}
+
+export function mapPullRequest(value: unknown, repository: RepositoryKey): PullRequestSummary {
+  const row = record(value);
+  const head = record(row.head);
+  const base = record(row.base);
+  const baseRepo = record(base.repo);
+  const baseOwner = record(baseRepo.owner);
+  if (
+    string(baseOwner.login).toLowerCase() !== repository.owner.toLowerCase() ||
+    string(baseRepo.name).toLowerCase() !== repository.repo.toLowerCase()
+  ) {
+    throw new InvalidResponse();
+  }
+  const state = row.state;
+  if (state !== "open" && state !== "closed") {
+    throw new InvalidResponse();
+  }
+  const number = integer(row.number);
+  return {
+    repository,
+    number,
+    title: string(row.title),
+    url: `https://github.com/${repository.owner}/${repository.repo}/pull/${number}`,
+    author: row.user === null ? "deleted-user" : string(record(row.user).login, 100),
+    headSha: sha(head.sha),
+    headBranch: string(head.ref, 512),
+    baseBranch: string(base.ref, 512),
+    state:
+      (row.merged_at !== null && row.merged_at !== undefined) || row.merged === true
+        ? "merged"
+        : state,
+    draft: boolean(row.draft),
+    createdAt: timestamp(row.created_at),
+    updatedAt: timestamp(row.updated_at),
+  };
+}
+
+export function mapCheck(value: unknown): Check {
+  const row = record(value);
+  const name = string(row.name, 512);
+  const appId =
+    row.app === null || row.app === undefined ? "unknown" : String(integer(record(row.app).id));
+  return {
+    id: `check-${integer(row.id)}`,
+    context: `check:${appId}:${name}`,
+    name,
+    headSha: sha(row.head_sha),
+    status: executionStatus(row.status),
+    conclusion: conclusion(row.conclusion),
+    startedAt: optionalTimestamp(row.started_at),
+    completedAt: optionalTimestamp(row.completed_at),
+    url: safeUrl(row.html_url),
+    source: "check",
+  };
+}
+
+export function mapStatus(value: unknown, headSha: string): Check {
+  const row = record(value);
+  const name = string(row.context, 512);
+  const state = row.state;
+  return {
+    id: `status-${integer(row.id)}`,
+    context: `status:${name}`,
+    name,
+    headSha,
+    status:
+      state === "pending"
+        ? "pending"
+        : state === "success" || state === "failure" || state === "error"
+          ? "completed"
+          : "unknown",
+    conclusion:
+      state === "success" ? "success" : state === "failure" || state === "error" ? "failure" : null,
+    // Status posting timestamps are not job start/completion timestamps.
+    startedAt: null,
+    completedAt: null,
+    url: safeUrl(row.target_url),
+    source: "status",
+  };
+}
+
+export function mapJob(value: unknown): WorkflowJob {
+  const row = record(value);
+  return {
+    id: integer(row.id),
+    name: string(row.name, 512),
+    status: executionStatus(row.status),
+    conclusion: conclusion(row.conclusion),
+    createdAt: optionalTimestamp(row.created_at),
+    startedAt: optionalTimestamp(row.started_at),
+    completedAt: optionalTimestamp(row.completed_at),
+    url: safeUrl(row.html_url),
+  };
+}
+
+export function mapRun(
+  value: unknown,
+  repository: RepositoryKey,
+  jobs: readonly WorkflowJob[] = [],
+): WorkflowRun {
+  const row = record(value);
+  const id = integer(row.id);
+  return {
+    id,
+    workflowId: integer(row.workflow_id),
+    name: row.name === null || row.name === undefined ? "Workflow" : string(row.name, 512),
+    headSha: sha(row.head_sha),
+    attempt: integer(row.run_attempt),
+    status: executionStatus(row.status),
+    conclusion: conclusion(row.conclusion),
+    createdAt: timestamp(row.created_at),
+    startedAt: optionalTimestamp(row.run_started_at),
+    updatedAt: timestamp(row.updated_at),
+    url: `https://github.com/${repository.owner}/${repository.repo}/actions/runs/${id}/attempts/${integer(row.run_attempt)}`,
+    jobs,
+  };
+}
+
+export function mapReview(value: unknown): Review {
+  const row = record(value);
+  const id = integer(row.id);
+  let state: Review["state"];
+  switch (row.state) {
+    case "APPROVED":
+      state = "approved";
+      break;
+    case "CHANGES_REQUESTED":
+      state = "changes_requested";
+      break;
+    case "COMMENTED":
+      state = "commented";
+      break;
+    case "DISMISSED":
+      state = "dismissed";
+      break;
+    case "PENDING":
+      state = "pending";
+      break;
+    default:
+      state = "unknown";
+  }
+  return {
+    id,
+    state,
+    author:
+      row.user === null || row.user === undefined
+        ? `deleted-user-${id}`
+        : string(record(row.user).login, 100),
+    commitSha: row.commit_id === null || row.commit_id === undefined ? null : sha(row.commit_id),
+    submittedAt: optionalTimestamp(row.submitted_at),
+    url: safeUrl(row.html_url),
+  };
+}
+
+export function responseItems(body: unknown, key?: string): readonly unknown[] {
+  return array(key !== undefined ? record(body)[key] : body);
+}
+
+export function mapMerge(body: unknown): {
+  readonly mergeable: boolean | null;
+  readonly state: string;
+} {
+  const row = record(body);
+  return {
+    mergeable:
+      row.mergeable === null || row.mergeable === undefined ? null : boolean(row.mergeable),
+    state:
+      row.mergeable_state === null || row.mergeable_state === undefined
+        ? "unknown"
+        : string(row.mergeable_state, 64),
+  };
+}

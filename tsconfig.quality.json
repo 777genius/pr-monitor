@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "paths": {
+      "@pr-monitor/core": ["./packages/core/src/index.ts"],
+      "@pr-monitor/github": ["./packages/github/src/index.ts"],
+      "@pr-monitor/github/module": ["./packages/github/src/module.ts"],
+      "@pr-monitor/react": ["./packages/react/src/index.ts"]
+    }
+  },
+  "include": ["packages/**/*.ts", "packages/**/*.tsx", "tools/**/*.ts", "tests/**/*.ts"],
+  "exclude": ["packages/*/dist", ".test-build", "node_modules"]
+}

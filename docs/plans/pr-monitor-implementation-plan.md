@@ -1,108 +1,95 @@
 ---
 id: plan.pr-monitor
-status: proposed
-date: 2026-11-28
-owner: 777genius/pr-monitor
-revision: 7
+status: implementation
+approval: owner-continuation
+created: 2026-11-28
+revision: 8
 ---
 
-# PR Monitor — implementation plan, revision 7
+# PR Monitor — implementation plan, revision 8
 
-## Goal and boundaries
+## Goal
 
-A reusable **read-only** GitHub PR / Actions timeline, first in **Agent Teams Desktop**, then **Review Router**. Project-specific list and PR detail first; all-repository view later. Show elapsed time, queue wait, job execution, review iterations, merge blockers, stale data and failures. Visual inspiration: Inflight; do not copy its code without verified licensing.
+Implement one reusable GitHub PR and Actions monitor, integrate it as a separate Agent Teams Electron feature and integrate Review Router through its existing GitHub App. The owner explicitly authorized implementation, host PRs, fixes, end-to-end verification and merge after successful gates. The later clarification requires authenticated `gh` first on Desktop, a separate serverless GitHub login fallback, and near-realtime Review Router updates.
 
-**No** new IAM, backend service, database, custom event bus, dynamic plugin platform, forecast ETA, GitLab adapter or merge/retry write operations in MVP. This repository is planning-only until native gates and actual source are added.
+Keep the product read-only. Show a project/repository PR list, current-head checks, recent workflow attempts/jobs, review history, independent CI/review/merge lanes, elapsed time, source freshness and failures. All-repository aggregation, ETA, GitLab, merge/retry operations and a generic plugin platform remain outside this bounded first version.
 
-## Architecture authority
+## Authority and reviewed sources
 
-Read and follow:
-- [Organization engineering standard](https://github.com/agent-teams-ai/.github/blob/main/docs/engineering-quality-standard.md), [governance](https://github.com/agent-teams-ai/.github/blob/main/GOVERNANCE.md), [new repository admission](https://github.com/agent-teams-ai/.github/blob/main/docs/repository-admission.md), [FMS v1.1](https://github.com/agent-teams-ai/.github/blob/main/docs/architecture/feature-module-standard/v1.1.md).
-- [Identity implementation plan](https://github.com/agent-teams-ai/identity/blob/main/docs/plans/identity-service-implementation-plan.md) and active Identity PRs: copy the **trust-boundary discipline**, not Identity's business model. Identity/Keycloak owns user authentication, products own SCM grants and sessions.
-- [Get Modular CMS](https://github.com/agent-teams-ai/get-modular/blob/main/docs/architecture/common-assembly.md#consumer-module-standard), its public static composition contracts, [Engineering Foundation](https://github.com/agent-teams-ai/engineering-foundation) as dev-only. Refresh exact released package versions, pinned source heads, compatibility and admission before implementation.
-- Audit actual Agent Teams frontend/main-process GitHub/auth/navigation code and Review Router GitHub App/review events before writing host adapters. **Adapt existing contributor-owned code, do not broadly refactor it.**
+Follow Clean Architecture, SOLID, DRY, FMS v1.1 and the public Get Modular CMS. The [architecture register](../architecture/README.md) records immutable source revisions, released dependency versions, the adopted machine-readable profile and the central admission compatibility limitation. Identity is the reference for dependency direction and trust boundaries, not a new dependency or an SCM authorization provider.
 
-Repo is under `777genius`, not `agent-teams-ai`: explicitly adopt relevant organization policy locally; do not claim automatic inheritance or registration.
+The initial plan incorrectly treated Identity main as executable guidance, Review Router's canonical repository as unresolved, Desktop's sidebar as navigation, and repository-group scanning as supplying resolved Git identity. Source inspection corrected these assumptions. The actual consumers are `777genius/agent-teams-ai` and `777genius/review-router-ai`.
 
-## Ownership and dependency direction
+## Ownership
 
-```text
-Agent Teams renderer ─┐
-                      ├─ host adapter → @pr-monitor/react → @pr-monitor/core
-Review Router web ────┘                                  ↑
-             GitHub App server / Desktop main → @pr-monitor/github
-```
+| Owner                | Feature                  | Responsibility                                                                          |
+| -------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| `@pr-monitor/core`   | `pull-request-lifecycle` | Read models, reader port, durations and pure lifecycle projection                       |
+| `@pr-monitor/github` | `github-pull-requests`   | Validated bounded GitHub reads, API mapping and real static composition                 |
+| `@pr-monitor/react`  | `timeline`               | Data/callback presentation, accessible list/history and parallel lanes                  |
+| Agent Teams Desktop  | `pr-monitor`             | Project binding, CLI/device auth, main/preload IPC, navigation and polling              |
+| Review Router        | `pr-monitor`             | Existing actor/repository authorization, App transport, durable invalidation and web UI |
 
-- `core`: feature `pull-request-lifecycle`; immutable snapshot/view model, durations, stage projection and semantic provider ports. No React, Electron, HTTP, Octokit, Get Modular or Identity dependencies.
-- `github`: feature `github-pull-requests`; GitHub API mapping, bounded pagination, conditional fetches, rate limits, SHA and attempt correlation. No credential storage.
-- `react`: feature `timeline`; accessible list, lanes and details; only data/callback props. No direct API or tokens.
-- Host-owned integration: Desktop Electron main process, existing local credentials and navigation; Review Router existing GitHub App and review-event APIs. Do **not** create Electron/Review Router distribution packages without demonstrated reuse.
+Core has no runtime dependencies. Hosts call public package exports and share status rules. There is no Electron package, Review Router wrapper package, custom dependency container, new database, token service or new backend solely for this feature. Each real feature has only the layers it uses; executable ownership and import checks reject scaffolding that merely resembles the standard.
 
-Full FMS v1.1, feature-owned public entrypoints, actual repository-local profile, topology fixtures, strict TS >=7.0.2 and Get Modular CMS static host composition are **implementation requirements**. No empty production packages to fake adoption. Engineering Foundation only for development/conformance. One shared lifecycle model, no duplicated status logic in hosts.
+## Delivery sequence
 
-## Authorization and security
+| Phase | Concrete work                                                                       | Acceptance                                                                                                       |
+| ----- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| P0    | Audit source, select released cohort, adopt actual FMS/CMS profile and native gates | Pinned sources; positive/negative architecture fixtures; all maintained source checked                           |
+| P1    | Core projection and GitHub reader                                                   | Head/attempt/provider identity, incomplete data, authorization/rate/offline behavior and bounded requests        |
+| P2    | React list/timeline and reusable composition                                        | Accessible SSR regressions; no UI token/fetch; real Get Modular wiring and clean packed consumer                 |
+| P3    | Desktop feature and CLI/device login                                                | Host-native gates, isolated credentials and cancellation, actual Electron main/preload/renderer scenario         |
+| P4    | Review Router feature and App realtime                                              | Actor/tenant/repository checks, verified webhook invalidation, actual SSE/browser refresh scenario               |
+| P5    | Independent review, remote checks and PR delivery                                   | Review tied to final source; successful required CI; merge authorized code and verify resulting default branches |
 
-Desktop: recognize valid GitHub HTTPS/SSH remotes; use existing host credential integration or consented `gh auth`; Device Flow only if no suitable existing route. Check scopes/SSO; do not copy CLI tokens into a second store. Never put tokens in renderer, Zustand, URLs, logs or AI agent prompts. If app-owned credentials are necessary, use existing OS-secure host storage and verify safe Linux backend; refuse insecure fallback.
+P3 and P4 can proceed in parallel after the public package contract stabilizes. Ship the three tarballs as one source-identified cohort through existing host vendor conventions. Public npm publication is not necessary to consume the module. No public release is claimed while manifests remain `UNLICENSED`.
 
-Review Router: existing installation access token server-side, scoped to permitted installations and repositories; no second end-user GitHub login solely for PR monitoring. Identity login does not imply GitHub repository permission. Read-only least privilege. Handle 401/403/404, revoked grants, secondary rate limits and offline.
+## Desktop implementation
 
-## Data correctness and UX
+Reuse the existing repository/worktree membership from `performScanWithWorktreeGrouping`. That scan intentionally skips remote identity resolution; resolve the selected registered path lazily through the existing `gitIdentityResolver`. Do not add another scanner or accept arbitrary renderer paths. Integrate through the host tab and pane mechanism; `Sidebar.tsx` is a task sidebar, not the application navigation contract.
 
-CI, reviews and merge eligibility are overlapping facts, not one mutually exclusive state machine. Render parallel lanes. Correlate checks and workflow runs with **head SHA**, run ID and **attempt**; distinguish queued, running, completed and conclusions: success, failure, cancelled, timed_out, neutral, skipped, action_required. Skipped/neutral are **not** PASS by default. Never call a PR ready just because CI is green: approvals, branch protection, conflicts and merge queue matter.
+The main process first checks `gh auth status --hostname github.com --json hosts`. JSON mode can exit zero for invalid credentials, so require an active successful account. Invoke the existing CLI execution/path helpers and `gh api` with an allowlisted relative GET path. Do not extract, copy or persist CLI tokens. Bind the reader/cache to the active account and invalidate it when authorization or project context changes.
 
-Show queue duration, job execution duration and PR wall-clock age separately. Preserve timestamps and source freshness; show unknown/partial instead of fabricated ETA. Support pagination, reruns, matrix jobs and long-running workflows. Desktop: bounded polling/backoff and pause when hidden; Review Router: reuse existing webhook/SSE where available, reconcile after missed events. No authoritative central persistence in v1.
+If CLI authorization is unavailable, offer a separate GitHub Device Flow. A dedicated registered public Client ID is required; no client secret or new server is needed. Keep device codes, access tokens and refresh tokens in main. Expose only user-facing verification information and an opaque attempt ID. Honor provider polling intervals, `slow_down`, denial, expiry and cancellation. Reuse the host's encryption service in a separate credential-store instance inaccessible through the existing renderer credential API; refuse insecure storage.
 
-## Delivery sequence and gates
+An ordinary OAuth `repo` scope grants broader permissions than this module uses. UI and documentation must describe the actual grant and must not call that token read-only. A GitHub App Device Flow may use finer installation permissions, but it still needs an explicitly configured dedicated registration. Do not borrow `gh`'s Client ID or silently repurpose Review Router's App.
 
-| Phase | Deliverable | Production LOC (estimate) | Evidence |
-|---|---|---:|---|
-| P0 | Source audit, owner ADR, exact stack/tooling pins, actual FMS/CMS profile and native bootstrap | 0–250 | Local architecture/admission checks, recorded source SHAs |
-| P1 | Core lifecycle and GitHub adapter | 650–1,050 | Strict TS, contract fixtures, SHA/attempt/permission tests |
-| P2 | React list, parallel timeline, detail panel | 600–1,000 | Accessibility, deterministic UI tests |
-| P3 | Agent Teams project page, remote detection, auth reuse | 300–650 | Real packaged Windows/macOS E2E, offline and token isolation |
-| P4 | Review Router GitHub App/review-round adapter | 300–650 | Installation scoping and review/webhook E2E |
-| P5 | All-repository view, limits and release hardening | 250–500 | Large-repo, concurrency, rate-limit and cross-repo E2E |
+The repository monitor uses bounded polling, pauses while hidden, cancels obsolete reads and rejects stale selection responses. Both IPC and local HTTP reads preserve host repository authorization; HTTP cannot establish a native auth grant. Sender trust includes the expected top-frame URL/origin, not just a WebContents ID.
 
-**Production estimate:** 2,100–3,900 LOC; tests/tooling ~1,000–2,000 LOC, ±40% before consumer code audit. Complexity 6/10; confidence 5/10. No guarantee of these numbers.
+## Review Router implementation
 
-## Seven rounds of adversarial self-review
+Reuse the existing signed-in actor, workspace/repository visibility and installation-scoped Octokit factory. Human session identity alone never grants repository access. Recheck the allowed installation/repository on every read and while a browser stream remains connected. Never send an installation token or raw webhook payload to the browser.
 
-1. **Scope:** cut generic observability platform and new backend; GitHub read-only.
-2. **Identity:** separated human sign-in from SCM authorization and token custody.
-3. **Modularity:** three real capability boundaries, static Get Modular composition; no empty packages or dynamic lifecycle.
-4. **UX:** replaced misleading linear PR state with concurrent CI/review/merge lanes.
-5. **Correctness:** introduced SHA/attempt correlation, queue timing and non-PASS skipped/neutral.
-6. **Consumer compatibility:** keep existing Agent Teams and Review Router auth/UI; use narrow host adapters.
-7. **Release discipline:** deferred GitLab, ETA, persistence and write APIs; added source audit, native gates, independent review and packaged E2E.
+The audited main branch has no existing dashboard PR SSE stream. Its App profiles already subscribe to relevant check/workflow events, but some event types are ignored before durable recording. Add a small typed extension after raw-body signature verification that records normalized monitor events through the existing webhook delivery owner. Keep supported event handling and delivery fencing intact; no new schema or event bus.
 
-These are **seven author review passes**, not seven independent approvals or executed tests.
+A feature-owned authenticated SSE endpoint observes processed durable records for the exact installation/repository and emits invalidation IDs. The planned two-second durable-record observation and thirty-second bounded API reconciliation are explicit latency/robustness choices, not a claim of a direct in-memory push bus. The browser invalidates only its matching query and refetches the shared reader snapshot. Reconnect and missed-event recovery must not broaden authorization.
 
-## Acceptance checklist and open questions
+## Correctness invariants
 
-- Identify the actual Agent Teams desktop repo/branch and existing frontend extension points; verify Review Router installation permissions.
-- Refresh source baselines and exact compatible public Get Modular / Foundation / FMS versions. Pin reviewed revisions and dependency lock.
-- Obtain owner acceptance for ADRs; enforce full FMS/CMS with real production features and positive/negative fixtures.
-- Validate GitHub remote parsing, missing/revoked scopes, offline, rate limits, stale SHA, reruns, skipped/neutral, merge blockers, matrix jobs, and multi-repo isolation.
-- Run real native checks, integration tests and packaged Desktop E2E before calling code ready. Independent APPROVED required for code merge; CI queue is not failure.
-- Maintain Draft PR until implementation scope is accepted; do not merge the planning PR without explicit owner review.
+- One snapshot belongs to one repository, PR and head SHA. Recheck the PR head after loading; expose a changed head as stale.
+- Preserve distinct workflow run IDs and check IDs. A newer attempt supersedes only the same run, never another run sharing a workflow definition.
+- Treat CI, reviews and merge blockers independently. Observed green CI is not a branch-protection or merge-permission verdict.
+- Do not turn unknown, partial, unavailable, skipped or neutral data into PASS.
+- Use actual job/check execution timestamps. Workflow `updated_at` and commit-status posting time are not completion/execution timestamps.
+- Keep historical data visibly stale after a failed refresh and freeze its running durations at `fetchedAt`.
+- Bound pagination, expanded runs/attempts, request budgets, cache size, body size, timeouts and retries. Report truncation.
+- Keep tokens, provider error bodies, authorization headers and raw App deliveries out of renderer DTOs and logs.
 
-## Consumer source audit — 2026-11-28 (partial, verified)
+## Verification and seven passes
 
-- Canonical Desktop repository is **[777genius/agent-teams-ai](https://github.com/777genius/agent-teams-ai)** per its `AGENTS.md`; the app identifies as version `2.19.0`, Electron main entry `dist-electron/main/index.cjs`, `pnpm` development commands and Node `>=24.15.0 <25 || >=26 <27`. Respect its AGENTS/CLAUDE/critical guardrails and `pnpm dev:mcp` for UI qualification, not browser-mode shortcuts.
-- Existing main-process IPC entry points include `src/main/ipc/projects.ts`, `src/main/ipc/handlers.ts`, `src/main/ipc/review.ts`, `src/main/ipc/extensions.ts`. These are **candidates for audit**, not proven extension contracts. No renderer-side token transport is authorized.
-- Review Router canonical source is not yet verified: `agent-teams-ai/review-router-ai` was inaccessible via the current GitHub connection. Do not infer current GitHub App scopes or backend contract.
-- This evidence does **not** establish local builds, packaged E2E or accepted FMS/CMS adoption. Next inspect specific IPC/preload/renderer navigation code and exact lock versions before editing Desktop.
+The [seven-pass record](../reviews/seven-pass-review-2026-11-28.md) distinguishes original planning self-review from actual implementation findings and regression coverage. Independent review is a separate gate; author passes are not independent approval.
 
-## Desktop integration audit — verified source entrypoints
+`pnpm check` is the library's complete route: clean build, strict native TypeScript 7, typed lint, architecture/topology fixtures, full Foundation checks, semantic/HTTP/assembly/SSR tests, clean packed installation and formatting. Linux, Windows and macOS CI execute that same route. Source and emitted test inventories must agree; stale outputs cannot count as current tests.
 
-Read the current `777genius/agent-teams-ai` main source. `src/main/ipc/projects.ts` already registers `get-projects` and `get-repository-groups`, and its handler calls `projectScanner.scanWithWorktreeGrouping()`. Reuse this repository grouping; do not add a competing repository scanner. `src/preload/index.ts` and `src/preload/constants/ipcChannels.ts` are the bridge surfaces to inspect before exposing a read-only, validated PR-monitor IPC method. `src/renderer/App.tsx` and `src/renderer/components/layout/Sidebar.tsx` are navigation surfaces to inspect before adding the page. Existing `src/main/ipc/handlers.ts` controls handler registration; avoid direct renderer-to-GitHub API requests.
+Desktop qualification must exercise actual Electron main/preload/renderer in a disposable project using the host's `pnpm dev:mcp` workflow and its packaged/native gates. HTTP fixtures or React SSR alone are insufficient. Review Router qualification must prove signature and tenant isolation plus a delivered event causing the visible PR state to refresh through the real stream. Fixtures do not establish a production account grant or deployment.
 
-**Qualification caveat:** these are observed file paths and actual project IPC behavior, not an accepted host extension contract. Confirm branch freshness and tests before editing host code. Electron packaged E2E must use sandbox projects per Desktop `AGENTS.md`; the `pnpm dev:mcp` path is for development UI verification, not packaged release evidence.
+CI queues and running jobs are waited to completion through normal mechanisms. A failed check is investigated and fixed. An owner action is reported only after independent code, review, documentation and verification have been exhausted.
 
-### Minimal Desktop E2E acceptance scenario
-1. Fixture repo with GitHub HTTPS remote and authorized read-only credential → project PR page appears and returns one PR with current SHA.
-2. Equivalent SSH remote → same repo identity; non-GitHub remote → page hidden or unsupported state.
-3. Workflow queued → running → success and separate review pending → green CI does not claim merge-ready.
-4. Workflow rerun attempt 2 and updated PR head → historical attempt remains visible, old SHA is not presented as current.
-5. Missing/revoked auth, rate limit, disconnected network → bounded failure/stale UI, no token in renderer logs or IPC payloads.
-6. Windows and macOS packaged Electron E2E must verify the real main/preload/renderer boundary; simulated API tests alone do not qualify packaged E2E.
+## Current execution record
+
+The package implementation and native local bootstrap exist. The initial complete semantic set passed 30 tests, including loopback HTTP, real Get Modular composition and React SSR. These observations do not certify a later changed tree: final local checks, remote matrix results, host E2E and final-source independent review remain required at delivery.
+
+GitHub settings inspection found no dedicated Desktop login registration; the existing Review Router App has Device Flow disabled and remains untouched. Device protocol/storage tests and all other implementation proceed independently. A real fallback login requires a dedicated authorized registration and subsequent human consent; fixture credentials are never substituted for that registration.
+
+The earlier 2,100–3,900 production-LOC estimate preceded the explicit Device Flow and realtime requirements. It is retained only as historical planning context. Prefer small feature-owned implementations and measure actual scope in each PR instead of using the estimate as a correctness claim.

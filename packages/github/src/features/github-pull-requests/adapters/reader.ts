@@ -1,0 +1,269 @@
+import type {
+  Check,
+  Coverage,
+  PullRequestPage,
+  PullRequestReader,
+  PullRequestSnapshot,
+  PullRequestSummary,
+  ReaderResult,
+  Review,
+  SnapshotIssue,
+  WorkflowRun,
+} from "@pr-monitor/core";
+import { header, safeError } from "./errors.js";
+import {
+  mapCheck,
+  mapMerge,
+  mapPullRequest,
+  mapReview,
+  mapRun,
+  mapStatus,
+  responseItems,
+} from "./mapping.js";
+import { readPages, type ReadContext, type SourceItems } from "./pagination.js";
+import { createRequestClient } from "./request-client.js";
+import { isRepositoryKey } from "./remote.js";
+import type { GitHubReaderOptions } from "./transport.js";
+import { InvalidResponse, timestamp } from "./validation.js";
+import { expandWorkflows } from "./workflow-details.js";
+
+interface ReaderContext extends ReadContext {
+  readonly now: () => string;
+  readonly maxRuns: number;
+  readonly maxAttempts: number;
+}
+interface Sources {
+  readonly checks: SourceItems<Check>;
+  readonly statuses: SourceItems<Check>;
+  readonly workflows: SourceItems<WorkflowRun>;
+  readonly reviews: SourceItems<Review>;
+}
+
+function limit(value: number | undefined, fallback: number, maximum: number): number {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (!Number.isSafeInteger(value) || value < 1 || value > maximum) {
+    throw new RangeError(`Limit must be between 1 and ${maximum}.`);
+  }
+  return value;
+}
+
+function invalidRequest(): ReaderResult<never> {
+  return {
+    ok: false,
+    error: {
+      kind: "invalid_request",
+      message: "A valid GitHub repository and pull request number are required.",
+      retryAt: null,
+    },
+  };
+}
+
+function latestChecks(checks: readonly Check[]): readonly Check[] {
+  const result = new Map<string, Check>();
+  for (const check of checks) {
+    const key = check.source === "check" ? check.id : check.context;
+    if (!result.has(key)) {
+      result.set(key, check);
+    }
+  }
+  return [...result.values()];
+}
+
+async function listPullRequests(
+  request: Parameters<PullRequestReader["list"]>[0],
+  context: ReaderContext,
+): Promise<ReaderResult<PullRequestPage>> {
+  const page = request.page ?? 1;
+  if (
+    !isRepositoryKey(request.repository) ||
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    page > 1000
+  ) {
+    return invalidRequest();
+  }
+  try {
+    const { owner, repo } = request.repository;
+    const response = await context.read(
+      `/repos/${owner}/${repo}/pulls?state=open&sort=updated&direction=desc&per_page=30&page=${page}`,
+    );
+    const items = responseItems(response.body).map((value) =>
+      mapPullRequest(value, request.repository),
+    );
+    return {
+      ok: true,
+      value: {
+        items,
+        nextPage: /;\s*rel="?next"?/.test(header(response, "link") ?? "") ? page + 1 : null,
+        fetchedAt: timestamp(context.now()),
+      },
+    };
+  } catch (error) {
+    return { ok: false, error: safeError(error, context.signal) };
+  }
+}
+
+async function collectSources(
+  prefix: string,
+  request: PullRequestSnapshot["pullRequest"],
+  context: ReadContext,
+): Promise<Sources> {
+  const head = request.headSha;
+  const [checks, statuses, workflows, reviews] = await Promise.all([
+    readPages(
+      {
+        section: "checks",
+        path: `${prefix}/commits/${head}/check-runs?filter=latest`,
+        key: "check_runs",
+        map: (value) => {
+          const check = mapCheck(value);
+          if (check.headSha !== head) {
+            throw new InvalidResponse();
+          }
+          return check;
+        },
+      },
+      context,
+    ),
+    readPages(
+      {
+        section: "checks",
+        path: `${prefix}/commits/${head}/statuses`,
+        map: (value) => mapStatus(value, head),
+      },
+      context,
+    ),
+    readPages(
+      {
+        section: "workflows",
+        path: `${prefix}/actions/runs?head_sha=${head}`,
+        key: "workflow_runs",
+        map: (value) => {
+          const run = mapRun(value, request.repository);
+          if (run.headSha !== head) {
+            throw new InvalidResponse();
+          }
+          return run;
+        },
+      },
+      context,
+    ),
+    readPages(
+      { section: "reviews", path: `${prefix}/pulls/${request.number}/reviews`, map: mapReview },
+      context,
+    ),
+  ]);
+  return { checks, statuses, workflows, reviews };
+}
+
+function checksCoverage(sources: Sources): Coverage {
+  if (sources.checks.coverage === "complete" && sources.statuses.coverage === "complete") {
+    return "complete";
+  }
+  return sources.checks.coverage === "unavailable" && sources.statuses.coverage === "unavailable"
+    ? "unavailable"
+    : "partial";
+}
+
+async function verifyHead(
+  prefix: string,
+  original: PullRequestSummary,
+  context: ReadContext,
+): Promise<readonly SnapshotIssue[]> {
+  const response = await context.read(`${prefix}/pulls/${original.number}`);
+  const current = mapPullRequest(response.body, original.repository);
+  if (current.number !== original.number) {
+    throw new InvalidResponse();
+  }
+  if (current.headSha === original.headSha) {
+    return [];
+  }
+  return [
+    {
+      section: "head",
+      code: "head_changed",
+      message: "The pull request changed while loading. Refresh to read its new head.",
+      retryAt: null,
+    },
+  ];
+}
+
+async function getPullRequest(
+  request: Parameters<PullRequestReader["get"]>[0],
+  context: ReaderContext,
+): Promise<ReaderResult<PullRequestSnapshot>> {
+  const { repository, number } = request.pullRequest;
+  if (
+    !isRepositoryKey(repository) ||
+    !Number.isSafeInteger(number) ||
+    number < 1 ||
+    number > 2_147_483_647
+  ) {
+    return invalidRequest();
+  }
+  try {
+    const prefix = `/repos/${repository.owner}/${repository.repo}`;
+    const response = await context.read(`${prefix}/pulls/${number}`);
+    const pullRequest = mapPullRequest(response.body, repository);
+    if (pullRequest.number !== number) {
+      throw new InvalidResponse();
+    }
+    const sources = await collectSources(prefix, pullRequest, context);
+    const details = await expandWorkflows(
+      sources.workflows,
+      { prefix, repository, maxRuns: context.maxRuns, maxAttempts: context.maxAttempts },
+      context,
+    );
+    const issues = [
+      ...sources.checks.issues,
+      ...sources.statuses.issues,
+      ...sources.workflows.issues,
+      ...sources.reviews.issues,
+      ...details.issues,
+    ];
+    issues.push(...(await verifyHead(prefix, pullRequest, context)));
+    return {
+      ok: true,
+      value: {
+        pullRequest,
+        checks: latestChecks([...sources.checks.items, ...sources.statuses.items]),
+        runs: details.runs,
+        reviews: sources.reviews.items,
+        merge: mapMerge(response.body),
+        coverage: {
+          checks: checksCoverage(sources),
+          workflows: sources.workflows.coverage,
+          jobs: details.coverage,
+          reviews: sources.reviews.coverage,
+        },
+        fetchedAt: timestamp(context.now()),
+        issues,
+      },
+    };
+  } catch (error) {
+    return { ok: false, error: safeError(error, context.signal) };
+  }
+}
+
+/** One reader instance belongs to one host authorization scope; recreate it when the grant changes. */
+export function createGitHubReader(options: GitHubReaderOptions): PullRequestReader {
+  const limits = {
+    maxPages: limit(options.maxPages, 3, 10),
+    maxRuns: limit(options.maxRuns, 4, 10),
+    maxAttempts: limit(options.maxAttempts, 2, 3),
+  };
+  const now = options.now ?? (() => new Date().toISOString());
+  const createRead = createRequestClient(options, now);
+  const context = (budget: number, signal?: AbortSignal): ReaderContext => ({
+    ...limits,
+    now,
+    read: createRead(budget, signal),
+    ...(signal ? { signal } : {}),
+  });
+  return {
+    list: (request) => listPullRequests(request, context(1, request.signal)),
+    get: (request) => getPullRequest(request, context(100, request.signal)),
+  };
+}

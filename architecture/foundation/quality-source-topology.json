@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "censusRoots": ["."],
+  "packageRoots": [".", "packages/core", "packages/github", "packages/react"],
+  "sourceRoots": ["packages/core/src", "packages/github/src", "packages/react/src"],
+  "testRoots": ["packages/core/tests", "packages/github/tests", "packages/react/tests"],
+  "excludedRoots": [".test-build", "artifacts"],
+  "toolingFiles": [],
+  "derivedFrom": [
+    {
+      "path": "architecture/foundation/feature-modules.json",
+      "sha256": "853cef165870771f2d02c1671149761803e73524f89607b1cacf6f764086e6ef"
+    }
+  ]
+}

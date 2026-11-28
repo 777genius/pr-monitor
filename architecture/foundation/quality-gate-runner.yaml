@@ -1,0 +1,20 @@
+schemaVersion: 2
+profiles:
+  - id: full
+    packageManager: pnpm
+    concurrency: 1
+    tasks:
+      - id: build
+        timeoutMs: 180000
+      - id: check:static
+        needs: [build]
+        timeoutMs: 300000
+      - id: test
+        needs: [check:static]
+        timeoutMs: 180000
+      - id: pack:check
+        needs: [test]
+        timeoutMs: 180000
+      - id: format:check
+        needs: [pack:check]
+        timeoutMs: 90000

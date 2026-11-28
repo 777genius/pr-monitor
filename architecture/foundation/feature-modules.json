@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "status": "adopted",
+  "centralAdmission": "pending-checker-compatibility",
+  "standard": {
+    "id": "agent-teams.feature-module-standard",
+    "version": "v1.1",
+    "repository": "agent-teams-ai/.github",
+    "commit": "a9d0b5edc5a98337276a1f213dc8663fdb295beb",
+    "path": "docs/architecture/feature-module-standard/v1.1.md",
+    "digest": "sha256:cfa088ef7396139554fe5e3bcc839271b23299c6b60c569a3a7f1cd7c9f0bc6c"
+  },
+  "architectureDocument": "docs/architecture/README.md",
+  "decisionRecords": [],
+  "productionRoots": ["packages"],
+  "applicationRoots": [],
+  "excludedRoots": [".test-build", "artifacts"],
+  "extensions": [],
+  "deviations": [],
+  "topology": {
+    "sourcePolicy": "architecture/foundation/source-dependencies.yaml"
+  },
+  "modules": [
+    {
+      "id": "core",
+      "role": "sdk",
+      "root": "packages/core",
+      "sourceRoot": "packages/core/src",
+      "testRoots": ["packages/core/tests"],
+      "testFeaturesRoot": "packages/core/tests/features",
+      "features": [
+        {
+          "id": "pull-request-lifecycle",
+          "root": "packages/core/src/features/pull-request-lifecycle",
+          "layers": [
+            {
+              "role": "application",
+              "root": "packages/core/src/features/pull-request-lifecycle/application"
+            },
+            {
+              "role": "domain",
+              "root": "packages/core/src/features/pull-request-lifecycle/domain"
+            },
+            {
+              "role": "composition",
+              "root": "packages/core/src/features/pull-request-lifecycle/index.ts"
+            }
+          ]
+        }
+      ],
+      "surfaces": {
+        "public": ["packages/core/src/features/pull-request-lifecycle/index.ts"]
+      },
+      "moduleAssembly": ["packages/core/src/index.ts"],
+      "generatedRoots": []
+    },
+    {
+      "id": "github",
+      "role": "integration",
+      "root": "packages/github",
+      "sourceRoot": "packages/github/src",
+      "testRoots": ["packages/github/tests"],
+      "testFeaturesRoot": "packages/github/tests/features",
+      "features": [
+        {
+          "id": "github-pull-requests",
+          "root": "packages/github/src/features/github-pull-requests",
+          "layers": [
+            {
+              "role": "adapters",
+              "root": "packages/github/src/features/github-pull-requests/adapters"
+            },
+            {
+              "role": "composition",
+              "root": "packages/github/src/features/github-pull-requests/composition"
+            },
+            {
+              "role": "composition",
+              "root": "packages/github/src/features/github-pull-requests/index.ts"
+            }
+          ]
+        }
+      ],
+      "surfaces": {
+        "public": ["packages/github/src/features/github-pull-requests/index.ts"],
+        "compositionContract": [
+          "packages/github/src/features/github-pull-requests/composition/github-pull-requests.contracts.ts"
+        ],
+        "compositionSurface": [
+          "packages/github/src/features/github-pull-requests/composition/github-pull-requests.group.ts",
+          "packages/github/src/features/github-pull-requests/composition/github-pull-requests.module.ts"
+        ]
+      },
+      "moduleAssembly": ["packages/github/src/index.ts", "packages/github/src/module.ts"],
+      "generatedRoots": []
+    },
+    {
+      "id": "react",
+      "role": "presentation",
+      "root": "packages/react",
+      "sourceRoot": "packages/react/src",
+      "testRoots": ["packages/react/tests"],
+      "testFeaturesRoot": "packages/react/tests/features",
+      "features": [
+        {
+          "id": "timeline",
+          "root": "packages/react/src/features/timeline",
+          "layers": [
+            {
+              "role": "adapters",
+              "root": "packages/react/src/features/timeline/adapters"
+            },
+            {
+              "role": "composition",
+              "root": "packages/react/src/features/timeline/index.ts"
+            }
+          ]
+        }
+      ],
+      "surfaces": {
+        "public": ["packages/react/src/features/timeline/index.ts"]
+      },
+      "moduleAssembly": ["packages/react/src/index.ts"],
+      "generatedRoots": []
+    }
+  ],
+  "enforcementCommands": [
+    "pnpm architecture:check",
+    "pnpm architecture:test",
+    "pnpm topology:check",
+    "pnpm quality:coverage",
+    "pnpm check"
+  ],
+  "consumerModuleStandard": {
+    "repository": "agent-teams-ai/get-modular",
+    "commit": "e5bed69b096949346b9c2ffeed24850f86abd406",
+    "path": "docs/architecture/common-assembly.md",
+    "digest": "sha256:ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7",
+    "gate": "pnpm architecture:check",
+    "scope": ["github"],
+    "fixedDependencyModules": ["core", "react"],
+    "exceptions": []
+  }
+}

@@ -1,29 +1,27 @@
 # Seven-pass review record
 
-Date: 2026-11-28. Scope: proposed architecture and implementation plan, not runtime code.
+Date: 2026-11-28. The original seven planning passes were author self-review. Implementation passes below include concrete defects found by source inspection, fixtures and independent agents; this table still does not substitute for independent approval of the final commit or remote CI.
 
-| Pass | Question | Defect caught | Revision / disposition |
-|---|---|---|---|
-| 1 Scope | Can this be a small library rather than a new platform? | Proposed server, persistence, ETA and generic plugin lifecycle would delay Desktop | Read-only GitHub first; defer them |
-| 2 Security | Does Identity login authorize GitHub access? | Human identity and SCM installation grants were conflated | Credentials remain host-owned; installation scoping mandatory |
-| 3 Modularity | Does core depend on DI, Electron, React or transport? | Framework coupling would prevent reuse | Ports and feature-owned static composition; FMS/CMS qualification before claiming adoption |
-| 4 Timeline | Is a PR in exactly one stage? | CI, review and merge readiness overlap | Parallel lanes and separate facts |
-| 5 Correctness | Can old checks or reruns appear current? | Missing SHA and attempt identity; skipped/neutral false positives | Explicit head SHA/run attempt; unknown not PASS |
-| 6 Consumer integration | Does this require rewriting existing frontend? | Duplicate project discovery and auth would harm contributors' code | Reuse existing get-repository-groups IPC, narrow main/preload adapter |
-| 7 Delivery | Is each gate measurable and not decorative? | Docs-only repo cannot claim runtime E2E or full FMS admission | P0 source audit and real native checks; packaged Desktop E2E later |
+| Pass                          | Question                                          | Finding and correction                                                                                                                                                                                                                         | Evidence route                                                                              |
+| ----------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1 Scope and ownership         | Is the module small and reusable?                 | Removed decorative packages, unused enrichers and host wrappers. Three real features share one snapshot model; no new SDK server/store/bus                                                                                                     | FMS profile, dependency/topology gates and packed consumer                                  |
+| 2 Authorization               | Can a valid identity leak another grant's data?   | Host must recreate the reader and abort work on grant/context changes. Desktop sender checks include the expected top-frame URL. Device credentials require a store inaccessible through generic renderer APIs                                 | HTTP/transport regressions; host grant, sender and secret-isolation tests                   |
+| 3 Modularity                  | Is Get Modular real and feature-owned?            | Composition filenames now belong to `github-pull-requests`; contracts, declaration, implementation and group are separate public surfaces. Missing host binding is rejected                                                                    | Actual assembly preparation, wiring, namespace, smoke/isolation tests; negative CMS fixture |
+| 4 CI identity                 | Can another successful run hide a failure?        | Group workflow attempts by run ID, not workflow definition ID. Preserve distinct check IDs even when names match and queued timestamps are null                                                                                                | Core/GitHub/React regression cases for independent runs and queued checks                   |
+| 5 Time and freshness          | Are durations based on actual timestamps?         | Legacy status posting timestamps are not execution. Workflow update time is not completion. Do not reuse attempt-one queue time for a rerun. Stale running durations freeze                                                                    | Duration and SSR regressions, head recheck and partial coverage tests                       |
+| 6 Host behavior               | Do adapters preserve existing product boundaries? | Desktop grouping lacks resolved Git identity; reuse its resolver lazily. Task sidebar is not navigation. Fixed selection/loading races. Review Router needs a new small scoped stream over existing durable deliveries, not an assumed SSE API | Host source audit, independent review and native E2E routes                                 |
+| 7 Delivery and gate integrity | Could a passing command hide untested source?     | Clean builds precede tests; emitted/source inventories are compared; all maintained TS/TSX is in native type/lint scope. Pack the actual artifacts into a clean consumer. Windows/macOS/Linux run the complete gate                            | `pnpm check`, Foundation bootstrap record, remote CI and final-source independent review    |
 
-## Independent review readiness
+## Findings outside the original seven-pass plan
 
-These seven passes are **author self-review only**, not independent APPROVED. Before implementation merge, an independent reviewer must inspect changed files, actual source pin and package contract, positive/negative fixtures, and executable gates. CI queued/skipped is not PASS.
+The newly requested dual host integration requires one React cohort: Review Router already uses 19.2.5, so Desktop's 19.2.4 receives a patch upgrade and the producer is qualified against 19.2.5. This follows the current exact-catalog peer rule rather than masking peer conflicts or duplicating React.
 
-## Review questions still open
+GitHub Device Flow requires an actual registered public Client ID and an enabled Device Flow setting. The settings audit found no dedicated Desktop registration. The existing Review Router App is not repurposed. Protocol fixtures validate pending/slow-down/expiry/cancellation and storage behavior independently; they cannot prove a live OAuth grant.
 
-- Which exact published Get Modular CMS/Engineering Foundation versions form a compatible qualified cohort? Do not guess from moving main.
-- Which renderer route and preload contract are approved in the current Agent Teams source? Inspect and minimally adapt; don't replace.
-- Which Review Router GitHub App permissions and review event contracts exist at its exact current head?
-- What license will this new repository adopt? Do not copy Inflight code or assume license compatibility.
-- Should owner accept the proposed ADRs and organization-style admission while this repository belongs to 777genius?
+The central organization admission checker and released Foundation cohort currently use different compatibility contracts. The adopted local gates remain active, and central registration remains explicitly unclaimed. Public distribution licensing is also unresolved; manifests retain `UNLICENSED` rather than guessing the owner's license.
 
-## Verification evidence
+## Executed evidence and final review rule
 
-This is a document review record. No claim of passing TS compilation, GitHub Actions, Windows/macOS packaged E2E, or a successful release is made.
+An initial fresh local build passed 30 semantic, loopback-HTTP, real assembly and React SSR tests. Native architecture witnesses passed six cases, including rejected orphan composition. Foundation's seven active capabilities and a clean packed-consumer install passed in the bootstrap review. Subsequent source/cohort changes require the final full route again.
+
+The [Foundation bootstrap review](foundation-bootstrap-review.md) identifies its configuration fingerprints and limits. Integration PRs must attach host-specific native results and source provenance. Before merge, an independent reviewer inspects the exact changed tree and successful required checks. A review of an earlier working tree, a queued job, a fixture login or SSR alone never qualifies the final deployment.
