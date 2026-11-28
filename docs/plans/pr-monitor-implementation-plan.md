@@ -85,3 +85,10 @@ These are **seven author review passes**, not seven independent approvals or exe
 - Validate GitHub remote parsing, missing/revoked scopes, offline, rate limits, stale SHA, reruns, skipped/neutral, merge blockers, matrix jobs, and multi-repo isolation.
 - Run real native checks, integration tests and packaged Desktop E2E before calling code ready. Independent APPROVED required for code merge; CI queue is not failure.
 - Maintain Draft PR until implementation scope is accepted; do not merge the planning PR without explicit owner review.
+
+## Consumer source audit — 2026-11-28 (partial, verified)
+
+- Canonical Desktop repository is **[777genius/agent-teams-ai](https://github.com/777genius/agent-teams-ai)** per its `AGENTS.md`; the app identifies as version `2.19.0`, Electron main entry `dist-electron/main/index.cjs`, `pnpm` development commands and Node `>=24.15.0 <25 || >=26 <27`. Respect its AGENTS/CLAUDE/critical guardrails and `pnpm dev:mcp` for UI qualification, not browser-mode shortcuts.
+- Existing main-process IPC entry points include `src/main/ipc/projects.ts`, `src/main/ipc/handlers.ts`, `src/main/ipc/review.ts`, `src/main/ipc/extensions.ts`. These are **candidates for audit**, not proven extension contracts. No renderer-side token transport is authorized.
+- Review Router canonical source is not yet verified: `agent-teams-ai/review-router-ai` was inaccessible via the current GitHub connection. Do not infer current GitHub App scopes or backend contract.
+- This evidence does **not** establish local builds, packaged E2E or accepted FMS/CMS adoption. Next inspect specific IPC/preload/renderer navigation code and exact lock versions before editing Desktop.
