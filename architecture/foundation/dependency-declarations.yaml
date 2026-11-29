@@ -1,0 +1,21 @@
+schemaVersion: 2
+packageManager:
+  kind: pnpm
+  workspaceManifest: pnpm-workspace.yaml
+policies:
+  externalDependencies: catalog
+  catalogVersions: exact
+  internalDependencies: workspace-protocol
+  reservedScopes:
+    - "@pr-monitor/"
+  developmentOnlyPackages:
+    - "@agent-teams/engineering-foundation"
+    - "@agent-teams/feature-module-standard"
+    - "@get-modular/conformance"
+    - "@get-modular/resources"
+    - stack-toolchain
+    - eslint
+  exactRegistryDevelopmentOnlyPackages:
+    - "@agent-teams/engineering-foundation"
+    - "@agent-teams/feature-module-standard"
+    - stack-toolchain

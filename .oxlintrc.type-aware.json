@@ -1,0 +1,76 @@
+{
+  "extends": [
+    "./node_modules/stack-toolchain/presets/oxlint/node.json",
+    "./node_modules/stack-toolchain/presets/oxlint/type-aware.json",
+    "./node_modules/stack-toolchain/presets/oxlint/maintainability.json"
+  ],
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/.test-build/**"],
+  "overrides": [
+    {
+      "files": ["packages/*/src/**/*.{ts,tsx}"],
+      "rules": {
+        "max-lines": [
+          "error",
+          {
+            "max": 300,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ],
+        "max-lines-per-function": [
+          "error",
+          {
+            "max": 60,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ],
+        "max-params": [
+          "error",
+          {
+            "max": 4
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/src/features/*/composition/*.module.ts"],
+      "rules": {
+        "max-lines": [
+          "error",
+          {
+            "max": 80,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/src/features/*/{domain,application,adapters}/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@get-modular/*",
+                  "@agent-teams/engineering-foundation*",
+                  "@agent-teams/feature-module-standard*"
+                ],
+                "message": "Framework and development tooling imports belong outside domain, application and adapters."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "options": {
+    "typeAware": true,
+    "typeCheck": false,
+    "respectEslintDisableDirectives": false,
+    "reportUnusedDisableDirectives": "error"
+  }
+}

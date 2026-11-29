@@ -1,0 +1,275 @@
+schemaVersion: 3
+workspace:
+  kind: pnpm
+  manifest: pnpm-workspace.yaml
+rootPackage: true
+packageRoots:
+  - packages
+governedRoots:
+  - packages/core/src
+  - packages/core/tests
+  - packages/github/src
+  - packages/github/tests
+  - packages/react/src
+  - packages/react/tests
+  - tools
+boundaries:
+  - id: core.module
+    roots:
+      - packages/core/src/index.ts
+    allow:
+      boundaries:
+        - core.public
+      packages: []
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/core/src/index.ts
+    packageExports:
+      - .
+  - id: core.public
+    roots:
+      - packages/core/src/features/pull-request-lifecycle/index.ts
+    allow:
+      boundaries:
+        - core.domain
+        - core.application
+      packages: []
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/core/src/features/pull-request-lifecycle/index.ts
+  - id: core.domain
+    roots:
+      - packages/core/src/features/pull-request-lifecycle/domain
+    allow:
+      boundaries: []
+      packages: []
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/core/src/features/pull-request-lifecycle/domain/durations.ts
+  - id: core.application
+    roots:
+      - packages/core/src/features/pull-request-lifecycle/application
+    allow:
+      boundaries:
+        - core.domain
+      packages: []
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/core/src/features/pull-request-lifecycle/application/models/snapshot.ts
+      - packages/core/src/features/pull-request-lifecycle/application/use-cases/project-snapshot.ts
+  - id: github.module
+    roots:
+      - packages/github/src/index.ts
+      - packages/github/src/module.ts
+    allow:
+      boundaries:
+        - github.public
+        - github.composition
+      packages: []
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/github/src/index.ts
+      - packages/github/src/module.ts
+    packageExports:
+      - .
+      - ./module
+  - id: github.public
+    roots:
+      - packages/github/src/features/github-pull-requests/index.ts
+    allow:
+      boundaries:
+        - github.adapters
+      packages: []
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/github/src/features/github-pull-requests/index.ts
+  - id: github.adapters
+    roots:
+      - packages/github/src/features/github-pull-requests/adapters
+    allow:
+      boundaries: []
+      packages:
+        - "@pr-monitor/core"
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/github/src/features/github-pull-requests/adapters/reader.ts
+      - packages/github/src/features/github-pull-requests/adapters/fetch-transport.ts
+      - packages/github/src/features/github-pull-requests/adapters/remote.ts
+      - packages/github/src/features/github-pull-requests/adapters/transport.ts
+      - packages/github/src/features/github-pull-requests/adapters/request-path.ts
+  - id: github.composition
+    roots:
+      - packages/github/src/features/github-pull-requests/composition
+    allow:
+      boundaries:
+        - github.adapters
+        - github.public
+      packages:
+        - "@pr-monitor/core"
+        - "@get-modular/core"
+        - "@get-modular/assembly"
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/github/src/features/github-pull-requests/composition/github-pull-requests.contracts.ts
+      - packages/github/src/features/github-pull-requests/composition/github-pull-requests.group.ts
+      - packages/github/src/features/github-pull-requests/composition/github-pull-requests.module.ts
+  - id: react.module
+    roots:
+      - packages/react/src/index.ts
+    allow:
+      boundaries:
+        - react.public
+      packages: []
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/react/src/index.ts
+    packageExports:
+      - .
+  - id: react.public
+    roots:
+      - packages/react/src/features/timeline/index.ts
+    allow:
+      boundaries:
+        - react.adapters
+      packages: []
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/react/src/features/timeline/index.ts
+  - id: react.adapters
+    roots:
+      - packages/react/src/features/timeline/adapters
+    allow:
+      boundaries: []
+      packages:
+        - "@pr-monitor/core"
+        - react
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/react/src/features/timeline/adapters/pull-request-list.tsx
+      - packages/react/src/features/timeline/adapters/pull-request-timeline.tsx
+  - id: core.tests
+    roots:
+      - packages/core/tests
+    dependencyMode: development
+    allow:
+      boundaries:
+        - core.module
+        - core.public
+        - core.domain
+        - core.application
+      packages:
+        - "@pr-monitor/core"
+        - "@pr-monitor/github"
+        - "@pr-monitor/react"
+        - "@get-modular/core"
+        - "@get-modular/assembly"
+        - "@get-modular/conformance"
+        - "@get-modular/resources"
+        - react
+        - react-dom
+      builtins:
+        - node:assert/strict
+        - node:test
+        - node:http
+        - node:events
+        - node:timers/promises
+      runtimeReferences: []
+    entrypoints: []
+  - id: github.tests
+    roots:
+      - packages/github/tests
+    dependencyMode: development
+    allow:
+      boundaries:
+        - github.module
+        - github.public
+        - github.adapters
+        - github.composition
+      packages:
+        - "@pr-monitor/core"
+        - "@pr-monitor/github"
+        - "@pr-monitor/react"
+        - "@get-modular/core"
+        - "@get-modular/assembly"
+        - "@get-modular/conformance"
+        - "@get-modular/resources"
+        - react
+        - react-dom
+      builtins:
+        - node:assert/strict
+        - node:test
+        - node:http
+        - node:events
+        - node:timers/promises
+      runtimeReferences: []
+    entrypoints: []
+  - id: react.tests
+    roots:
+      - packages/react/tests
+    dependencyMode: development
+    allow:
+      boundaries:
+        - react.module
+        - react.public
+        - react.adapters
+      packages:
+        - "@pr-monitor/core"
+        - "@pr-monitor/github"
+        - "@pr-monitor/react"
+        - "@get-modular/core"
+        - "@get-modular/assembly"
+        - "@get-modular/conformance"
+        - "@get-modular/resources"
+        - react
+        - react-dom
+      builtins:
+        - node:assert/strict
+        - node:test
+        - node:http
+        - node:events
+        - node:timers/promises
+      runtimeReferences: []
+    entrypoints: []
+  - id: tooling
+    roots:
+      - tools
+    dependencyMode: development
+    allow:
+      boundaries: []
+      packages:
+        - "@agent-teams/engineering-foundation"
+        - "@agent-teams/feature-module-standard"
+        - "@get-modular/core"
+        - "@get-modular/assembly"
+        - "@get-modular/conformance"
+        - "@get-modular/resources"
+        - yaml
+        - "@pr-monitor/core"
+        - "@pr-monitor/github"
+        - "@pr-monitor/react"
+        - react
+        - react-dom
+      builtins:
+        - node:assert/strict
+        - node:crypto
+        - node:fs
+        - node:fs/promises
+        - node:path
+        - node:os
+        - node:child_process
+        - node:module
+        - node:test
+        - node:url
+      runtimeReferences: []
+    entrypoints: []

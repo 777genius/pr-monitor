@@ -1,0 +1,29 @@
+{
+  "name": "@pr-monitor/core",
+  "version": "0.1.0",
+  "description": "PR Monitor core library.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/777genius/pr-monitor.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "stack-toolchain compile --project tsconfig.build.json"
+  },
+  "engines": {
+    "node": ">=24.22.3 <25 || >=26.11.1 <27"
+  }
+}

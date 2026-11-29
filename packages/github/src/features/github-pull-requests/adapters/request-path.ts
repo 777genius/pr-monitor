@@ -1,0 +1,63 @@
+import { isRepositoryKey } from "./remote.js";
+
+function validParameter(key: string, value: string): boolean {
+  switch (key) {
+    case "page":
+      return /^[1-9]\d{0,3}$/.test(value) && Number(value) <= 1000;
+    case "per_page":
+      return /^[1-9]\d{0,2}$/.test(value) && Number(value) <= 100;
+    case "head_sha":
+      return /^[a-f\d]{40,64}$/i.test(value);
+    case "filter":
+      return value === "latest";
+    case "state":
+      return value === "open";
+    case "sort":
+      return value === "updated";
+    case "direction":
+      return value === "desc";
+    default:
+      return false;
+  }
+}
+
+function validQuery(query: string | undefined): boolean {
+  if (query === undefined) {
+    return true;
+  }
+  if (!/^[a-z\d_=-]+(?:&[a-z\d_=-]+)*$/i.test(query)) {
+    return false;
+  }
+  const seen = new Set<string>();
+  for (const [key, value] of new URLSearchParams(query)) {
+    if (seen.has(key) || !validParameter(key, value)) {
+      return false;
+    }
+    seen.add(key);
+  }
+  return true;
+}
+
+/** Shared transport allowlist. Hosts additionally bind the repository to their authorization scope. */
+export function isGitHubReadPath(path: string): boolean {
+  if (path.length > 1024 || /[%#\\\s]/.test(path)) {
+    return false;
+  }
+  const [pathname, query, extra] = path.split("?");
+  if (pathname === undefined || extra !== undefined) {
+    return false;
+  }
+  const match = /^\/repos\/([^/]+)\/([^/]+)\/(.+)$/.exec(pathname);
+  const owner = match?.[1];
+  const repo = match?.[2];
+  const resource = match?.[3];
+  if (owner === undefined || repo === undefined || resource === undefined) {
+    return false;
+  }
+  if (!isRepositoryKey({ provider: "github", owner, repo })) {
+    return false;
+  }
+  const allowed =
+    /^(?:pulls(?:\/[1-9]\d*(?:\/reviews)?)?|commits\/[a-f\d]{40,64}\/(?:check-runs|statuses)|actions\/runs(?:\/[1-9]\d*\/attempts\/[1-9]\d*(?:\/jobs)?)?)$/i;
+  return allowed.test(resource) && validQuery(query);
+}

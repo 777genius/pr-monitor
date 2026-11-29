@@ -1,0 +1,8 @@
+schemaVersion: 1
+governedRoots:
+  - packages
+  - tools
+nonWaivableRulePrefixes:
+  - architecture.
+  - quality.
+waivers: []

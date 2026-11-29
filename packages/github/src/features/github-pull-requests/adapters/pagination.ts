@@ -1,0 +1,66 @@
+import type { Coverage, SnapshotIssue } from "@pr-monitor/core";
+import { header, safeError, SourceFailure } from "./errors.js";
+import { responseItems } from "./mapping.js";
+import type { Read } from "./request-client.js";
+
+export interface SourceItems<T> {
+  readonly items: readonly T[];
+  readonly coverage: Coverage;
+  readonly issues: readonly SnapshotIssue[];
+}
+export interface ReadContext {
+  readonly read: Read;
+  readonly maxPages: number;
+  readonly signal?: AbortSignal;
+}
+interface Query<T> {
+  readonly section: SnapshotIssue["section"];
+  readonly path: string;
+  readonly map: (value: unknown) => T;
+  readonly key?: string;
+}
+
+export function truncated(section: SnapshotIssue["section"]): SnapshotIssue {
+  return {
+    section,
+    code: "truncated",
+    message: "The configured read limit was reached; some data is not shown.",
+    retryAt: null,
+  };
+}
+
+export function issueFor(
+  section: SnapshotIssue["section"],
+  error: unknown,
+  signal?: AbortSignal,
+): SnapshotIssue {
+  if (error instanceof SourceFailure && error.truncated) {
+    return truncated(section);
+  }
+  const safe = safeError(error, signal);
+  return { section, code: safe.kind, message: safe.message, retryAt: safe.retryAt };
+}
+
+export async function readPages<T>(query: Query<T>, context: ReadContext): Promise<SourceItems<T>> {
+  const items: T[] = [];
+  try {
+    for (let page = 1; page <= context.maxPages; page++) {
+      const response = await context.read(
+        `${query.path}${query.path.includes("?") ? "&" : "?"}per_page=100&page=${page}`,
+      );
+      const batch = responseItems(response.body, query.key);
+      items.push(...batch.map(query.map));
+      const more = /;\s*rel="?next"?/.test(header(response, "link") ?? "") || batch.length === 100;
+      if (!more) {
+        return { items, coverage: "complete", issues: [] };
+      }
+    }
+    return { items, coverage: "partial", issues: [truncated(query.section)] };
+  } catch (error) {
+    return {
+      items,
+      coverage: items.length ? "partial" : "unavailable",
+      issues: [issueFor(query.section, error, context.signal)],
+    };
+  }
+}
