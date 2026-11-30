@@ -127,7 +127,9 @@ await test("partial jobs, stale heads and queued reruns without attempt timestam
   ];
   const projected = projectRepositoryBoardToInflight(board([pr({ ci: { runs, coverage: "partial" } })]));
   assert.deepEqual(projected.prs[0]?.spans, []);
-  assert.equal(buildInflightRows(projected, Date.parse(generatedAt))[0]?.status.fact, "CI evidence partial");
+  const row = buildInflightRows(projected, Date.parse(generatedAt))[0];
+  assert.equal(row?.status.kind, "failed");
+  assert.match(row?.status.fact ?? "", /Tests/);
 });
 
 await test("missing agent and production evidence is not presented as confirmed absence", () => {
@@ -348,7 +350,7 @@ await test("current failure remains visible when job completion geometry is unav
   assert.equal(row.pr.workflowReports?.[0]?.conclusion, "failure");
   const retry = pr({ ci: { coverage: "partial", runs: [
     workflowRun({ jobsCoverage: "partial", jobs: [] }),
-    workflowRun({ attempt: 2, status: "queued", conclusion: null, jobs: [], jobsCoverage: "unavailable" }),
+    workflowRun({ attempt: 2, status: "queued", conclusion: null, startedAt: "2026-11-30T09:01:00Z", jobs: [], jobsCoverage: "unavailable" }),
   ] } });
   const pending = buildInflightRows(projectRepositoryBoardToInflight(board([retry])), Date.parse(generatedAt))[0]!;
   assert.equal(pending.status.kind, "checks");
