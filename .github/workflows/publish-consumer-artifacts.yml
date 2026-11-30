@@ -1,0 +1,69 @@
+name: Publish qualified consumer artifacts
+
+on:
+  push:
+    branches:
+      - feat/inflight-board-core
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: consumer-artifacts-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+      - run: npm install --global pnpm@11.25.0 --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Full source qualification
+        run: pnpm check
+      - name: Pack the exact qualified workspace packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pr-monitor-consumer-artifacts
+          npm pack ./packages/core --pack-destination /tmp/pr-monitor-consumer-artifacts
+          npm pack ./packages/github --pack-destination /tmp/pr-monitor-consumer-artifacts
+          npm pack ./packages/react --pack-destination /tmp/pr-monitor-consumer-artifacts
+          cd /tmp/pr-monitor-consumer-artifacts
+          sha256sum *.tgz > SHA256SUMS
+          printf '{\n  "sourceRepository": "https://github.com/%s",\n  "sourceSha": "%s",\n  "packages": [\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > manifest.json
+          first=1
+          for file in *.tgz; do
+            name="$(tar -xOf "$file" package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).name))')"
+            version="$(tar -xOf "$file" package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).version))')"
+            hash="$(sha256sum "$file" | cut -d' ' -f1)"
+            if [ "$first" -eq 0 ]; then printf ',\n' >> manifest.json; fi
+            first=0
+            printf '    {"name":"%s","version":"%s","file":"%s","sha256":"%s"}' "$name" "$version" "$file" "$hash" >> manifest.json
+          done
+          printf '\n  ]\n}\n' >> manifest.json
+      - name: Publish immutable artifacts to a source-pinned branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan "consumer-artifacts/${SOURCE_SHA}"
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p packages
+          cp /tmp/pr-monitor-consumer-artifacts/* packages/
+          git add packages
+          git commit -m "build: publish qualified consumer packages for ${SOURCE_SHA}"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" push "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/consumer-artifacts/${SOURCE_SHA}"
