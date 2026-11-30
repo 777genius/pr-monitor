@@ -1,0 +1,52 @@
+{
+  "sourceRepository": "https://github.com/theexperiencecompany/inflight",
+  "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
+  "importedAt": "2026-11-30",
+  "ownerPermission": "The project owner confirmed upstream author permission for this integration; this manifest does not assert a general SPDX license.",
+  "sourceFiles": [
+    {
+      "path": "src/model.ts",
+      "sha": "6d84633a7a3bf910f9bf31f02e7663913b8708b7"
+    },
+    {
+      "path": "src/lib/derive.ts",
+      "sha": "2d60edec838ffda1ff4b448393232ad3dd13e990"
+    },
+    {
+      "path": "src/lib/flow.ts",
+      "sha": "e95344bcfd396f30b50699ca4cf5ae746d590b7e"
+    },
+    {
+      "path": "src/lib/backtest.ts",
+      "sha": "7eb13c975dd6a2b368f3fe2f88ab72b5e319498d"
+    },
+    {
+      "path": "src/lib/explain.ts",
+      "sha": "7d9b4bcce5c8a2669995375124893ceb48ec3da8"
+    },
+    {
+      "path": "src/lib/stage.ts",
+      "sha": "9201f70f4d76951e16af9a7ee893f988136f9f6a"
+    },
+    {
+      "path": "src/lib/time.ts",
+      "sha": "add80fc2500d3731c3c72bb0ffed9c2d20b9bc30"
+    },
+    {
+      "path": "src/lib/time-split.ts",
+      "sha": "cfd0cdae10d4a2c06ecb06de8c3226133ab7e2f3"
+    },
+    {
+      "path": "src/lib/tools.ts",
+      "sha": "37cd737a3aaacfcf5b85049aef242276f47526eb"
+    },
+    {
+      "path": "src/lib/text.ts",
+      "sha": "1f52d819e1a5e4d9afab1320a330755cc6bcac88"
+    }
+  ],
+  "transforms": [
+    "Only relative TypeScript import suffixes were rewritten from .ts to .js for the producer's NodeNext build; algorithm bodies are otherwise unchanged."
+  ],
+  "status": "Pure projection subset imported. Original React UI and collector remain separate implementation phases."
+}
