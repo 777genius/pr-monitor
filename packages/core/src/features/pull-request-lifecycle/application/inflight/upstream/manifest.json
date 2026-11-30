@@ -52,7 +52,8 @@
     "Run-specific graph evidence overrides legacy fixture definitions. Duplicate IDs and cyclic graphs fall back to observed jobs; ambiguous labels remain separate and missing duration history never marks a run overdue.",
     "Board CI spans retain current/previous attempt identity; independent current failures are not masked by later green workflows. Missing or partial workflow evidence does not prove readiness.",
     "Shared status explanations are consumed by React; unavailable agent/production evidence is never reported as confirmed absence, and summary counts distinguish confirmed unattended work.",
-    "Generalized concurrent CI time split unions intervals per PR; shipping > queue > checks > ready > inferred red. Distinct PRs remain additive and stale failures never imply a current red wait."
+    "Generalized concurrent CI time split unions intervals per PR; shipping > queue > checks > ready > inferred red. Distinct PRs remain additive and stale failures never imply a current red wait.",
+    "Source-backed forecast uses immutable workflow-definition cohorts and whole-run temporal cutoffs; replay excludes its own execution and final skip list. Legacy fixtures retain their original history behavior."
   ],
   "status": "Pinned original projection and React presentation subset imported; repository collector, workflow/production evidence, native host embedding and full parity remain in progress.",
   "presentationFiles": [

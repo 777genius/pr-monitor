@@ -95,7 +95,7 @@ export function SpanTip({ span, snap, now }: { span: Span; snap: Snapshot; now: 
     ["When", `${formatClock(ms(span.start))} to ${span.end ? formatClock(end) : "now"}`],
     ["Took", formatDuration(end - ms(span.start))],
   ];
-  if (key) facts.push(["Usually", `${formatDuration(snap.medians[key] * 1000)}, slow is ${formatDuration(snap.p90[key] * 1000)}`]);
+  if (key && snap.medians[key] > 0) facts.push(["Usually", `${formatDuration(snap.medians[key] * 1000)}, slow is ${formatDuration(snap.p90[key] * 1000)}`]);
   if (span.behindPr !== undefined) facts.push(["Built on", `#${span.behindPr}'s queue entry`]);
   const failed = span.outcome === "failure";
   return (
@@ -134,7 +134,7 @@ export function ForecastTip({ forecast, pr, snap, now }: { forecast: Forecast; p
         Running slow. {STAGE_PHRASE[live.kind]} has taken {took}; 9 in 10 finish within {slow}, and it usually takes {usual}.
       </span>
     ) : (
-      `${STAGE_PHRASE[live.kind]} has taken ${took} so far; it usually takes ${usual}.`
+      snap.medians[key] > 0 ? `${STAGE_PHRASE[live.kind]} has taken ${took} so far; it usually takes ${usual}.` : `${STAGE_PHRASE[live.kind]} has taken ${took} so far; no comparable stage history is available.`
     );
   }
   const progress = live?.lanes?.length ? runProgressSections(live, snap, now) : [];
@@ -144,18 +144,18 @@ export function ForecastTip({ forecast, pr, snap, now }: { forecast: Forecast; p
       mark={live && !first.overdue ? { kind: "stage", stage: live.kind, outcome: "running" } : { kind: "projection", stage: first.kind, overdue: first.overdue }}
       title={forecast.landsAt ? `Live ${formatEta(forecast.landsAt, now)}` : `Checks done ${formatEta(first.end, now)}`}
       tone={first.overdue ? "var(--attention)" : forecast.landsAt ? "var(--ship)" : undefined}
-      state={first.overdue ? "slower than usual" : "estimate"}
+      state={first.overdue ? "slower than usual" : live?.historyKey !== undefined ? "uncalibrated estimate" : "estimate"}
       lead={lead}
       facts={[
         // The title already says when it is live; the steps before it are what the list adds.
         ...forecast.segments.flatMap((s): Array<[string, ReactNode]> =>
           forecast.landsAt && s.end === forecast.landsAt ? [] : [[PROJECTED[s.kind] ?? STAGE_LABEL[s.kind], formatEta(s.end, now)]],
         ),
-        ...(calibrated ? ([["In replays", `9 in 10 past runs at this point landed within ${formatDuration(snap.etaBand[calibrated] * 1000)} of this kind of estimate`]] as Array<[string, ReactNode]>) : []),
+        ...(calibrated && snap.etaBand[calibrated] > 0 ? ([["In replays", `9 in 10 past runs at this point landed within ${formatDuration(snap.etaBand[calibrated] * 1000)} of this kind of estimate`]] as Array<[string, ReactNode]>) : []),
       ]}
       wide
       sections={progress}
-      hint="Worked out from each job's typical time in the order ci.yml runs them, after any queue entries ahead."
+      hint={live?.historyKey !== undefined ? "Uses comparable observed jobs or a fallback duration; missing dependency evidence limits accuracy." : "Worked out from each job’s typical time in workflow order, after any queue entries ahead."}
     />
   );
 }

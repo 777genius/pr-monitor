@@ -38,7 +38,7 @@ function StageBar({ span, snap, now, longest }: { span: Span; snap: Snapshot; no
 
 function versusUsual(span: Span, snap: Snapshot, now: number): string | null {
   const key = MEDIAN_OF[span.kind];
-  if (!key || span.outcome === "cancelled" || span.outcome === "failure") return null;
+  if (!key || snap.medians[key] <= 0 || span.outcome === "cancelled" || span.outcome === "failure") return null;
   const diff = (span.end ? ms(span.end) : now) - ms(span.start) - snap.medians[key] * 1000;
   if (Math.abs(diff) < 60_000) return "as usual";
   return diff > 0 ? `${formatDuration(diff)} slower` : `${formatDuration(-diff)} faster`;
@@ -133,7 +133,7 @@ export function DetailPanel({ row, snap, now, onClose, onOpenRun }: Props) {
                   <StageBar span={s} snap={snap} now={now} longest={longest} />
                   <span className="path-sub">
                     {s.outcome === "failure" && <span className="tone-danger">failed in {lanes.slice(0, 3).join(", ") || "the run"}</span>}
-                    {s.outcome === "cancelled" && <span>replaced by a newer push</span>}
+                    {s.outcome === "cancelled" && <span>{s.current === undefined ? "replaced by a newer push" : "cancelled"}</span>}
                     {s.outcome === "running" && <span>{s.kind === "ready" ? "checks passed, not in the queue yet" : "running now"}</span>}
                     {s.behindPr !== undefined && (
                       <span>
