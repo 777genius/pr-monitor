@@ -393,3 +393,21 @@ await test("registry latest remains registry evidence rather than production hea
   assert.equal(snapshot.registry.live[0]?.source, "registry");
   assert.notEqual(buildInflightRows(snapshot, Date.parse(generatedAt))[0]?.status.kind, "live");
 });
+
+await test("native publication preserves GitHub source time and ignores pre-merge health observations", () => {
+  const mergeSha = "c".repeat(40);
+  const githubObservedAt = "2026-11-30T11:59:40Z";
+  const item = pr({ state: "merged", mergedAt: "2026-11-30T11:59:30Z", mergeCommitSha: mergeSha });
+  const source = board([item], {
+    githubObservedAt,
+    production: {
+      environment: "production", observedAt: generatedAt,
+      health: { commit: mergeSha, healthy: true, observedAt: "2026-11-30T11:59:20Z" },
+      registry: null,
+    },
+  });
+  const projected = projectRepositoryBoardToInflight(source);
+  assert.equal(projected.sources.githubAt, githubObservedAt);
+  assert.equal(projected.prs[0]?.productionEvidence?.state, "unknown");
+  assert.notEqual(buildInflightRows(projected, Date.parse(generatedAt))[0]?.status.kind, "live");
+});

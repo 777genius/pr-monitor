@@ -166,6 +166,8 @@ export interface RepositoryBoardSnapshot {
   readonly defaultBranch: string | null;
   readonly windowStart: string;
   readonly generatedAt: string;
+  /** Optional separate provider timestamp when the native host adds later observations. */
+  readonly githubObservedAt?: string;
   readonly pullRequests: readonly RepositoryBoardPullRequest[];
   /** Optional desktop-only local observation, never furnished by the GitHub reader. */
   readonly localWorktree?: RepositoryBoardWorktreeObservation;

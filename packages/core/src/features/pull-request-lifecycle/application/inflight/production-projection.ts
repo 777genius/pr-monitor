@@ -6,7 +6,7 @@ const MAX_AGE_MS = 120_000;
 
 function fresh(at: string, wall: number): boolean {
   const time = Date.parse(at);
-  return Number.isFinite(time) && time <= wall && wall - time <= MAX_AGE_MS;
+  return Number.isFinite(wall) && Number.isFinite(time) && time <= wall && wall - time <= MAX_AGE_MS;
 }
 
 function healthCommit(source: RepositoryBoardProductionObservation, wall: number): string | null {
@@ -41,7 +41,10 @@ export function projectProduction(board: RepositoryBoardSnapshot, prs: Pr[]): Re
     if (!pr || original.state !== "merged" || !original.mergeCommitSha ||
         !SHA.test(original.mergeCommitSha) || original.baseBranch !== board.defaultBranch) continue;
     const expected = original.mergeCommitSha;
-    const state = !commit || health?.healthy === null ? "unknown"
+    // A health observation from before the PR merged cannot establish its production state.
+    const mergeTime = original.mergedAt ? Date.parse(original.mergedAt) : NaN;
+    const observedAfterMerge = !!health && Number.isFinite(mergeTime) && Date.parse(health.observedAt) >= mergeTime;
+    const state = !commit || !health || !observedAfterMerge || health.healthy === null ? "unknown"
       : commit !== expected ? "different-commit"
       : health?.healthy === true ? "observed-live" : "unhealthy";
     const build = image?.commit === expected ? image.candidate : null;

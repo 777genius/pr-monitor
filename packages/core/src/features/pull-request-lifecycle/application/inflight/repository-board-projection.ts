@@ -358,7 +358,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
     etaFactor: { checks: 1, queue: 1 },
     etaBand: { checks: 0, queue: 0 },
     sources: {
-      githubAt: board.generatedAt,
+      githubAt: board.githubObservedAt ?? board.generatedAt,
       localAt: board.localWorktree?.observedAt ?? "",
       githubError: partial ? "Some repository evidence is partial." : null,
     },
