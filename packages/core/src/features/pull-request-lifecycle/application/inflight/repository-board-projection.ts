@@ -9,7 +9,7 @@ function mapMarker(pr: RepositoryBoardPullRequest): InflightMarker[] {
     if (event.kind === "enqueued") markers.push({ kind: "enqueued", at: event.createdAt, label: "Added to merge queue", ok: true });
     else if (event.kind === "ejected") markers.push({ kind: "ejected", at: event.createdAt, label: event.reason ?? "Removed from merge queue", ok: false });
     else if (event.kind === "merged") markers.push({ kind: "merged", at: event.createdAt, label: "Merged", ok: true });
-    else if (event.kind === "commit" && event.commitSha) markers.push({ kind: "commit", at: event.createdAt, label: event.commitSha.slice(0, 7), ok: true });
+    else if ((event.kind === "commit" || event.kind === "head-updated") && event.commitSha) markers.push({ kind: "commit", at: event.createdAt, label: event.commitSha.slice(0, 7), ok: true });
   }
   if (pr.mergedAt && !markers.some((marker) => marker.kind === "merged"))
     markers.push({ kind: "merged", at: pr.mergedAt, label: "Merged", ok: true });

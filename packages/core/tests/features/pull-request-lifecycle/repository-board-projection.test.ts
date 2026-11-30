@@ -70,3 +70,14 @@ await test("merged PR without production evidence is not called nothing-to-deplo
   assert.equal(row?.status.fact, "production evidence unavailable");
   assert.equal(row?.forecast.landsAt, null);
 });
+
+await test("force-pushed head SHA remains visible as a commit marker without inventing a marker for deleted refs", () => {
+  const item = pr({ timeline: [
+    { id: "force-push", kind: "head-updated", createdAt: "2026-11-30T09:00:00.000Z", actor: "maintainer", commitSha: "d".repeat(40), ref: null, reason: null },
+    { id: "deleted-ref", kind: "head-updated", createdAt: "2026-11-30T10:00:00.000Z", actor: "maintainer", commitSha: null, ref: "feature", reason: null },
+  ] });
+  const markers = projectRepositoryBoardToInflight(board([item])).prs[0]!.markers;
+  assert.deepEqual(markers.filter((marker) => marker.kind === "commit"), [
+    { kind: "commit", at: "2026-11-30T09:00:00.000Z", label: "ddddddd", ok: true },
+  ]);
+});
