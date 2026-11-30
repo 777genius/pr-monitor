@@ -21,6 +21,7 @@ export type {
 export { projectSnapshot } from "./application/use-cases/project-snapshot.js";
 export { elapsedMs, formatDuration } from "./domain/durations.js";
 export type {
+  RepositoryBoardContinuation,
   RepositoryBoardReviewComment,
   RepositoryBoardReviewThread,
   RepositoryBoardTimelineKind,
