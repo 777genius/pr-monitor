@@ -314,6 +314,8 @@ async function readBoardCi(
   }
   return { ok: true, value: {
     ...board,
+    // The observation includes job reads that finish after the inventory request.
+    generatedAt: timestamp(context.now()),
     pullRequests: board.pullRequests.map((pr) => {
       const ci = enriched.get(pr.number);
       return ci ? { ...pr, ci } : pr;
