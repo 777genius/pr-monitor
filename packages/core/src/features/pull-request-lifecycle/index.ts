@@ -27,6 +27,7 @@ export type {
   RepositoryBoardTimelineEvent,
   RepositoryBoardQueueEntry,
   RepositoryBoardPullRequest,
+  RepositoryBoardDeployment,
   RepositoryBoardCoverage,
   RepositoryBoardSnapshot,
   RepositoryBoardWorktreeObservation,

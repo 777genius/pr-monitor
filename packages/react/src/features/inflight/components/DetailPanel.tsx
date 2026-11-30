@@ -161,6 +161,21 @@ export function DetailPanel({ row, snap, now, onClose, onOpenRun }: Props) {
         </ol>
       </section>
 
+      {!!pr.deploymentReports?.length && (
+        <section>
+          <h3>Reported GitHub deployments</h3>
+          <p>These statuses do not establish what is currently live.</p>
+          <dl className="facts">
+            {pr.deploymentReports.map((report) => (
+              <div className="fact-row" key={report.id}>
+                <dt>{report.environment}</dt>
+                <dd>{report.state}{report.at && <span className="num"> · {formatClock(ms(report.at))}</span>}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {/* Only when there is something to say: a stack, PRs that shipped with it, or local work. */}
       {(stack || (pr.shippedBy && pr.shippedBy.withPrs.length > 0) || local.length > 0) && (
         <section>

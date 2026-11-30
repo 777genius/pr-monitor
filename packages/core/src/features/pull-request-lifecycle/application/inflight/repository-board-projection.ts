@@ -151,6 +151,13 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     },
     checkFailureNames,
     checkPending,
+    deploymentReports: pr.state === "merged" && !pr.ci?.stale
+      ? (pr.ci?.deployments?.items ?? []).filter((item) => item.sha.toLowerCase() === pr.mergeCommitSha?.toLowerCase())
+        .map((item) => {
+          const latest = item.coverage === "complete" ? item.statuses[0] : undefined;
+          return { id: item.id, environment: item.environment, state: latest?.state ?? "unknown", at: latest?.createdAt ?? null };
+        })
+      : [],
     queue: pr.queue
       ? {
           position: pr.queue.position ?? 0,

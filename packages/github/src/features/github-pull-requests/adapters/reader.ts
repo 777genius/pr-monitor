@@ -30,12 +30,14 @@ import type { GitHubReaderOptions } from "./transport.js";
 import { InvalidResponse, record, timestamp } from "./validation.js";
 import { expandWorkflows } from "./workflow-details.js";
 import { readPushDefinition } from "./workflow-definition.js";
+import { readMergeDeployments } from "./deployment-evidence.js";
 import { createRepositoryBoardReader } from "./repository-board-reader.js";
 
 interface ReaderContext extends ReadContext {
   readonly now: () => string;
   readonly maxRuns: number;
   readonly maxAttempts: number;
+  readonly observeDeployments: boolean;
 }
 interface Sources {
   readonly checks: SourceItems<Check>;
@@ -356,6 +358,10 @@ async function readBoardCi(
       const definition = definitions.get(definitionKey);
       enrichedRuns.push(definition ? { ...run, definition } : run);
     }
+    const deployments = mergeBuild && context.observeDeployments && pr.mergedAt
+      ? await readMergeDeployments(prefix, targetSha, pr.mergedAt, context)
+      : undefined;
+    if (deployments) sourceIssues.push(...deployments.issues);
     const stop = sourceIssues.find((issue) =>
       issue.code === "unauthorized" || issue.code === "forbidden" ||
       issue.code === "rate_limited" || issue.code === "aborted"
@@ -385,7 +391,8 @@ async function readBoardCi(
       : runs.coverage === "complete" && expanded.coverage === "complete" && applicable.length === runs.items.length
         ? "complete" : "partial";
     const ci: BoardCi = { runs: enrichedRuns, coverage, observedAt: timestamp(context.now()),
-      ...(checkSources ? { checks: latestChecks([...checkSources.checks.items, ...checkSources.statuses.items]), checksCoverage: checksCoverage(checkSources) } : {}) };
+      ...(checkSources ? { checks: latestChecks([...checkSources.checks.items, ...checkSources.statuses.items]), checksCoverage: checksCoverage(checkSources) } : {}),
+      ...(deployments ? { deployments: { items: deployments.items, coverage: deployments.coverage } } : {}) };
     enriched.set(pr.number, ci);
     observed.set(boardCiKey(pr), ci);
     visited.set(boardCiKey(pr), Date.parse(ci.observedAt ?? board.generatedAt));
@@ -420,6 +427,7 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
   const createRead = createRequestClient(options, now);
   const context = (budget: number, signal?: AbortSignal): ReaderContext => ({
     ...limits,
+    observeDeployments: options.observeDeployments === true,
     now,
     read: createRead(budget, signal),
     ...(signal ? { signal } : {}),

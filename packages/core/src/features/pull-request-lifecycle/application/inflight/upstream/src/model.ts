@@ -139,6 +139,8 @@ export interface Pr {
   /** Commit status facts that may have no authoritative timing interval. */
   checkFailureNames?: string[];
   checkPending?: boolean;
+  /** Reported provider states only, not live-environment identity. */
+  deploymentReports?: { id: number; environment: string; state: string; at: string | null }[];
   queue: { position: number; state: string; etaSeconds: number | null } | null;
   spans: Span[];
   markers: Marker[];

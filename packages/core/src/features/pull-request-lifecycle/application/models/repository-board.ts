@@ -47,6 +47,20 @@ export interface RepositoryBoardQueueEntry {
   readonly estimatedTimeToMerge: number | null;
 }
 
+/** Reported deployment state is distinct from current production health. */
+export interface RepositoryBoardDeployment {
+  readonly id: number;
+  readonly sha: string;
+  readonly environment: string;
+  readonly createdAt: string;
+  readonly statuses: readonly {
+    readonly id: number;
+    readonly state: "error" | "failure" | "inactive" | "in_progress" | "queued" | "pending" | "success" | "unknown";
+    readonly createdAt: string;
+  }[];
+  readonly coverage: Coverage;
+}
+
 export interface RepositoryBoardPullRequest extends PullRequestSummary {
   readonly nodeId: string;
   readonly headRepositoryId: string | null;
@@ -71,6 +85,7 @@ export interface RepositoryBoardPullRequest extends PullRequestSummary {
     readonly runs: readonly WorkflowRun[];
     readonly checks?: readonly Check[];
     readonly checksCoverage?: Coverage;
+    readonly deployments?: { readonly items: readonly RepositoryBoardDeployment[]; readonly coverage: Coverage };
     readonly coverage: Coverage;
     /** Source observation time; a retained older observation is history, not current CI. */
     readonly observedAt?: string;

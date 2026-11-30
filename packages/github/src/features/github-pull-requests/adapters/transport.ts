@@ -31,6 +31,8 @@ export interface GitHubReaderOptions {
   readonly transport: GitHubTransport;
   readonly graphql?: GitHubGraphQLTransport;
   readonly now?: () => string;
+  /** Trusted host opt-in; deployment permissions may differ from Actions permissions. */
+  readonly observeDeployments?: boolean;
   /** Bounded pagination per source; omitted pages are reported as partial. Default 3, maximum 10. */
   readonly maxPages?: number;
   /** Maximum workflow runs whose attempts/jobs are expanded. Default 4, maximum 10. */
