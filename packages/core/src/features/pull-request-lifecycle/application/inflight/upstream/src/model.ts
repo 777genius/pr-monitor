@@ -97,6 +97,14 @@ export interface LocalBranch {
 
 export type NeedsYou = "ready-to-merge" | "failed-unattended" | "review-threads";
 
+export interface EvidenceCoverage {
+  checks: "complete" | "partial" | "unavailable";
+  queue: "complete" | "partial" | "unavailable";
+  production: "complete" | "partial" | "unavailable";
+  reviews: "complete" | "partial" | "unavailable";
+  agents: "complete" | "partial" | "unavailable";
+}
+
 export interface Pr {
   number: number;
   title: string;
@@ -114,6 +122,8 @@ export interface Pr {
   stackChildren: number[];
   mergeState: string;
   unresolvedThreads: number;
+  reviewThreadsComplete?: boolean;
+  evidenceCoverage?: EvidenceCoverage;
   queue: { position: number; state: string; etaSeconds: number | null } | null;
   spans: Span[];
   markers: Marker[];
@@ -166,6 +176,7 @@ export interface Snapshot {
   /** The board's own estimates from the last day, scored against what happened. */
   accuracy: Accuracy;
   registry: Registry;
+  evidenceCoverage?: EvidenceCoverage;
 }
 
 /** How far the estimates the board showed were from what happened; positive bias means things landed later than shown. */

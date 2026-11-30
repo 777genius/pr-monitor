@@ -5,6 +5,7 @@ import { timeSplit } from "./upstream/src/lib/time-split.js";
 
 export type {
   Accuracy as InflightAccuracy,
+  EvidenceCoverage as InflightEvidenceCoverage,
   AccuracyScore as InflightAccuracyScore,
   AgentCommand as InflightAgentCommand,
   ImageBuild as InflightImageBuild,
@@ -120,3 +121,5 @@ export { TOOL_NAME, agentOnBranch, leadSession, workingOn } from "./upstream/src
 export { BACKTEST_CUTS } from "./upstream/src/lib/backtest.js";
 export { BUCKET_FILL, BUCKET_LABEL, BUCKET_SHORT, SPLIT_WINDOW_MS, timeSplit } from "./upstream/src/lib/time-split.js";
 export type { Bucket, TimeSplit } from "./upstream/src/lib/time-split.js";
+
+export { projectRepositoryBoardToInflight } from "./repository-board-projection.js";

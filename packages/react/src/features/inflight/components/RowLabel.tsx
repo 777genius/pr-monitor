@@ -155,7 +155,7 @@ export function RowLabel({ row, history, showState, stackAbove, stackBelow }: Pr
           {pr.unresolvedThreads > 0 && (
             <Hint content={<ThreadsTip n={pr.unresolvedThreads} />} className="chip">
               <Comment01Icon size={13} />
-              <span className="num">{pr.unresolvedThreads}</span>
+              <span className="num">{pr.reviewThreadsComplete === false ? `≥${pr.unresolvedThreads}` : pr.unresolvedThreads}</span>
             </Hint>
           )}
         </div>

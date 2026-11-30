@@ -138,6 +138,10 @@ export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
   const { medians, p90 } = snap;
   const verifyMs = medians.verify * 1000;
   const deployMs = medians.deploy * 1000;
+  if (pr.evidenceCoverage?.checks === "unavailable" && live?.kind === "checks") return none;
+  if (pr.evidenceCoverage?.queue === "unavailable" && (live?.kind === "queue" || pr.queue)) return none;
+  if (pr.evidenceCoverage?.production === "unavailable" && (pr.state === "merged" || live?.kind === "verify" || live?.kind === "deploy")) return none;
+  if (pr.queue && (medians.queue <= 0 || medians.verify <= 0 || medians.deploy <= 0)) return none;
   if (!live && awaitingMasterRun(pr, now) && pr.mergedAt) {
     const verifyEnd = Math.max(now + 60_000, ms(pr.mergedAt) + verifyMs);
     return {
@@ -181,6 +185,7 @@ export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
  * no build yet), so a waiting entry's build starts when the entry that many places ahead of it merges.
  */
 function applyQueueOrder(rows: Row[], now: number, snap: Snapshot): void {
+  if (snap.medians.queue <= 0 || snap.medians.verify <= 0 || snap.medians.deploy <= 0) return;
   const queued = rows.filter((r) => r.pr.queue).sort((a, b) => a.pr.queue!.position - b.pr.queue!.position);
   const building = queued.filter((r) => r.pr.queue!.state !== "QUEUED").length;
   const queueRunMs = snap.medians.queue * 1000;
@@ -216,6 +221,8 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
   const eta = f.landsAt ? `live ${formatIn(f.landsAt, now)}` : null;
   if (pr.state === "closed") return { kind: "closed", text: "Closed", fact: null, next: null, tone: "muted" };
   if (pr.state === "merged") {
+    if (pr.evidenceCoverage?.production === "unavailable")
+      return { kind: "merged", text: "Merged", fact: "production evidence unavailable", next: null, tone: "muted" };
     const deploy = lastSpanOf(pr, ["deploy"]);
     if (deploy?.outcome === "success" && deploy.end)
       return { kind: "live", text: "Live", fact: formatClock(ms(deploy.end)), next: null, tone: "ship" };
@@ -303,6 +310,8 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
   }
   if (pr.isDraft) return { kind: "draft", text: "Draft", fact: agentOn ? "agent working" : `idle ${since(pr.markers.at(-1)?.at ?? pr.createdAt)}`, next: null, tone: "muted" };
   if (agentOn) return { kind: "working", text: "Agent working", fact: "no CI yet", next: "agent working", tone: "neutral" };
+  if (pr.evidenceCoverage?.checks === "unavailable")
+    return { kind: "open", text: "Open", fact: "CI evidence unavailable", next: null, tone: "muted" };
   return { kind: "open", text: "Open", fact: `idle ${since(pr.markers.at(-1)?.at ?? pr.createdAt)}`, next: null, tone: "muted" };
 }
 
