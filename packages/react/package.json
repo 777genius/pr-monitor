@@ -32,13 +32,13 @@
     "build": "stack-toolchain compile --project tsconfig.build.json && node scripts/copy-assets.mjs"
   },
   "dependencies": {
-    "@heroui/react": "3.2.8",
-    "@heroui/styles": "3.2.8",
-    "@theexperiencecompany/gaia-icons": "^1.9.1",
-    "simple-icons": "^16.38.1",
+    "@heroui/react": "catalog:",
+    "@heroui/styles": "catalog:",
+    "@theexperiencecompany/gaia-icons": "catalog:",
+    "simple-icons": "catalog:",
     "@pr-monitor/core": "workspace:*",
-    "clsx": "2.1.1",
-    "tailwind-merge": "^3.7.1"
+    "clsx": "catalog:",
+    "tailwind-merge": "catalog:"
   },
   "devDependencies": {
     "react-dom": "catalog:"

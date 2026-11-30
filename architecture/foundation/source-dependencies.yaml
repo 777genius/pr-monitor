@@ -60,6 +60,8 @@ boundaries:
       runtimeReferences: []
     entrypoints:
       - packages/core/src/features/pull-request-lifecycle/application/models/snapshot.ts
+      - packages/core/src/features/pull-request-lifecycle/application/models/repository-board.ts
+      - packages/core/src/features/pull-request-lifecycle/application/inflight/index.ts
       - packages/core/src/features/pull-request-lifecycle/application/use-cases/project-snapshot.ts
   - id: github.module
     roots:
@@ -96,10 +98,12 @@ boundaries:
       boundaries: []
       packages:
         - "@pr-monitor/core"
+        - yaml
       builtins: []
       runtimeReferences: []
     entrypoints:
       - packages/github/src/features/github-pull-requests/adapters/reader.ts
+      - packages/github/src/features/github-pull-requests/adapters/repository-board-reader.ts
       - packages/github/src/features/github-pull-requests/adapters/fetch-transport.ts
       - packages/github/src/features/github-pull-requests/adapters/remote.ts
       - packages/github/src/features/github-pull-requests/adapters/transport.ts
@@ -158,6 +162,26 @@ boundaries:
     entrypoints:
       - packages/react/src/features/timeline/adapters/pull-request-list.tsx
       - packages/react/src/features/timeline/adapters/pull-request-timeline.tsx
+  - id: react.inflight
+    roots:
+      - packages/react/src/features/inflight
+    allow:
+      boundaries: []
+      packages:
+        - "@pr-monitor/core"
+        - react
+        - "@heroui/react"
+        - "@heroui/styles"
+        - "@theexperiencecompany/gaia-icons"
+        - simple-icons
+        - clsx
+        - tailwind-merge
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/react/src/features/inflight/InflightBoard.tsx
+    packageExports:
+      - ./inflight
   - id: core.tests
     roots:
       - packages/core/tests
@@ -223,6 +247,7 @@ boundaries:
         - react.module
         - react.public
         - react.adapters
+        - react.inflight
       packages:
         - "@pr-monitor/core"
         - "@pr-monitor/github"

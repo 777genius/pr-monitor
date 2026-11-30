@@ -39,6 +39,24 @@ catalogs:
     yaml:
       specifier: 2.9.1
       version: 2.9.1
+    '@heroui/react':
+      specifier: 3.2.8
+      version: 3.2.8
+    '@heroui/styles':
+      specifier: 3.2.8
+      version: 3.2.8
+    '@theexperiencecompany/gaia-icons':
+      specifier: 1.9.1
+      version: 1.9.1
+    simple-icons:
+      specifier: 16.39.0
+      version: 16.39.0
+    clsx:
+      specifier: 2.1.1
+      version: 2.1.1
+    tailwind-merge:
+      specifier: 3.7.1
+      version: 3.7.1
 
 importers:
 
@@ -123,28 +141,28 @@ importers:
   packages/react:
     dependencies:
       '@heroui/react':
-        specifier: 3.2.8
+        specifier: 'catalog:'
         version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(@react-aria/utils@3.34.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(@react-spectrum/provider@3.11.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-aria-components@1.22.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(react-aria@3.53.1(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(tailwindcss@4.3.5)
       '@heroui/styles':
-        specifier: 3.2.8
+        specifier: 'catalog:'
         version: 3.2.8(tailwindcss@4.3.5)
       '@pr-monitor/core':
         specifier: workspace:*
         version: link:../core
       '@theexperiencecompany/gaia-icons':
-        specifier: ^1.9.1
+        specifier: 'catalog:'
         version: 1.9.1(react@19.2.5)
       clsx:
-        specifier: 2.1.1
+        specifier: 'catalog:'
         version: 2.1.1
       react:
         specifier: 'catalog:'
         version: 19.2.5
       simple-icons:
-        specifier: ^16.38.1
+        specifier: 'catalog:'
         version: 16.39.0
       tailwind-merge:
-        specifier: ^3.7.1
+        specifier: 'catalog:'
         version: 3.7.1
     devDependencies:
       react-dom:

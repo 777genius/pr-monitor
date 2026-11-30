@@ -9,7 +9,7 @@
   "derivedFrom": [
     {
       "path": "architecture/foundation/feature-modules.json",
-      "sha256": "853cef165870771f2d02c1671149761803e73524f89607b1cacf6f764086e6ef"
+      "sha256": "020f579d8d4a20186e5fc972a0116c7f27c70671841abb383a4c1d75c4c2c0a8"
     }
   ]
 }
