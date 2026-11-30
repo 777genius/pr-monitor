@@ -113,6 +113,8 @@ function mapReviewThreads(value: unknown): {
   readonly hasNextPage: boolean;
   readonly endCursor: string | null;
 } {
+  if (value === null || value === undefined)
+    return { items: [], count: null, complete: false, hasNextPage: false, endCursor: null };
   const connection = record(value);
   const page = record(connection.pageInfo);
   const items = array(connection.nodes).map((node) => {
@@ -152,6 +154,8 @@ function mapTimeline(value: unknown): {
   readonly complete: boolean;
   readonly startCursor: string | null;
 } {
+  if (value === null || value === undefined)
+    return { items: [], complete: false, startCursor: null };
   const connection = record(value);
   const page = record(connection.pageInfo);
   const items = array(connection.nodes).map((eventValue) => {
