@@ -44,6 +44,8 @@ export function issueFor(
 export async function readPages<T>(query: Query<T>, context: ReadContext): Promise<SourceItems<T>> {
   const items: T[] = [];
   let expectedTotal: number | null = null;
+  const seen = new Set<string>();
+  let repeated = false;
   try {
     for (let page = 1; page <= context.maxPages; page++) {
       const response = await context.read(
@@ -55,10 +57,25 @@ export async function readPages<T>(query: Query<T>, context: ReadContext): Promi
         if (typeof total === "number" && Number.isSafeInteger(total) && total >= 0)
           expectedTotal = Math.max(expectedTotal ?? 0, total);
       }
-      items.push(...batch.map(query.map));
+      const unique = batch.filter((raw) => {
+        if (!raw || typeof raw !== "object") return true;
+        const id = (raw as Record<string, unknown>).id;
+        if (typeof id !== "number" && typeof id !== "string") return true;
+        const key = JSON.stringify([typeof id, id]);
+        if (seen.has(key)) {
+          repeated = true;
+          return false;
+        }
+        seen.add(key);
+        return true;
+      });
+      items.push(...unique.map(query.map));
+      // A repeated whole page cannot advance coverage, even when GitHub returns Link: next.
+      if (batch.length && !unique.length)
+        return { items, coverage: "partial", issues: [truncated(query.section)] };
       const more = /;\s*rel="?next"?/.test(header(response, "link") ?? "") || batch.length === 100;
       if (!more) {
-        return expectedTotal !== null && items.length < expectedTotal
+        return repeated || (expectedTotal !== null && items.length < expectedTotal)
           ? { items, coverage: "partial", issues: [truncated(query.section)] }
           : { items, coverage: "complete", issues: [] };
       }

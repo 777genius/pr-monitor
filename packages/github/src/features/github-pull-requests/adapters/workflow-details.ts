@@ -65,6 +65,8 @@ async function expandRun(
     } catch (error) {
       coverage = "partial";
       issues.push(issueFor("workflows", error, context.signal));
+      // A failed current attempt expansion must not make an older failed attempt current.
+      if (attempt === current.attempt) runs.push({ ...current, jobs: [], jobsCoverage: "unavailable" });
     }
   }
   return { runs, coverage, issues };

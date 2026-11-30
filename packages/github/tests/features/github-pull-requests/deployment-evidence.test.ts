@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readMergeDeployments } from "../../../src/features/github-pull-requests/adapters/deployment-evidence.js";
 import { isGitHubReadPath } from "../../../src/index.js";
+import { readPages } from "../../../src/features/github-pull-requests/adapters/pagination.js";
 
 const prefix = "/repos/example/project";
 const commit = "a".repeat(40);
@@ -42,4 +43,19 @@ await test("deployment endpoint rejects unpinned or arbitrary paths", () => {
   assert.equal(isGitHubReadPath(prefix + "/deployments?sha=main&per_page=100&page=1"), false);
   assert.equal(isGitHubReadPath(prefix + "/deployments/42/statuses?per_page=100&page=1"), true);
   assert.equal(isGitHubReadPath(prefix + "/deployments/42?per_page=100&page=1"), false);
+});
+
+await test("repeated provider pages cannot inflate counts or prove complete coverage", async () => {
+  const values = Array.from({ length: 100 }, (_, i) => ({ id: i + 1 }));
+  let calls = 0;
+  const result = await readPages({ section: "jobs", path: prefix + "/test", key: "jobs", map: (value) => value }, {
+    maxPages: 10,
+    read: async () => {
+      calls++;
+      return { status: 200, headers: {}, body: { total_count: 200, jobs: values } };
+    },
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.items.length, 100);
+  assert.equal(result.coverage, "partial");
 });
