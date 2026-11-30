@@ -155,3 +155,89 @@ await test("repository board explicitly reports missing GraphQL capability", asy
   assert.equal(result.ok, false);
   if (!result.ok) assert.match(result.error.message, /repository-level GitHub reads are unavailable/i);
 });
+
+
+await test("review threads and timeline events continue through their GraphQL cursors", async () => {
+  const calls: GitHubGraphQLRequest[] = [];
+  const graphql = async (request: GitHubGraphQLRequest) => {
+    calls.push(request);
+    if (request.operation === "repository-board-inventory") {
+      return ok({
+        data: {
+          repository: {
+            id: "repository-node-1",
+            defaultBranchRef: { name: "main" },
+            pullRequests: {
+              nodes: [pr("open-paged", 8, "OPEN", "2026-11-30T08:00:00Z")],
+              pageInfo: { hasNextPage: false, endCursor: null },
+            },
+          },
+        },
+      });
+    }
+    if (request.operation === "repository-board-details") {
+      return ok({ data: { nodes: [{
+        id: "open-paged",
+        mergeQueueEntry: null,
+        reviewThreads: {
+          totalCount: 2,
+          pageInfo: { hasNextPage: true, endCursor: "review-cursor-1" },
+          nodes: [{
+            id: "thread-1", isResolved: false, isOutdated: false, path: "src/a.ts", line: 1,
+            comments: { pageInfo: { hasNextPage: false }, nodes: [] },
+          }],
+        },
+        timelineItems: {
+          pageInfo: { hasPreviousPage: true, startCursor: "timeline-cursor-1" },
+          nodes: [{
+            __typename: "AddedToMergeQueueEvent", id: "event-1",
+            createdAt: "2026-11-30T08:00:00Z", actor: { login: "maintainer" },
+          }],
+        },
+      }] } });
+    }
+    assert.equal(request.operation, "repository-board-continuation");
+    assert.equal(request.variables.reviewAfter, "review-cursor-1");
+    assert.equal(request.variables.timelineBefore, "timeline-cursor-1");
+    return ok({
+      data: {
+        node: {
+          reviewThreads: {
+            totalCount: 2,
+            pageInfo: { hasNextPage: false, endCursor: "review-cursor-2" },
+            nodes: [{
+              id: "thread-2", isResolved: false, isOutdated: false, path: "src/b.ts", line: 2,
+              comments: { pageInfo: { hasNextPage: false }, nodes: [] },
+            }],
+          },
+          timelineItems: {
+            pageInfo: { hasPreviousPage: false, startCursor: "timeline-cursor-2" },
+            nodes: [{
+              __typename: "RemovedFromMergeQueueEvent", id: "event-2",
+              createdAt: "2026-11-30T08:01:00Z", actor: { login: "maintainer" }, reason: "TEST",
+            }],
+          },
+        },
+      },
+    });
+  };
+  const reader = createRepositoryBoardReader({
+    transport: async () => ok({}),
+    graphql,
+    now: () => now,
+    maxReviewPages: 3,
+    maxTimelinePages: 3,
+  });
+  const result = await reader.read({ repository, windowStart });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  const item = result.value.pullRequests[0]!;
+  assert.equal(item.reviewThreadCount, 2);
+  assert.equal(item.reviewThreads.length, 2);
+  assert.equal(item.reviewThreadsComplete, true);
+  assert.equal(item.timeline.length, 2);
+  assert.equal(item.timelineComplete, true);
+  assert.equal(result.value.coverage.reviewThreads, "complete");
+  assert.equal(result.value.coverage.timeline, "complete");
+  assert.equal(calls.some((call) => call.operation === "repository-board-continuation"), true);
+});
