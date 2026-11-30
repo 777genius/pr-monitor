@@ -30,7 +30,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     branch: pr.headBranch,
     base: pr.baseBranch,
     state: pr.state,
-    isDraft: pr.draft,
+    draft: pr.draft,
     createdAt: pr.createdAt,
     mergedAt: pr.mergedAt,
     additions: pr.additions ?? 0,
