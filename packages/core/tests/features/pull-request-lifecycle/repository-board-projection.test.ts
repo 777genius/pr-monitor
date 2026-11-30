@@ -270,3 +270,17 @@ await test("ready-to-queue requires a fresh provider-clean state and complete ex
     pr({ ci: { ...ci, runs: [{ ...success, jobs: [] }] } }),
   ]) assert.notEqual(buildInflightRows(projectRepositoryBoardToInflight(board([changed])), Date.parse(generatedAt))[0]?.status.kind, "green");
 });
+
+await test("a successful reported deployment never establishes current production identity", () => {
+  const mergeSha = "c".repeat(40);
+  const merged = pr({ state: "merged", mergedAt: "2026-11-30T10:00:00Z", mergeCommitSha: mergeSha,
+    ci: { coverage: "complete", runs: [], deployments: { coverage: "complete", items: [
+      { id: 1, sha: mergeSha, environment: "staging", createdAt: "2026-11-30T10:30:00Z", coverage: "complete", statuses: [{ id: 2, state: "success", createdAt: "2026-11-30T11:00:00Z" }] },
+    ] } },
+  });
+  const row = buildInflightRows(projectRepositoryBoardToInflight(board([merged])), Date.parse(generatedAt))[0]!;
+  assert.equal(row.status.kind, "merged");
+  assert.equal(row.pr.deploymentReports?.[0]?.state, "success");
+  assert.equal(row.pr.shippedBy, null);
+  assert.equal(row.forecast.landsAt, null);
+});

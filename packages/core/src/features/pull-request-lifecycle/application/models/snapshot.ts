@@ -138,7 +138,7 @@ export interface ReaderError {
 
 export interface SnapshotIssue {
   readonly section: "checks" | "workflows" | "jobs" | "reviews" | "head" | "repository" | "timeline" | "merge_queue" | "deployments";
-  readonly code: ReaderErrorKind | "truncated" | "head_changed";
+  readonly code: ReaderErrorKind | "truncated" | "head_changed" | "source_permission_missing";
   readonly message: string;
   readonly retryAt: string | null;
 }

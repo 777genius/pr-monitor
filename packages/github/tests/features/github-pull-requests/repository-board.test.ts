@@ -435,3 +435,30 @@ await test("board revalidates fresh provider merge state before admitting ready 
   assert.ok(result.ok);
   assert.equal(result.value.pullRequests[0]?.ci?.mergeStateConfirmed, false);
 });
+
+await test("deployment reports require both host capability and explicit request; missing optional permission is isolated", async () => {
+  const merged = pr("merged-3", 3, "MERGED", "2026-11-28T11:59:00Z");
+  const mergeSha = merged.mergeCommit!.oid;
+  const { graphql } = createReader({ closed: [merged] });
+  const api = fixture((request) => {
+    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [] });
+    if (request.path.endsWith("/pulls/3")) return ok({ ...pull, state: "closed", merged_at: merged.mergedAt, merge_commit_sha: mergeSha });
+    if (request.path.includes("/deployments?")) return { status: 403, headers: {}, body: {} };
+    return undefined;
+  });
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now, observeDeployments: true });
+  assert.ok(reader.repositoryBoard);
+  const request = { repository, windowStart: "2026-11-27T00:00:00Z" };
+  const without = await reader.repositoryBoard(request);
+  assert.ok(without.ok);
+  assert.ok(!api.calls.some((call) => call.path.includes("/deployments?")));
+  const withReports = await reader.repositoryBoard({ ...request, includeDeployments: true });
+  assert.ok(withReports.ok);
+  assert.equal(withReports.value.pullRequests[0]?.ci?.deployments?.coverage, "unavailable");
+  assert.ok(withReports.value.issues.some((issue) => issue.section === "deployments" && issue.code === "source_permission_missing"));
+  assert.ok(!withReports.value.issues.some((issue) => issue.code === "forbidden"));
+  assert.ok(api.calls.at(-1)?.path.endsWith("/pulls/3"));
+  const again = await reader.repositoryBoard(request);
+  assert.ok(again.ok);
+  assert.equal(again.value.pullRequests[0]?.ci?.deployments, undefined);
+});

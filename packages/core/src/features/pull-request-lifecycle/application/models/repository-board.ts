@@ -131,6 +131,8 @@ export interface RepositoryBoardSnapshot {
 export interface RepositoryBoardReadRequest {
   readonly repository: RepositoryKey;
   readonly windowStart: string;
+  /** Optional source request, allowed only by a host that explicitly enables deployment reads. */
+  readonly includeDeployments?: boolean;
   readonly signal?: AbortSignal;
 }
 

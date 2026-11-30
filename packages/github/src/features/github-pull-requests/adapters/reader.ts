@@ -358,10 +358,14 @@ async function readBoardCi(
       const definition = definitions.get(definitionKey);
       enrichedRuns.push(definition ? { ...run, definition } : run);
     }
-    const deployments = mergeBuild && context.observeDeployments && pr.mergedAt
+    const deployments = mergeBuild && context.observeDeployments && request.includeDeployments === true && pr.mergedAt
       ? await readMergeDeployments(prefix, targetSha, pr.mergedAt, context)
       : undefined;
-    if (deployments) sourceIssues.push(...deployments.issues);
+    if (deployments) sourceIssues.push(...deployments.issues.map((issue): SnapshotIssue =>
+      issue.code === "forbidden"
+        ? { ...issue, code: "source_permission_missing", message: "Deployment reports are unavailable with the current GitHub permissions." }
+        : issue
+    ));
     const stop = sourceIssues.find((issue) =>
       issue.code === "unauthorized" || issue.code === "forbidden" ||
       issue.code === "rate_limited" || issue.code === "aborted"
@@ -453,7 +457,9 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     get: (request) =>
       getPullRequest(request, context(99, request.signal), createRead(1, request.signal)),
     repositoryBoard: async (request) => {
-      const key = JSON.stringify([request.repository.owner.toLowerCase(), request.repository.repo.toLowerCase()]);
+      if (request.includeDeployments !== undefined && typeof request.includeDeployments !== "boolean")
+        return invalidRequest();
+      const key = JSON.stringify([request.repository.owner.toLowerCase(), request.repository.repo.toLowerCase(), request.includeDeployments === true]);
       const generation = {};
       boardGenerations.set(key, generation);
       try {
