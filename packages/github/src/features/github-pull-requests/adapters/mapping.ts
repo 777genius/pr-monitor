@@ -159,6 +159,11 @@ export function mapRun(
   return {
     id,
     workflowId: integer(row.workflow_id),
+    ...(typeof row.event === "string" ? { event: string(row.event, 128) } : {}),
+    ...(typeof row.path === "string" ? { definitionPath: string(row.path, 2048) } : {}),
+    ...(Array.isArray(row.pull_requests)
+      ? { pullRequestNumbers: array(row.pull_requests).map((item) => integer(record(item).number)) }
+      : {}),
     name: row.name === null || row.name === undefined ? "Workflow" : string(row.name, 512),
     headSha: sha(row.head_sha),
     attempt: integer(row.run_attempt),

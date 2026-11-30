@@ -1,4 +1,4 @@
-import type { Coverage, PullRequestReader, PullRequestSummary, ReaderResult, RepositoryKey, SnapshotIssue } from "./snapshot.js";
+import type { Coverage, PullRequestReader, PullRequestSummary, ReaderResult, RepositoryKey, SnapshotIssue, WorkflowRun } from "./snapshot.js";
 
 export interface RepositoryBoardReviewComment {
   readonly id: string;
@@ -66,6 +66,8 @@ export interface RepositoryBoardPullRequest extends PullRequestSummary {
   readonly reviewThreadsComplete: boolean;
   readonly timeline: readonly RepositoryBoardTimelineEvent[];
   readonly timelineComplete: boolean;
+  /** Bounded workflow evidence for this exact PR head. Missing means not read. */
+  readonly ci?: { readonly runs: readonly WorkflowRun[]; readonly coverage: Coverage };
 }
 
 export interface RepositoryBoardCoverage {

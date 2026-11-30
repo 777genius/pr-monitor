@@ -4,6 +4,7 @@ import type {
   PullRequestPage,
   PullRequestReader,
   PullRequestReaderWithBoard,
+  RepositoryBoardReader,
   PullRequestSnapshot,
   PullRequestSummary,
   ReaderResult,
@@ -21,7 +22,7 @@ import {
   mapStatus,
   responseItems,
 } from "./mapping.js";
-import { readPages, type ReadContext, type SourceItems } from "./pagination.js";
+import { readPages, truncated, type ReadContext, type SourceItems } from "./pagination.js";
 import { createRequestClient, type Read } from "./request-client.js";
 import { isRepositoryKey } from "./remote.js";
 import type { GitHubReaderOptions } from "./transport.js";
@@ -250,6 +251,76 @@ async function getPullRequest(
   }
 }
 
+/** Enrich a bounded active slice using the same grant-owned REST client and attempt reader.
+ * Unread rows remain visible; this is not yet the progressive continuation scheduler.
+ */
+async function readBoardCi(
+  request: Parameters<RepositoryBoardReader["read"]>[0],
+  inventory: RepositoryBoardReader,
+  context: ReaderContext,
+): ReturnType<RepositoryBoardReader["read"]> {
+  const result = await inventory.read(request);
+  if (!result.ok) return result;
+  const board = result.value;
+  const prefix = `/repos/${request.repository.owner}/${request.repository.repo}`;
+  const candidates = board.pullRequests.filter((pr) => pr.state === "open");
+  const targets = candidates.slice(0, 4);
+  const enriched = new Map<number, NonNullable<(typeof candidates)[number]["ci"]>>();
+  const issues = [...board.issues];
+  if (targets.length < candidates.length) issues.push(truncated("workflows"));
+  for (const pr of targets) {
+    request.signal?.throwIfAborted();
+    if (!/^[a-f\\d]{40,64}$/i.test(pr.headSha)) {
+      issues.push({ section: "head", code: "invalid_response", message: "The PR head could not be verified.", retryAt: null });
+      continue;
+    }
+    const ambiguousHead = board.pullRequests.some((other) => other.number !== pr.number && other.headSha === pr.headSha);
+    const runs = await readPages({
+      section: "workflows",
+      path: `${prefix}/actions/runs?head_sha=${pr.headSha}`,
+      key: "workflow_runs",
+      map: (value) => {
+        const run = mapRun(value, request.repository);
+        if (run.headSha !== pr.headSha.toLowerCase()) throw new InvalidResponse();
+        return run;
+      },
+    }, context);
+    const applicable = runs.items.filter((run) =>
+      run.event === "pull_request" &&
+      (run.pullRequestNumbers?.length ? run.pullRequestNumbers.includes(pr.number) : !ambiguousHead)
+    );
+    const expanded = await expandWorkflows(
+      { ...runs, items: applicable },
+      { prefix, repository: request.repository, maxRuns: context.maxRuns, maxAttempts: context.maxAttempts },
+      context,
+    );
+    const sourceIssues = [...runs.issues, ...expanded.issues];
+    const stop = sourceIssues.find((issue) =>
+      issue.code === "unauthorized" || issue.code === "forbidden" ||
+      issue.code === "rate_limited" || issue.code === "aborted"
+    );
+    if (stop && (stop.code === "unauthorized" || stop.code === "forbidden" || stop.code === "rate_limited" || stop.code === "aborted"))
+      return { ok: false, error: { kind: stop.code, message: stop.message, retryAt: stop.retryAt } };
+    issues.push(...sourceIssues);
+    // Recheck the current head using the same bounded client before publishing associated evidence.
+    const headIssues = await verifyHead(prefix, pr, context.read);
+    issues.push(...headIssues);
+    if (headIssues.length) continue;
+    const coverage = runs.coverage === "unavailable" ? "unavailable"
+      : runs.coverage === "complete" && expanded.coverage === "complete" && applicable.length === runs.items.length
+        ? "complete" : "partial";
+    enriched.set(pr.number, { runs: expanded.runs, coverage });
+  }
+  return { ok: true, value: {
+    ...board,
+    pullRequests: board.pullRequests.map((pr) => {
+      const ci = enriched.get(pr.number);
+      return ci ? { ...pr, ci } : pr;
+    }),
+    issues,
+  } };
+}
+
 /** One reader instance belongs to one host authorization scope; recreate it when the grant changes. */
 export function createGitHubReader(options: GitHubReaderOptions): PullRequestReaderWithBoard {
   const limits = {
@@ -271,6 +342,13 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     // Reserve the final request for head verification within the same total limit.
     get: (request) =>
       getPullRequest(request, context(99, request.signal), createRead(1, request.signal)),
-    repositoryBoard: repositoryBoard.read,
+    repositoryBoard: async (request) => {
+      try {
+        // One budget across all REST workflow reads and final head checks in this slice.
+        return await readBoardCi(request, repositoryBoard, context(60, request.signal));
+      } catch (error) {
+        return { ok: false, error: safeError(error, request.signal) };
+      }
+    },
   };
 }

@@ -71,6 +71,11 @@ export interface WorkflowJob {
 export interface WorkflowRun {
   readonly id: number;
   readonly workflowId: number;
+  /** Provider event and PR association, when present. Not inferred from branch names. */
+  readonly event?: string;
+  readonly pullRequestNumbers?: readonly number[];
+  readonly definitionPath?: string;
+  readonly jobsCoverage?: Coverage;
   readonly name: string;
   readonly headSha: string;
   readonly attempt: number;

@@ -59,7 +59,7 @@ async function expandRun(
         coverage = "partial";
       }
       issues.push(...jobs.issues);
-      runs.push({ ...run, jobs: jobs.items });
+      runs.push({ ...run, jobs: jobs.items, jobsCoverage: jobs.coverage });
     } catch (error) {
       coverage = "partial";
       issues.push(issueFor("workflows", error, context.signal));
