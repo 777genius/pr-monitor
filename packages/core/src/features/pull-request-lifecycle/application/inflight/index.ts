@@ -145,3 +145,6 @@ export function findInflightSpan(
 }
 
 export { SECTION_MEANING, SUMMARY_MEANING, statusMeaning, waitingOn, STAGE_PHRASE, prStateLabel, agentAbsence } from "./upstream/src/lib/explain.js";
+
+export { comparableJobHistory, historyForSpan } from "./upstream/src/lib/history.js";
+export { samples as inflightBacktestSamples } from "./upstream/src/lib/backtest.js";

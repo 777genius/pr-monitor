@@ -109,6 +109,7 @@ export function remainingFor(history: number[], elapsedMs: number): number {
 export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Record<string, number[]>, now: number): Flow {
   // A source-backed run with an unknown definition must not borrow another run's graph.
   workflow = span.workflow === undefined ? workflow : (span.workflow ?? []);
+  jobDurations = span.jobHistory ?? (span.historyKey !== undefined ? {} : jobDurations);
   const running = span.end === null;
   const groups: Group[] = [];
   const alias = new Map<string, Group>();

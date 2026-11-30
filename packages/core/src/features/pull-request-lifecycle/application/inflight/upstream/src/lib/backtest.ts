@@ -1,5 +1,6 @@
 import type { Snapshot, Span, StageKind } from "../model.js";
 import { buildFlow, estimateEnd } from "./flow.js";
+import { comparableJobHistory, historyForSpan } from "./history.js";
 
 export const BACKTEST_CUTS = [0.25, 0.5, 0.75];
 export type CalibratedStage = Extract<StageKind, "checks" | "queue">;
@@ -43,10 +44,16 @@ export function samples(snap: Pick<Snapshot, "prs" | "workflow" | "jobDurations"
       if (!CALIBRATED_STAGES.includes(s.kind as CalibratedStage) || s.outcome !== "success" || !s.end || !s.lanes?.length) continue;
       const start = Date.parse(s.start);
       const end = Date.parse(s.end);
-      const history = withoutRun(snap.jobDurations, s);
+      if (s.historyKey !== undefined && (!s.historyKey || !s.id || !s.trainingEligible)) continue;
+      const legacyHistory = s.historyKey === undefined ? withoutRun(snap.jobDurations, s) : {};
       for (const cut of BACKTEST_CUTS) {
         const at = start + (end - start) * cut;
-        const estimated = estimateEnd(buildFlow(asOf(s, at), snap.workflow, history, at), at).end;
+        const replay = asOf(s, at);
+        if (s.historyKey !== undefined) {
+          replay.skipped = []; // A final skip list was not necessarily known at the cut.
+          replay.jobHistory = historyForSpan(s, comparableJobHistory(snap.prs, at, s.id));
+        }
+        const estimated = estimateEnd(buildFlow(replay, snap.workflow, legacyHistory, at), at).end;
         out.push({ kind: s.kind as CalibratedStage, cut, at, estimated, actual: end });
       }
     }

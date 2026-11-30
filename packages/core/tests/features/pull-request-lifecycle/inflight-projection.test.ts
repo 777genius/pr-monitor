@@ -108,3 +108,22 @@ await test("run selection stays on the exact attempt when workflows share a star
   const legacy = span([]);
   assert.equal(findInflightSpan([legacy, { ...legacy }], inflightSpanKey(legacy)), undefined);
 });
+
+await test("source-backed job history excludes future runs, the target execution and unrelated workflows", async () => {
+  const { comparableJobHistory, historyForSpan } = await import("../../../src/index.js");
+  const at = Date.parse("2026-11-30T12:00:00Z");
+  const item = (id: string, cohort: string, start: string, end: string, outcome: "success" | "failure" = "success"): InflightSpan => ({
+    id, historyKey: cohort, trainingEligible: true, kind: "checks", start, end, outcome, label: "CI",
+    lanes: [{ id: "job-1", name: "test", start, end, outcome, url: "" }],
+  });
+  const prior = item("old", "cohort-a", "2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z");
+  const target = item("target", "cohort-a", "2026-11-30T11:00:00Z", "2026-11-30T11:05:00Z");
+  const future = item("future", "cohort-a", "2026-11-30T11:59:00Z", "2026-11-30T12:05:00Z");
+  const foreign = item("foreign", "cohort-b", "2026-11-30T09:00:00Z", "2026-11-30T09:10:00Z");
+  const failure = item("failed", "cohort-a", "2026-11-30T09:00:00Z", "2026-11-30T09:10:00Z", "failure");
+  const prs = [{ spans: [prior, target, future, foreign, failure, prior] }] as unknown as import("../../../src/index.js").InflightPullRequest[];
+  const history = comparableJobHistory(prs, at, target.id);
+  assert.deepEqual(historyForSpan(target, history)["checks:test"], [300]);
+  assert.deepEqual(historyForSpan(foreign, history)["checks:test"], [600]);
+  assert.deepEqual(historyForSpan({ ...target, historyKey: null }, history), {});
+});

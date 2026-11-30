@@ -21,6 +21,11 @@ export interface Span {
   current?: boolean;
   /** Exact run-specific graph; null means definition evidence is unavailable. */
   workflow?: WorkflowJob[] | null;
+  /** Comparable cohort: repository, workflow, definition blob, event and attempt class. */
+  historyKey?: string | null;
+  /** Source-backed histories are isolated from the legacy stage-name map. */
+  jobHistory?: Record<string, number[]>;
+  trainingEligible?: boolean;
   kind: StageKind;
   start: string;
   end: string | null;

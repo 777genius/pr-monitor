@@ -1,4 +1,5 @@
 import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot } from "../models/repository-board.js";
+import { comparableJobHistory, historyForSpan } from "./upstream/src/lib/history.js";
 import type { Conclusion, ExecutionStatus, WorkflowRun } from "../models/snapshot.js";
 import type { Snapshot as InflightSnapshot, Pr as InflightPr, Marker as InflightMarker, Outcome, Span, Lane } from "./upstream/src/model.js";
 
@@ -59,6 +60,12 @@ function runSpan(run: WorkflowRun, pr: RepositoryBoardPullRequest, board: Reposi
   return {
     id: JSON.stringify([board.repositoryId, run.workflowId, run.id, run.attempt, run.headSha, kind]),
     current,
+    historyKey: run.definition?.commitSha === run.headSha && run.event
+      ? JSON.stringify([board.repositoryId, run.workflowId, run.definition.blobSha, run.event, run.attempt === 1 ? "first" : "rerun"])
+      : null,
+    trainingEligible: run.status === "completed" && run.conclusion === "success" && run.jobsCoverage === "complete" &&
+      run.jobs.every((job) => job.status === "completed" && (job.conclusion === "skipped" || (job.conclusion === "success" && !!job.startedAt && !!job.completedAt))) &&
+      lanes.length === run.jobs.filter((job) => job.conclusion !== "skipped").length,
     workflow: run.definition?.commitSha === run.headSha
       ? run.definition.jobs.map((job) => ({ ...job, bases: [...job.bases], needs: [...job.needs] }))
       : null,
@@ -268,6 +275,10 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
     board.issues.length > 0;
   const prs = board.pullRequests.map((pr) => mapPullRequest(pr, board));
   projectStacks(board, prs);
+  const history = comparableJobHistory(prs, Date.parse(board.generatedAt));
+  for (const pr of prs) for (const span of pr.spans) {
+    if (!span.end) span.jobHistory = historyForSpan(span, history);
+  }
   return {
     generatedAt: board.generatedAt,
     windowStart: board.windowStart,
