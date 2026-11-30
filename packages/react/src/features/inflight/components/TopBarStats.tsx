@@ -87,7 +87,7 @@ export function AccuracyChip({ accuracy }: { accuracy: Accuracy }) {
           hint={
             head
               ? "Every two minutes the board writes down what it shows, then checks it against the deploy or the green finish. Ejections and red runs are not counted."
-              : "Nothing scored yet: the board writes down its estimates and scores them once the PR goes live or its checks pass."
+              : "No scored estimates are available for this board."
           }
         />
       }

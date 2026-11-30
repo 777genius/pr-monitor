@@ -101,7 +101,7 @@ function labels(s: Span, now: number): string[] {
     const lane = failedLanes(s)[0];
     return [...(lane ? [`${lane} failed · ${dur}`, lane] : []), `failed · ${dur}`, "failed"];
   }
-  if (s.outcome === "cancelled") return ["replaced by a newer push", "replaced", ""];
+  if (s.outcome === "cancelled") return s.current === undefined ? ["replaced by a newer push", "replaced", ""] : ["cancelled", ""];
   if (s.kind === "checks" && s.outcome === "success") return [`Checks passed ${dur}`, `passed ${dur}`, dur];
   // A running stage's length is time spent so far; the dashes after it are the time still to go.
   if (!s.end) return [`${name} · ${dur} so far`, `${dur} so far`, dur];
@@ -154,14 +154,14 @@ export const Track = memo(function Track({ row, scale, now, history, onOpenRun }
   const wait = queueWait(pr, now);
   // A stage still in progress is one pill to its expected end: solid so far, dithered for the rest. That covers a run
   // that is going (checks, queue, build, deploy) and a queue entry waiting for its build, whose rest is the queue.
-  const live = stages.find((s) => !s.end);
+  const live = stages.find((s) => s.current !== false && !s.end && (s.outcome === "running" || s.outcome === "queued"));
   const first = forecast.segments[0];
   const restEnd = first && first.end > now ? first.end : null;
-  const liveContinues = live !== undefined && restEnd !== null && first.kind === live.kind;
-  const waitContinues = wait !== null && restEnd !== null && first.kind === "queue";
+  const liveContinues = live !== undefined && restEnd !== null && first?.kind === live.kind;
+  const waitContinues = wait !== null && restEnd !== null && first?.kind === "queue";
   const restWidth = restEnd !== null ? scale.x(restEnd) - scale.x(now) : 0;
   // When the rest is the whole forecast, its length is already the "live in" text after the globe.
-  const restLabel = restEnd !== null && projectionParts(forecast.segments).length > 1 ? fit(partLabels(first, true), restWidth - 12) : null;
+  const restLabel = first && restEnd !== null && projectionParts(forecast.segments).length > 1 ? fit(partLabels(first, true), restWidth - 12) : null;
   const waitDone = wait ? scale.x(now) - scale.x(wait.start) : 0;
   // The pill owns its whole length, so it has one hover and one click; the dashed steps after it start where it ends.
   const projFrom = (liveContinues || waitContinues) && restEnd !== null ? restEnd : now;
@@ -171,7 +171,7 @@ export const Track = memo(function Track({ row, scale, now, history, onOpenRun }
       <div className={`bar bar-${pr.state}`} style={{ left: barLeft, width: Math.max(4, scale.x(end) - barLeft) }} />
       {stages.map((s) => {
         const style = spanStyle(s, scale, now);
-        const pill = !s.end && liveContinues;
+        const pill = s === live && liveContinues;
         // In a pill the elapsed label may use the whole pill, less the room its remaining-time label takes at the end.
         const label = fit(labels(s, now), pill ? style.width + restWidth - labelRoom(restLabel) : style.width);
         const openable = Boolean(s.lanes?.length);

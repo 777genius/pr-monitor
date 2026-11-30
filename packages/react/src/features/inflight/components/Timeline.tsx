@@ -5,6 +5,7 @@ import type { Deploy, Group, Row } from "../lib/derive.js";
 import { formatClock, formatDay, HOUR, type Scale, tickStep } from "../lib/time.js";
 import { StatusIcon, ToolIcon } from "./icons.js";
 import { Hint } from "./Text.js";
+import { useOpenUrl } from "../lib/context.js";
 import { DeployTip, Tip } from "./Tips.js";
 import { RowLabel } from "./RowLabel.js";
 import { Track } from "./Track.js";
@@ -25,6 +26,7 @@ interface Props {
 }
 
 function Axis({ scale, now, deploys }: { scale: Scale; now: number; deploys: Deploy[] }) {
+  const openUrl = useOpenUrl();
   const step = tickStep(scale.pxPerMin);
   const ticks: number[] = [];
   for (let t = Math.ceil(scale.start / step) * step; t <= scale.end; t += step) ticks.push(t);
@@ -46,7 +48,7 @@ function Axis({ scale, now, deploys }: { scale: Scale; now: number; deploys: Dep
           className="deploy-mark"
           aria-label={`Deploy at ${formatClock(d.at)}`}
           style={{ left: scale.x(d.at) }}
-          onClick={() => window.open(d.url, "_blank", "noreferrer")}
+          onClick={() => openUrl(d.url)}
         >
           <Globe02Icon size={12} />
         </Hint>

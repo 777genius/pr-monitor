@@ -18,18 +18,18 @@ const MAX_LIST = 8;
 
 /** Every tooltip has the same skeleton: a title with its state, label/value facts, one list, and what a click does. */
 export function Tip({ title, state, tone, lead, facts, list, listTitle, sections, hint, mark, wide = false }: {
-  mark?: KeyMark;
+  mark?: KeyMark | undefined;
   title: ReactNode;
   /** One plain sentence on what this means, before any numbers. */
   lead?: ReactNode;
-  state?: string;
-  tone?: string;
-  facts?: Array<[string, ReactNode]>;
-  list?: ReactNode[];
-  listTitle?: string;
+  state?: string | undefined;
+  tone?: string | undefined;
+  facts?: Array<[string, ReactNode]> | undefined;
+  list?: ReactNode[] | undefined;
+  listTitle?: string | undefined;
   /** Further titled blocks after the list, for a tip that has more than one kind of thing to list. */
-  sections?: Array<{ title: string; body: ReactNode }>;
-  hint?: string;
+  sections?: Array<{ title: string; body: ReactNode }> | undefined;
+  hint?: string | undefined;
   /** A tip that is mostly a table (images, jobs, PR lists) gets more room; prose wraps at the normal width. */
   wide?: boolean;
 }) {
@@ -121,6 +121,7 @@ const PROJECTED: Record<string, string> = { checks: "Checks finish", queue: "Mer
 /** The dashed part: what is running, whether it is slow, what it is waiting on, and when each step should land. */
 export function ForecastTip({ forecast, pr, snap, now }: { forecast: Forecast; pr: Pr; snap: Snapshot; now: number }) {
   const first = forecast.segments[0];
+  if (!first) return <Tip title="No forecast available" />;
   const live = runningSpan(pr);
   const key = live ? MEDIAN_OF[live.kind] : undefined;
   const calibrated = first.kind === "checks" || first.kind === "queue" ? first.kind : null;

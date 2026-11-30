@@ -158,8 +158,8 @@ export function InflightBoard({ snapshot: snap, refresh, loadError = null, onRef
   const onKey = useEffectEvent((e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || !ordered.length) return;
       const i = ordered.findIndex((r) => r.pr.number === selected);
-      if (e.key === "j" || e.key === "ArrowDown") jump(ordered[Math.min(ordered.length - 1, i + 1)].pr.number);
-      else if (e.key === "k" || e.key === "ArrowUp") jump(ordered[Math.max(0, i - 1)].pr.number);
+      if (e.key === "j" || e.key === "ArrowDown") jump(ordered[Math.min(ordered.length - 1, i + 1)]!.pr.number);
+      else if (e.key === "k" || e.key === "ArrowUp") jump(ordered[Math.max(0, i - 1)]!.pr.number);
       else if (e.key === "Escape") {
         if (run) setRun(null);
         else jump(null);
