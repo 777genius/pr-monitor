@@ -151,6 +151,51 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
   };
 }
 
+/** A stack requires exact base commit, branch and destination repository evidence.
+ * Branch-name equality alone is insufficient for forks or unrelated PRs.
+ */
+function projectStacks(board: RepositoryBoardSnapshot, rows: InflightPr[]): void {
+  const candidates = new Map<string, RepositoryBoardPullRequest[]>();
+  const key = (branch: string, sha: string) => JSON.stringify([branch, sha.toLowerCase()]);
+  for (const pr of board.pullRequests) {
+    if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId || !/^[a-f0-9]{40,64}$/i.test(pr.headSha)) continue;
+    const id = key(pr.headBranch, pr.headSha);
+    const entries = candidates.get(id) ?? [];
+    entries.push(pr);
+    candidates.set(id, entries);
+  }
+  const parents = new Map<number, number>();
+  for (const pr of board.pullRequests) {
+    if (pr.state !== "open" || !pr.baseSha || pr.baseBranch === board.defaultBranch) continue;
+    const matches = candidates.get(key(pr.baseBranch, pr.baseSha)) ?? [];
+    if (matches.length === 1 && matches[0]!.number !== pr.number) parents.set(pr.number, matches[0]!.number);
+  }
+  // Drop all links whose ancestry reaches a cycle. The upstream renderer assumes a DAG.
+  const invalid = new Set<number>();
+  for (const start of parents.keys()) {
+    const seen = new Set<number>();
+    let current: number | undefined = start;
+    while (current !== undefined) {
+      if (seen.has(current) || invalid.has(current)) {
+        for (const number of seen) invalid.add(number);
+        break;
+      }
+      seen.add(current);
+      current = parents.get(current);
+    }
+  }
+  const byNumber = new Map(rows.map((row) => [row.number, row]));
+  for (const [child, parent] of parents) {
+    if (invalid.has(child)) continue;
+    const childRow = byNumber.get(child);
+    const parentRow = byNumber.get(parent);
+    if (!childRow || !parentRow) continue;
+    childRow.stackParent = parent;
+    parentRow.stackChildren.push(child);
+  }
+  for (const row of rows) row.stackChildren.sort((a, b) => a - b);
+}
+
 /**
  * Bridges the currently available repository inventory into the original board model.
  * Missing workflow, production and agent evidence stays explicitly unavailable; no fake CI
@@ -160,11 +205,13 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
   const partial =
     Object.values(board.coverage).some((value) => value !== "complete") ||
     board.issues.length > 0;
+  const prs = board.pullRequests.map((pr) => mapPullRequest(pr, board));
+  projectStacks(board, prs);
   return {
     generatedAt: board.generatedAt,
     windowStart: board.windowStart,
     repo: `${board.repository.owner}/${board.repository.repo}`,
-    prs: board.pullRequests.map((pr) => mapPullRequest(pr, board)),
+    prs,
     sessions: [],
     medians: { checks: 0, queue: 0, verify: 0, deploy: 0 },
     p90: { checks: 0, queue: 0, verify: 0, deploy: 0 },

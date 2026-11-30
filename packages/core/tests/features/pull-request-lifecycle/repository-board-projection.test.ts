@@ -170,3 +170,26 @@ await test("native worktree observations require exact repository and branch ide
   assert.equal(stale.prs[0]?.local?.unpushed, null);
   assert.equal(stale.prs[0]?.local?.trackingVerified, false);
 });
+
+await test("stack relations require an exact destination-repository base branch and SHA", () => {
+  const parent = pr({ number: 1, nodeId: "p1", headRepositoryId: "repo-node", headBranch: "parent", headSha: "c".repeat(40) });
+  const child = pr({ number: 2, nodeId: "p2", baseBranch: "parent", baseSha: parent.headSha });
+  const wrongSha = pr({ number: 3, nodeId: "p3", baseBranch: "parent", baseSha: "d".repeat(40) });
+  const fork = pr({ number: 4, nodeId: "p4", headBranch: "parent", headSha: parent.headSha });
+  const projected = projectRepositoryBoardToInflight(board([parent, child, wrongSha, fork]));
+  assert.equal(projected.prs[1]?.stackParent, 1);
+  assert.deepEqual(projected.prs[0]?.stackChildren, [2]);
+  assert.equal(projected.prs[2]?.stackParent, null);
+  const ambiguous = projectRepositoryBoardToInflight(board([parent, child, { ...parent, number: 5, nodeId: "p5" }]));
+  assert.equal(ambiguous.prs[1]?.stackParent, null);
+});
+
+await test("cyclic and default-branch stack links are withheld", () => {
+  const a = pr({ number: 1, headRepositoryId: "repo-node", headBranch: "a", headSha: "a".repeat(40), baseBranch: "b", baseSha: "b".repeat(40) });
+  const b = pr({ number: 2, headRepositoryId: "repo-node", headBranch: "b", headSha: "b".repeat(40), baseBranch: "a", baseSha: a.headSha });
+  const projected = projectRepositoryBoardToInflight(board([a, b]));
+  assert.ok(projected.prs.every((item) => item.stackParent === null && item.stackChildren.length === 0));
+  const main = pr({ number: 3, headRepositoryId: "repo-node", headBranch: "main", headSha: a.baseSha! });
+  const defaultChild = pr({ number: 4, baseBranch: "main", baseSha: main.headSha });
+  assert.equal(projectRepositoryBoardToInflight(board([main, defaultChild])).prs[1]?.stackParent, null);
+});
