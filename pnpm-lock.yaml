@@ -18,27 +18,6 @@ catalogs:
     '@get-modular/resources':
       specifier: 0.2.2
       version: 0.2.2
-    '@types/node':
-      specifier: 24.12.4
-      version: 24.12.4
-    '@types/react':
-      specifier: 19.3.3
-      version: 19.3.3
-    '@types/react-dom':
-      specifier: 19.3.0
-      version: 19.3.0
-    eslint:
-      specifier: 10.3.0
-      version: 10.3.0
-    react:
-      specifier: 19.2.5
-      version: 19.2.5
-    react-dom:
-      specifier: 19.2.5
-      version: 19.2.5
-    yaml:
-      specifier: 2.9.1
-      version: 2.9.1
     '@heroui/react':
       specifier: 3.2.8
       version: 3.2.8
@@ -48,15 +27,36 @@ catalogs:
     '@theexperiencecompany/gaia-icons':
       specifier: 1.9.1
       version: 1.9.1
-    simple-icons:
-      specifier: 16.39.0
-      version: 16.39.0
+    '@types/node':
+      specifier: 24.12.4
+      version: 24.12.4
+    '@types/react':
+      specifier: 19.3.3
+      version: 19.3.3
+    '@types/react-dom':
+      specifier: 19.3.0
+      version: 19.3.0
     clsx:
       specifier: 2.1.1
       version: 2.1.1
+    eslint:
+      specifier: 10.3.0
+      version: 10.3.0
+    react:
+      specifier: 19.2.5
+      version: 19.2.5
+    react-dom:
+      specifier: 19.2.5
+      version: 19.2.5
+    simple-icons:
+      specifier: 16.39.0
+      version: 16.39.0
     tailwind-merge:
       specifier: 3.7.1
       version: 3.7.1
+    yaml:
+      specifier: 2.9.1
+      version: 2.9.1
 
 importers:
 
