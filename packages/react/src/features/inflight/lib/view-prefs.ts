@@ -18,9 +18,9 @@ const isPrefs = (v: unknown): v is ViewPrefs => {
   if (typeof v !== "object" || v === null) return false;
   const p = v as Record<string, unknown>;
   return (
-    typeof p.pxPerMin === "number" &&
-    typeof p.leftBeforeNowMs === "number" &&
-    typeof p.scrollTop === "number" &&
+    typeof p.pxPerMin === "number" && Number.isFinite(p.pxPerMin) && p.pxPerMin >= 0.3 && p.pxPerMin <= 24 &&
+    typeof p.leftBeforeNowMs === "number" && Number.isFinite(p.leftBeforeNowMs) &&
+    typeof p.scrollTop === "number" && Number.isFinite(p.scrollTop) && p.scrollTop >= 0 &&
     GROUPS.includes(p.group as GroupBy) &&
     ORDERS.includes(p.order as OrderBy)
   );
@@ -28,19 +28,16 @@ const isPrefs = (v: unknown): v is ViewPrefs => {
 
 /** The saved layout, or null when there is none or it is from an older shape of the board. */
 export function loadViewPrefs(projectKey: string): ViewPrefs | null {
-  const raw = localStorage.getItem(KEY_PREFIX + encodeURIComponent(projectKey));
-  if (raw === null) return null;
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    const raw = localStorage.getItem(KEY_PREFIX + encodeURIComponent(projectKey));
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return isPrefs(parsed) ? parsed : null;
   } catch {
-    // Written by something else or cut off: forget it rather than fail the board.
-    localStorage.removeItem(KEY_PREFIX + encodeURIComponent(projectKey));
     return null;
   }
-  return isPrefs(parsed) ? parsed : null;
 }
 
 export function saveViewPrefs(projectKey: string, prefs: ViewPrefs): void {
-  localStorage.setItem(KEY_PREFIX + encodeURIComponent(projectKey), JSON.stringify(prefs));
+  try { localStorage.setItem(KEY_PREFIX + encodeURIComponent(projectKey), JSON.stringify(prefs)); } catch { /* Preferences are optional. */ }
 }

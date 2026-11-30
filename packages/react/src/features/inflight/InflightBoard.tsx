@@ -23,7 +23,7 @@ const END_LABEL_PX = 150;
 const SAVE_VIEW_AFTER_MS = 300;
 /** Demo mode always opens fitted, so screenshots come out the same. */
 
-const gutterWidth = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter"));
+const gutterWidth = (root: HTMLElement | null) => root ? Number.parseFloat(getComputedStyle(root).getPropertyValue("--gutter")) || 520 : 520;
 const clampZoom = (z: number) => Math.min(MAX_PX_PER_MIN, Math.max(MIN_PX_PER_MIN, z));
 
 interface OpenRun {
@@ -73,7 +73,7 @@ export function InflightBoard({ snapshot: snap, refresh, loadError = null, onRef
   const nowAt = (now - fit.from) / (fit.to - fit.from);
   useLayoutEffect(() => {
     if (pxPerMin !== null || !scrollRef.current) return;
-    const track = scrollRef.current.clientWidth - gutterWidth() - END_LABEL_PX;
+    const track = scrollRef.current.clientWidth - gutterWidth(rootRef.current) - END_LABEL_PX;
     setPxPerMin(clampZoom(track / ((fit.to - fit.from) / MINUTE)));
     anchor.current = { t: fit.from, offset: 0 };
   }, [pxPerMin, fit]);
@@ -120,7 +120,7 @@ export function InflightBoard({ snapshot: snap, refresh, loadError = null, onRef
       const el = scrollRef.current;
       if (!el || pxPerMin === null) return;
       const rect = el.getBoundingClientRect();
-      const g = gutterWidth();
+      const g = gutterWidth(rootRef.current);
       const offset = (clientX ?? rect.left + g + (rect.width - g) / 2) - rect.left - g;
       const t = scale.start + ((el.scrollLeft + offset) / scale.pxPerMin) * MINUTE;
       anchor.current = { t, offset };
@@ -144,7 +144,7 @@ export function InflightBoard({ snapshot: snap, refresh, loadError = null, onRef
 
   const toNow = useCallback(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = scale.x(now) - (el.clientWidth - gutterWidth() - END_LABEL_PX) * nowAt;
+    if (el) el.scrollLeft = scale.x(now) - (el.clientWidth - gutterWidth(rootRef.current) - END_LABEL_PX) * nowAt;
   }, [now, scale, nowAt]);
 
   const jump = useCallback((pr: number | null) => {

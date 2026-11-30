@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react"
-import { cn } from "./lib"
-import { type Rgb, rgb } from "./palette"
+import { cn } from "./lib.js"
+import { type Rgb, rgb } from "./palette.js"
 import {
   BAYER4,
   fillOf,
   type PixelBloom,
   type PixelColor,
   pixelBloomStyle,
-} from "./pixel"
+} from "./pixel.js"
 
 // Backing-resolution caps — a background wash never needs more cells than this.
 const MAX_COLS = 960

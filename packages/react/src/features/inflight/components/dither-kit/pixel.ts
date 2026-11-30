@@ -1,4 +1,4 @@
-import { type DitherColor, PALETTE, type Rgb } from "./palette"
+import { type DitherColor, PALETTE, type Rgb } from "./palette.js"
 
 // 4×4 ordered (Bayer) matrix, normalized to 0–1 thresholds — the same matrix
 // the charts dither with.

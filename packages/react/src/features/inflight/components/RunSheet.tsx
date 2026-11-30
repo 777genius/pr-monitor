@@ -55,6 +55,7 @@ interface NodeProps {
 }
 
 const Node = memo(function Node({ n, now, x, y, upstreamFailed, dim, onFocus }: NodeProps) {
+  const openUrl = useOpenUrl();
   const took = nodeDuration(n, now);
   const usual = n.usual !== null ? n.usual * 1000 : null;
   const scaleMax = Math.max(took ?? 0, usual ?? 0, 1);
@@ -145,8 +146,8 @@ export function RunSheet({ pr, span, snap, now, onClose }: Props) {
     return keep;
   }, [focus, flow]);
   const pos = new Map(flow.nodes.map((n) => [n.id, { x: PAD + n.layer * (NODE_W + GAP_X), y: PAD + n.order * (NODE_H + GAP_Y) }]));
-  const width = PAD * 2 + flow.layers * NODE_W + (flow.layers - 1) * GAP_X;
-  const height = PAD * 2 + Math.max(...flow.nodes.map((n) => n.order + 1)) * (NODE_H + GAP_Y);
+  const width = PAD * 2 + flow.layers * NODE_W + Math.max(0, flow.layers - 1) * GAP_X;
+  const height = PAD * 2 + Math.max(0, ...flow.nodes.map((n) => n.order + 1)) * (NODE_H + GAP_Y);
   const failedAncestors = (id: string): string[] => {
     const seen = new Set<string>();
     const stack = flow.edges.flatMap((e) => (e.to === id ? [e.from] : []));
