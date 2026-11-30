@@ -258,6 +258,7 @@ async function readBoardCi(
   request: Parameters<RepositoryBoardReader["read"]>[0],
   inventory: RepositoryBoardReader,
   context: ReaderContext,
+  verifyRead: Read,
 ): ReturnType<RepositoryBoardReader["read"]> {
   const result = await inventory.read(request);
   if (!result.ok) return result;
@@ -303,7 +304,7 @@ async function readBoardCi(
       return { ok: false, error: { kind: stop.code, message: stop.message, retryAt: stop.retryAt } };
     issues.push(...sourceIssues);
     // Recheck the current head using the same bounded client before publishing associated evidence.
-    const headIssues = await verifyHead(prefix, pr, context.read);
+    const headIssues = await verifyHead(prefix, pr, verifyRead);
     issues.push(...headIssues);
     if (headIssues.length) continue;
     const coverage = runs.coverage === "unavailable" ? "unavailable"
@@ -345,7 +346,7 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     repositoryBoard: async (request) => {
       try {
         // One budget across all REST workflow reads and final head checks in this slice.
-        return await readBoardCi(request, repositoryBoard, context(60, request.signal));
+        return await readBoardCi(request, repositoryBoard, context(56, request.signal), createRead(4, request.signal));
       } catch (error) {
         return { ok: false, error: safeError(error, request.signal) };
       }

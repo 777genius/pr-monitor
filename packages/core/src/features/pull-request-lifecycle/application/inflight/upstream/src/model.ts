@@ -17,6 +17,8 @@ export interface Lane {
 export interface Span {
   /** Stable source identity; legacy upstream fixture spans may omit it. */
   id?: string;
+  /** False for an earlier attempt; it remains in history but cannot decide the current status. */
+  current?: boolean;
   /** Exact run-specific graph; null means definition evidence is unavailable. */
   workflow?: WorkflowJob[] | null;
   kind: StageKind;

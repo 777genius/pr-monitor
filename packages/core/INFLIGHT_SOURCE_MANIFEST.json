@@ -49,7 +49,8 @@
     "Only relative TypeScript import suffixes were rewritten from .ts to .js for the producer's NodeNext build; algorithm bodies are otherwise unchanged.",
     "The original React presentation was imported into @pr-monitor/react with relative .ts/.tsx imports rewritten to NodeNext .js specifiers, CSS selectors scoped under .inflight-board, per-project view preferences, and external links delegated to the host callback. Pure derive/flow/tools/time-split code is re-exported from Core rather than duplicated.",
     "The integration extends the imported model with explicit per-source evidence coverage and changes the projection only to suppress unsupported ETA or false 'nothing to deploy' claims while source evidence is unavailable.",
-    "Run-specific graph evidence overrides legacy fixture definitions. Duplicate IDs and cyclic graphs fall back to observed jobs; ambiguous labels remain separate and missing duration history never marks a run overdue."
+    "Run-specific graph evidence overrides legacy fixture definitions. Duplicate IDs and cyclic graphs fall back to observed jobs; ambiguous labels remain separate and missing duration history never marks a run overdue.",
+    "Board CI spans retain current/previous attempt identity; independent current failures are not masked by later green workflows. Missing or partial workflow evidence does not prove readiness."
   ],
   "status": "Pinned original projection and React presentation subset imported; repository collector, workflow/production evidence, native host embedding and full parity remain in progress.",
   "presentationFiles": [

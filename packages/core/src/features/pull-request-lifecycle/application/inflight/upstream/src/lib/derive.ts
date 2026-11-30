@@ -104,6 +104,7 @@ const STACK_HUES = [192, 316, 28, 160, 262];
 export const runningSpan = (pr: Pr): Span | undefined =>
   pr.spans.find(
     (s) =>
+      s.current !== false &&
       s.end === null &&
       (s.outcome === "running" || s.outcome === "queued") &&
       s.kind !== "ready" &&
@@ -267,7 +268,8 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
       tone: f.overdueBy ? "attention" : "queue",
     };
   }
-  if (live?.kind === "checks") {
+  const independentFailure = pr.spans.findLast((s) => s.current === true && s.kind === "checks" && s.outcome === "failure");
+  if (live?.kind === "checks" && !independentFailure) {
     const end = f.segments[0]?.end;
     return {
       kind: "checks",
@@ -277,7 +279,7 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
       tone: f.overdueBy ? "attention" : "neutral",
     };
   }
-  const lastCi = lastSpanOf(pr, ["checks", "queue"]);
+  const lastCi = independentFailure ?? pr.spans.findLast((s) => s.current !== false && (s.kind === "checks" || s.kind === "queue"));
   if (lastCi?.outcome === "failure") {
     const lanes = [...new Set(failedLanes(lastCi).map(shortJob))];
     const where = lanes.length ? lanes.slice(0, 2).join(", ") + (lanes.length > 2 ? ` +${lanes.length - 2}` : "") : "see the run";
@@ -310,8 +312,8 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
   }
   if (pr.isDraft) return { kind: "draft", text: "Draft", fact: agentOn ? "agent working" : `idle ${since(pr.markers.at(-1)?.at ?? pr.createdAt)}`, next: null, tone: "muted" };
   if (agentOn) return { kind: "working", text: "Agent working", fact: "no CI yet", next: "agent working", tone: "neutral" };
-  if (pr.evidenceCoverage?.checks === "unavailable")
-    return { kind: "open", text: "Open", fact: "CI evidence unavailable", next: null, tone: "muted" };
+  if (pr.evidenceCoverage?.checks === "unavailable" || pr.evidenceCoverage?.checks === "partial")
+    return { kind: "open", text: "Open", fact: pr.evidenceCoverage.checks === "partial" ? "CI evidence partial" : "CI evidence unavailable", next: null, tone: "muted" };
   return { kind: "open", text: "Open", fact: `idle ${since(pr.markers.at(-1)?.at ?? pr.createdAt)}`, next: null, tone: "muted" };
 }
 

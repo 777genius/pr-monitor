@@ -1,5 +1,6 @@
 import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot } from "../models/repository-board.js";
-import type { Snapshot as InflightSnapshot, Pr as InflightPr, Marker as InflightMarker } from "./upstream/src/model.js";
+import type { Conclusion, ExecutionStatus, WorkflowRun } from "../models/snapshot.js";
+import type { Snapshot as InflightSnapshot, Pr as InflightPr, Marker as InflightMarker, Outcome, Span, Lane } from "./upstream/src/model.js";
 
 function mapMarker(pr: RepositoryBoardPullRequest): InflightMarker[] {
   const markers: InflightMarker[] = [
@@ -14,6 +15,68 @@ function mapMarker(pr: RepositoryBoardPullRequest): InflightMarker[] {
   if (pr.mergedAt && !markers.some((marker) => marker.kind === "merged"))
     markers.push({ kind: "merged", at: pr.mergedAt, label: "Merged", ok: true });
   return markers.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+function outcome(status: ExecutionStatus, conclusion: Conclusion | null): Outcome | null {
+  if (status === "in_progress") return "running";
+  if (status === "queued" || status === "waiting" || status === "pending" || status === "requested") return "queued";
+  if (status !== "completed") return null;
+  if (conclusion === "success" || conclusion === "failure" || conclusion === "cancelled") return conclusion;
+  return conclusion === "timed_out" || conclusion === "startup_failure" ? "failure" : null;
+}
+
+function runSpan(run: WorkflowRun, pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot, current: boolean): Span | null {
+  if (run.headSha.toLowerCase() !== pr.headSha.toLowerCase()) return null;
+  const result = outcome(run.status, run.conclusion);
+  if (!result) return null;
+  // A later rerun may have the original run's createdAt. Do not use it as its queue timestamp.
+  const start = run.startedAt ?? (run.attempt === 1 && result === "queued" ? run.createdAt : null);
+  if (!start || !Number.isFinite(Date.parse(start))) return null;
+  const startMs = Date.parse(start);
+  const wall = Date.parse(board.generatedAt);
+  if (startMs > wall) return null;
+  let end: string | null = null;
+  if (run.status === "completed") {
+    if (run.jobsCoverage !== "complete" || !run.jobs.length || run.jobs.some((job) => job.status !== "completed")) return null;
+    const relevant = run.jobs.filter((job) => job.conclusion !== "skipped");
+    if (!relevant.length || relevant.some((job) => !job.completedAt || !Number.isFinite(Date.parse(job.completedAt)) || Date.parse(job.completedAt) > wall)) return null;
+    const latest = Math.max(...relevant.map((job) => Date.parse(job.completedAt!)));
+    if (latest < startMs) return null;
+    end = new Date(latest).toISOString();
+  }
+  const lanes: Lane[] = run.jobs.flatMap((job) => {
+    const state = outcome(job.status, job.conclusion);
+    const jobStart = job.startedAt;
+    if (!state || !jobStart || !Number.isFinite(Date.parse(jobStart)) || Date.parse(jobStart) > wall) return [];
+    const jobEnd = job.status === "completed" ? job.completedAt : null;
+    if (job.status === "completed" && (!jobEnd || !Number.isFinite(Date.parse(jobEnd)) || Date.parse(jobEnd) < Date.parse(jobStart) || Date.parse(jobEnd) > wall)) return [];
+    return [{ id: String(job.id), name: job.name, start: jobStart, end: jobEnd, outcome: state, url: job.url ?? "" }];
+  });
+  return {
+    id: JSON.stringify([board.repositoryId, run.workflowId, run.id, run.attempt, run.headSha, "checks"]),
+    current,
+    workflow: null,
+    kind: "checks",
+    start,
+    end,
+    outcome: result,
+    label: run.name,
+    url: run.url,
+    lanes,
+    skipped: run.jobs.filter((job) => job.conclusion === "skipped").map((job) => job.name),
+  };
+}
+
+function ciSpans(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): Span[] {
+  const runs = (pr.ci?.runs ?? []).filter((run) => run.headSha.toLowerCase() === pr.headSha.toLowerCase());
+  const latest = new Map<number, number>();
+  for (const run of runs) latest.set(run.id, Math.max(latest.get(run.id) ?? 0, run.attempt));
+  const unique = new Map<string, Span>();
+  for (const run of runs) {
+    const span = runSpan(run, pr, board, run.attempt === latest.get(run.id));
+    if (span?.id) unique.set(span.id, span);
+  }
+  return [...unique.values()].sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || (a.id ?? "").localeCompare(b.id ?? ""));
 }
 
 function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr {
@@ -42,7 +105,8 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     unresolvedThreads,
     reviewThreadsComplete: pr.reviewThreadsComplete,
     evidenceCoverage: {
-      checks: "unavailable",
+      // This slice reads workflow attempts, not every check/status provider or historical head.
+      checks: pr.ci && pr.ci.coverage !== "unavailable" ? "partial" : "unavailable",
       queue: queueCoverage,
       production: "unavailable",
       reviews,
@@ -55,7 +119,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
           etaSeconds: pr.queue.estimatedTimeToMerge,
         }
       : null,
-    spans: [],
+    spans: ciSpans(pr, board),
     markers: mapMarker(pr),
     sessionIds: [],
     needsYou: unresolvedThreads > 0 ? ["review-threads"] : [],
@@ -93,7 +157,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
     accuracy: { live: null, checks: null },
     registry: { builds: {}, live: [], readAt: board.generatedAt },
     evidenceCoverage: {
-      checks: "unavailable",
+      checks: board.pullRequests.some((pr) => pr.ci && pr.ci.coverage !== "unavailable") ? "partial" : "unavailable",
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",
       production: "unavailable",
       reviews: board.coverage.reviewThreads,

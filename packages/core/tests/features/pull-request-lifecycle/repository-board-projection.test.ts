@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildInflightRows, projectRepositoryBoardToInflight } from "../../../src/index.js";
-import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot } from "../../../src/index.js";
+import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot, WorkflowRun } from "../../../src/index.js";
 
 const repository = { provider: "github" as const, owner: "example", repo: "project" };
 const generatedAt = "2026-11-30T12:00:00.000Z";
@@ -80,4 +80,52 @@ await test("force-pushed head SHA remains visible as a commit marker without inv
   assert.deepEqual(markers.filter((marker) => marker.kind === "commit"), [
     { kind: "commit", at: "2026-11-30T09:00:00.000Z", label: "ddddddd", ok: true },
   ]);
+});
+
+const workflowRun = (overrides: Partial<WorkflowRun> = {}): WorkflowRun => ({
+  id: 100, workflowId: 1, name: "Tests", headSha: "a".repeat(40), attempt: 1,
+  status: "completed", conclusion: "failure", createdAt: "2026-11-30T09:00:00Z",
+  startedAt: "2026-11-30T09:01:00Z", updatedAt: "2026-11-30T11:59:00Z",
+  url: "https://github.com/example/project/actions/runs/100/attempts/1",
+  jobsCoverage: "complete",
+  jobs: [{ id: 1, name: "Tests", status: "completed", conclusion: "failure", createdAt: null, startedAt: "2026-11-30T09:02:00Z", completedAt: "2026-11-30T09:04:00Z", url: null }],
+  ...overrides,
+});
+
+await test("workflow spans retain attempts and never use updatedAt as their end", () => {
+  const original = workflowRun();
+  const retry = workflowRun({ attempt: 2, status: "in_progress", conclusion: null, startedAt: "2026-11-30T11:00:00Z", jobs: [] });
+  const projected = projectRepositoryBoardToInflight(board([pr({ ci: { runs: [original, retry], coverage: "complete" } })]));
+  const spans = projected.prs[0]!.spans;
+  assert.equal(spans.length, 2);
+  assert.equal(spans[0]?.end, "2026-11-30T09:04:00.000Z");
+  assert.equal(spans[0]?.current, false);
+  assert.equal(spans[1]?.current, true);
+  assert.notEqual(spans[0]?.id, spans[1]?.id);
+  assert.equal(spans[1]?.workflow, null);
+  const row = buildInflightRows(projected, Date.parse(generatedAt))[0]!;
+  assert.equal(row.status.kind, "checks");
+  assert.equal(row.forecast.overdueBy, 0);
+  assert.equal(row.forecast.landsAt, null);
+});
+
+await test("independent failed workflow cannot be masked by a newer green run", () => {
+  const failed = workflowRun();
+  const success = workflowRun({
+    id: 101, workflowId: 2, conclusion: "success", startedAt: "2026-11-30T10:00:00Z",
+    jobs: [{ ...failed.jobs[0]!, id: 2, conclusion: "success", startedAt: "2026-11-30T10:00:00Z", completedAt: "2026-11-30T10:04:00Z" }],
+  });
+  const projected = projectRepositoryBoardToInflight(board([pr({ ci: { runs: [failed, success], coverage: "complete" } })]));
+  assert.equal(buildInflightRows(projected, Date.parse(generatedAt))[0]?.status.kind, "failed");
+});
+
+await test("partial jobs, stale heads and queued reruns without attempt timestamps do not invent spans", () => {
+  const runs = [
+    workflowRun({ jobsCoverage: "partial" }),
+    workflowRun({ id: 101, headSha: "b".repeat(40) }),
+    workflowRun({ id: 102, attempt: 2, status: "queued", startedAt: null, conclusion: null, jobs: [] }),
+  ];
+  const projected = projectRepositoryBoardToInflight(board([pr({ ci: { runs, coverage: "partial" } })]));
+  assert.deepEqual(projected.prs[0]?.spans, []);
+  assert.equal(buildInflightRows(projected, Date.parse(generatedAt))[0]?.status.fact, "CI evidence partial");
 });
