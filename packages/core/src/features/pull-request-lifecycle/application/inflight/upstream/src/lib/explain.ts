@@ -43,11 +43,11 @@ const WAITING_ON: Partial<Record<Status["kind"], string>> = {
 export function statusMeaning(status: Status, pr: Pr): string {
   switch (status.kind) {
     case "live":
-      return "Live in production.";
+      return pr.productionEvidence ? "The selected health source reported this exact commit as healthy. The deployment time is unknown." : "Live in production.";
     case "deploying":
       return "Merged and built; the deploy job is putting it live now.";
     case "building":
-      if (pr.evidenceCoverage?.production === "unavailable") return "A verified default-branch CI run is active. Deployment has not been established.";
+      if (pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete") return "A verified default-branch CI run is active. Deployment has not been established.";
       return status.text === "Merged"
         ? "Merged, but master's build for the merge commit has not started yet."
         : "Merged. Master is building the merge commit; the deploy follows.";

@@ -23,6 +23,7 @@ const ICON: Record<ImageKind, ComponentType<{ size?: number }>> = {
   whatsapp: WhatsappIcon,
   imessage: AppleIcon,
   grafana: ChartLineData01Icon,
+  generic: ApiIcon,
 };
 
 /** A tag the way people say it: the release tag as is, a commit sha cut to seven characters. */
@@ -71,9 +72,11 @@ export function LiveImages({ live }: { live: LiveImage[] }) {
         <div key={l.repo} className="image-row">
           <ImageIcon kind={l.kind} />
           <span className="image-name">{l.label}</span>
-          <span className="image-tag num">{l.tag ? shortTag(l.tag) : l.commit ? l.commit.slice(0, 7) : "built before the window"}</span>
+          <span className="image-tag num">{l.tag ? shortTag(l.tag) : l.commit ? l.commit.slice(0, 7) : l.observationOnly ? "identity unknown" : "built before the window"}</span>
           <span className="image-meta">{SOURCE_NOTE[l.source]}</span>
-          {l.healthy === false ? (
+          {l.observationOnly ? (
+            <span className={`image-state ${l.source === "health" && l.healthy === true && l.commit ? "s-live" : l.healthy === false ? "s-down" : ""}`}>{l.status ?? "unknown"}</span>
+          ) : l.healthy === false ? (
             <span className="image-state s-down">
               {l.status}
             </span>

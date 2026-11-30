@@ -116,7 +116,7 @@ export function TopBar({ summary, now, wall, refresh, registry, split, accuracy,
             title={`${summary.landed} landed`}
             lead="PRs merged in the window, newest first: live in production, or merged with nothing to deploy where it says so."
             list={[<PrList key="prs" prs={summary.landedPrs} />]}
-            sections={registry.live.length ? [{ title: "Production runs now", body: <LiveImages live={registry.live} /> }] : undefined}
+            sections={registry.live.length ? [{ title: registry.live.some((item) => item.observationOnly) ? "Production source observations" : "Production runs now", body: <LiveImages live={registry.live} /> }] : undefined}
           />
         }
       >

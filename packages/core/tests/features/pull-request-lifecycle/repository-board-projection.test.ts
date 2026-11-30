@@ -358,3 +358,38 @@ await test("current failure remains visible when job completion geometry is unav
   assert.equal(pending.pr.workflowReports?.[0]?.status, "queued");
   assert.equal(pending.forecast.landsAt, null);
 });
+
+await test("selected target observes an exact healthy merge commit without inventing deployment time", () => {
+  const mergeSha = "c".repeat(40);
+  const item = pr({ state: "merged", mergedAt: "2026-11-30T10:00:00Z", mergeCommitSha: mergeSha });
+  const production = { environment: "production", observedAt: generatedAt,
+    health: { commit: mergeSha, healthy: true, observedAt: generatedAt }, registry: null };
+  const snapshot = projectRepositoryBoardToInflight(board([item], { production }));
+  const row = buildInflightRows(snapshot, Date.parse(generatedAt))[0]!;
+  assert.equal(row.status.kind, "live");
+  assert.equal(row.pr.shippedBy, null);
+  assert.equal(row.pr.spans.some((s) => s.kind === "deploy"), false);
+  assert.equal(row.forecast.landsAt, null);
+  assert.equal(summarizeInflightRows([row]).landed, 1);
+  for (const health of [
+    { ...production.health, commit: "d".repeat(40) },
+    { ...production.health, healthy: false },
+    { ...production.health, observedAt: "2026-11-30T11:50:00Z" },
+  ]) {
+    const other = projectRepositoryBoardToInflight(board([item], { production: { ...production, health } }));
+    assert.notEqual(buildInflightRows(other, Date.parse(generatedAt))[0]?.status.kind, "live");
+  }
+});
+
+await test("registry latest remains registry evidence rather than production health", () => {
+  const mergeSha = "c".repeat(40);
+  const manifest = { digest: "sha256:" + "d".repeat(64), revision: null, platforms: ["linux/amd64"], sizeBytes: 100, createdAt: null };
+  const snapshot = projectRepositoryBoardToInflight(board([
+    pr({ state: "merged", mergedAt: "2026-11-30T10:00:00Z", mergeCommitSha: mergeSha }),
+  ], { production: { environment: "production", observedAt: generatedAt, health: null,
+    registry: { image: "example/project", commit: mergeSha, tag: mergeSha, candidate: manifest, latest: manifest, commitMatch: "tag-only", relation: "same-digest" } } }));
+  assert.equal(snapshot.registry.builds[mergeSha]?.[0]?.observationState, "registry-latest");
+  assert.equal(snapshot.registry.builds[mergeSha]?.[0]?.live, false);
+  assert.equal(snapshot.registry.live[0]?.source, "registry");
+  assert.notEqual(buildInflightRows(snapshot, Date.parse(generatedAt))[0]?.status.kind, "live");
+});

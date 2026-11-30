@@ -141,7 +141,7 @@ export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
   const deployMs = medians.deploy * 1000;
   if (pr.evidenceCoverage?.checks === "unavailable" && live?.kind === "checks") return none;
   if (pr.evidenceCoverage?.queue === "unavailable" && (live?.kind === "queue" || pr.queue)) return none;
-  if (pr.evidenceCoverage?.production === "unavailable" && (pr.state === "merged" || live?.kind === "verify" || live?.kind === "deploy")) return none;
+  if (pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete" && (pr.state === "merged" || live?.kind === "verify" || live?.kind === "deploy")) return none;
   if (pr.queue && (medians.queue <= 0 || medians.verify <= 0 || medians.deploy <= 0)) return none;
   if (!live && awaitingMasterRun(pr, now) && pr.mergedAt) {
     const verifyEnd = Math.max(now + 60_000, ms(pr.mergedAt) + verifyMs);
@@ -222,12 +222,22 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
   const eta = f.landsAt ? `live ${formatIn(f.landsAt, now)}` : null;
   if (pr.state === "closed") return { kind: "closed", text: "Closed", fact: null, next: null, tone: "muted" };
   if (pr.state === "merged") {
-    if (pr.evidenceCoverage?.production === "unavailable") {
+    const production = pr.productionEvidence;
+    if (production?.state === "observed-live")
+      return { kind: "live", text: "Live", fact: formatClock(ms(production.observedAt)), next: null, tone: "ship" };
+    if (pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete") {
+      if (production?.state === "unhealthy")
+        return { kind: "merged", text: "Health degraded", fact: "selected target reports this commit; unhealthy", next: null, tone: "attention" };
       const failed = pr.spans.findLast((span) => span.kind === "verify" && span.current === true && span.outcome === "failure");
       const reportedFailure = pr.workflowReports?.find((run) => run.kind === "verify" && run.status === "completed" && ["failure", "timed_out", "startup_failure"].includes(run.conclusion ?? ""));
       if (failed || reportedFailure) return { kind: "failed", text: "Default-branch CI failed", fact: failed?.label ?? reportedFailure?.label ?? null, next: "fix default-branch CI", tone: "danger" };
       if (live?.kind === "verify") return { kind: "building", text: "Building", fact: "default-branch CI; deployment unknown", next: null, tone: "ship" };
       const built = pr.spans.some((span) => span.kind === "verify" && span.current === true && span.outcome === "success");
+      const report = production ? pr.deploymentReports?.filter((item) => item.environment === production.environment).toSorted((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || b.id - a.id)[0] : undefined;
+      if (report?.state === "success")
+        return { kind: "merged", text: "Deployment reported", fact: production?.state === "different-commit" ? "selected target reports a different commit" : "GitHub reports success; live state unknown", next: null, tone: "muted" };
+      if (production?.state === "different-commit")
+        return { kind: "merged", text: "Merged", fact: "selected target reports a different commit", next: null, tone: "muted" };
       return { kind: "merged", text: "Merged", fact: built ? "build observed; production evidence unavailable" : "production evidence unavailable", next: null, tone: "muted" };
     }
     const deploy = lastSpanOf(pr, ["deploy"]);
@@ -599,7 +609,7 @@ export function summarize(rows: Row[]): Summary {
   const failing = inSection("failing").filter((r) => r.status.tone === "danger" && (!r.pr.evidenceCoverage || r.pr.evidenceCoverage.agents === "complete"));
   const review = inSection("review");
   const item = (r: Row, why: string | null): SummaryPr => ({ pr: r.pr.number, title: r.pr.title, why: why ?? r.status.text });
-  const landed = inSection("landed");
+  const landed = rows.filter((r) => r.pr.state === "merged");
   return {
     needYou: {
       ready: ready.length,
@@ -617,7 +627,7 @@ export function summarize(rows: Row[]): Summary {
     landed: landed.length,
     landedPrs: landed
       .toSorted((a, b) => liveAt(b) - liveAt(a))
-      .map((r) => item(r, r.status.kind === "live" ? `live at ${r.status.fact}` : r.status.fact)),
+      .map((r) => item(r, r.status.kind === "live" ? (r.pr.productionEvidence ? `live observed at ${r.status.fact}` : `live at ${r.status.fact}`) : r.status.fact)),
     lastDeploy: deploys.length ? Math.max(...deploys.map((d) => ms(d.end!))) : null,
   };
 }

@@ -1,14 +1,15 @@
 import type { ImageBuild, Registry } from "../model.js";
 
-export type ImageState = "live" | "waiting" | "replaced";
+export type ImageState = "live" | "waiting" | "replaced" | "registry-latest" | "registry-other" | "not-current" | "unknown";
 
-export const IMAGE_STATE_LABEL: Record<ImageState, string> = { live: "live", waiting: "not live yet", replaced: "replaced" };
+export const IMAGE_STATE_LABEL: Record<ImageState, string> = { live: "live", waiting: "not live yet", replaced: "replaced", "registry-latest": "matches latest tag", "registry-other": "different from latest", "not-current": "different health commit", unknown: "unknown" };
 
 /**
  * Where a built image stands: what production runs now, built after what it runs (so it has not gone out yet, or its
  * deploy failed), or since replaced by a newer build.
  */
 export function imageState(build: ImageBuild, registry: Registry): ImageState {
+  if (build.observationState) return build.observationState;
   if (build.live) return "live";
   const live = Object.values(registry.builds)
     .flat()

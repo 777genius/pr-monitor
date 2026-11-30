@@ -1,4 +1,5 @@
 import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot } from "../models/repository-board.js";
+import { projectProduction } from "./production-projection.js";
 import { comparableJobHistory, historyForSpan } from "./upstream/src/lib/history.js";
 import type { Conclusion, ExecutionStatus, WorkflowRun } from "../models/snapshot.js";
 import type { Snapshot as InflightSnapshot, Pr as InflightPr, Marker as InflightMarker, Outcome, Span, Lane } from "./upstream/src/model.js";
@@ -339,6 +340,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
   const prs = board.pullRequests.map((pr) => mapPullRequest(pr, board));
   projectStacks(board, prs);
   const sessions = projectLocalSessions(board, prs);
+  const registry = projectProduction(board, prs);
   const history = comparableJobHistory(prs, Date.parse(board.generatedAt));
   for (const pr of prs) for (const span of pr.spans) {
     if (!span.end) span.jobHistory = historyForSpan(span, history);
@@ -361,11 +363,11 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
       githubError: partial ? "Some repository evidence is partial." : null,
     },
     accuracy: { live: null, checks: null },
-    registry: { builds: {}, live: [], readAt: board.generatedAt },
+    registry,
     evidenceCoverage: {
       checks: board.pullRequests.some((pr) => pr.ci && pr.ci.coverage !== "unavailable") ? "partial" : "unavailable",
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",
-      production: "unavailable",
+      production: board.production && registry.live.length ? "partial" : "unavailable",
       reviews: board.coverage.reviewThreads,
       agents: sessions.length ? "partial" : "unavailable",
     },

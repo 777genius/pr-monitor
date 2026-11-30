@@ -148,6 +148,8 @@ export interface Pr {
   workflowReports?: { key: string; label: string; status: string; conclusion: string | null; url: string; kind: "checks" | "verify" }[];
   /** Reported provider states only, not live-environment identity. */
   deploymentReports?: { id: number; environment: string; state: string; at: string | null }[];
+  /** A selected target observation, never an inferred deployment timestamp. */
+  productionEvidence?: { environment: string; commit: string | null; observedAt: string; state: "observed-live" | "different-commit" | "unhealthy" | "unknown"; buildKey: string | null };
   queue: { position: number; state: string; etaSeconds: number | null } | null;
   spans: Span[];
   markers: Marker[];
@@ -243,7 +245,7 @@ export interface RefreshState {
 }
 
 /** The production images, named the way the board shows them. */
-export type ImageKind = "api" | "voice" | "discord" | "slack" | "telegram" | "whatsapp" | "imessage" | "grafana";
+export type ImageKind = "api" | "voice" | "discord" | "slack" | "telegram" | "whatsapp" | "imessage" | "grafana" | "generic";
 
 /** One image a master commit built, as the registry holds it. */
 export interface ImageBuild {
@@ -257,6 +259,7 @@ export interface ImageBuild {
   platforms: string[];
   /** Production runs this image now, by its health endpoint's commit where it has one, else the registry's :latest. */
   live: boolean;
+  observationState?: "live" | "registry-latest" | "registry-other" | "not-current" | "unknown";
 }
 
 /**
@@ -268,6 +271,7 @@ export interface LiveImage {
   kind: ImageKind;
   label: string;
   source: "health" | "registry";
+  observationOnly?: boolean;
   /** The commit it runs, as the health endpoint reports it; null where it has none. */
   commit: string | null;
   /** The health endpoint's own word ("online", "ok"), or why it could not be read. */

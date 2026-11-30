@@ -9,6 +9,7 @@ import { formatClock, formatDuration, formatEta, ms } from "../lib/time.js";
 import type { Snapshot, Span } from "../model.js";
 import { PrStateIcon, StatusIcon } from "./icons.js";
 import { AgentCard, LocalCard } from "./PanelCards.js";
+import { BuiltImages } from "./ImageList.js";
 import { Hint, PrLink, Truncate } from "./Text.js";
 import { TextTip } from "./Tips.js";
 import "./DetailPanel.css";
@@ -176,6 +177,16 @@ export function DetailPanel({ row, snap, now, onClose, onOpenRun }: Props) {
               </div>
             ))}
           </dl>
+        </section>
+      )}
+      {pr.productionEvidence && (
+        <section>
+          <h3>Selected production target</h3>
+          <p>{pr.productionEvidence.environment} · {pr.productionEvidence.state.replaceAll("-", " ")}</p>
+          {pr.productionEvidence.commit && <p className="num">Observed commit: {pr.productionEvidence.commit.slice(0, 12)}</p>}
+          {pr.productionEvidence.buildKey && !!snap.registry.builds[pr.productionEvidence.buildKey]?.length && (
+            <BuiltImages builds={snap.registry.builds[pr.productionEvidence.buildKey] ?? []} registry={snap.registry} />
+          )}
         </section>
       )}
       {!!pr.deploymentReports?.length && (

@@ -132,6 +132,34 @@ export interface RepositoryBoardSessionActivity {
   readonly intervals: readonly (readonly [string, string])[];
 }
 
+/** Native, explicitly configured production evidence. Registry tags never prove live state. */
+export interface RepositoryBoardProductionObservation {
+  readonly environment: string;
+  readonly observedAt: string;
+  readonly health: {
+    readonly commit: string | null;
+    readonly healthy: boolean | null;
+    readonly observedAt: string;
+  } | null;
+  readonly registry: {
+    readonly image: string;
+    readonly commit: string;
+    readonly tag: string | null;
+    readonly candidate: RepositoryBoardImageManifest | null;
+    readonly latest: RepositoryBoardImageManifest | null;
+    readonly commitMatch: "revision-matched" | "revision-mismatch" | "tag-only" | "unknown";
+    readonly relation: "same-digest" | "different-digest" | "unknown";
+  } | null;
+}
+
+export interface RepositoryBoardImageManifest {
+  readonly digest: string;
+  readonly revision: string | null;
+  readonly platforms: readonly string[];
+  readonly sizeBytes: number | null;
+  readonly createdAt: string | null;
+}
+
 export interface RepositoryBoardSnapshot {
   readonly repository: RepositoryKey;
   readonly repositoryId: string;
@@ -142,6 +170,7 @@ export interface RepositoryBoardSnapshot {
   /** Optional desktop-only local observation, never furnished by the GitHub reader. */
   readonly localWorktree?: RepositoryBoardWorktreeObservation;
   readonly localSessions?: readonly RepositoryBoardSessionActivity[];
+  readonly production?: RepositoryBoardProductionObservation;
   readonly coverage: RepositoryBoardCoverage;
   readonly issues: readonly SnapshotIssue[];
 }
