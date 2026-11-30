@@ -80,3 +80,42 @@ export function inflightCalibrationEvidence(samples: readonly Sample[]): Readonl
     }];
   })) as Readonly<Record<"checks" | "queue", InflightStageCalibration>>;
 }
+
+/** Original public Inflight names retained for the React presentation package. */
+export {
+  buildRows,
+  deploys,
+  fitWindow,
+  groupRows,
+  runningSpan,
+  status,
+  summarize,
+} from "./upstream/src/lib/derive.js";
+export type {
+  Deploy,
+  Forecast,
+  ForecastSegment,
+  Group,
+  GroupBy,
+  OrderBy,
+  Row,
+  SectionKey,
+  StackInfo,
+  Status,
+  StatusKind,
+  Summary,
+  SummaryPr,
+  Tone,
+} from "./upstream/src/lib/derive.js";
+export {
+  buildFlow,
+  estimateEnd,
+  progressOf,
+  remainingFor,
+  typicalOf,
+} from "./upstream/src/lib/flow.js";
+export type { Flow, FlowEdge, FlowNode, NodeStatus, Progress } from "./upstream/src/lib/flow.js";
+export { TOOL_NAME, agentOnBranch, leadSession, workingOn } from "./upstream/src/lib/tools.js";
+export { BACKTEST_CUTS } from "./upstream/src/lib/backtest.js";
+export { BUCKET_FILL, BUCKET_LABEL, BUCKET_SHORT, SPLIT_WINDOW_MS, timeSplit } from "./upstream/src/lib/time-split.js";
+export type { Bucket, TimeSplit } from "./upstream/src/lib/time-split.js";
