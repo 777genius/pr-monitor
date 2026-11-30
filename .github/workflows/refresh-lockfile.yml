@@ -41,16 +41,21 @@ jobs:
             echo "Lockfile already matches package manifests."
             exit 0
           fi
-          git fetch origin feat/inflight-board-core
-          git rebase origin/feat/inflight-board-core
           pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
           if git diff --quiet -- pnpm-lock.yaml; then
-            echo "Lockfile already matches the latest branch manifests."
+            echo "Lockfile already matches the branch manifests."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add pnpm-lock.yaml
           git commit -m "chore: refresh workspace lockfile"
+          git fetch origin feat/inflight-board-core
+          git rebase origin/feat/inflight-board-core
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+          if ! git diff --quiet -- pnpm-lock.yaml; then
+            git add pnpm-lock.yaml
+            git commit --amend --no-edit
+          fi
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" push "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/feat/inflight-board-core"
