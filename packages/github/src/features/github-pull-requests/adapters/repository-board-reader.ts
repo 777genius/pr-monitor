@@ -34,7 +34,11 @@ function nullableString(value: unknown, maximum = 4096): string | null {
 }
 
 function nullableNumber(value: unknown): number | null {
-  return value === null || value === undefined ? null : integer(value);
+  if (value === null || value === undefined) return null;
+  // GitHub legitimately returns zero additions, deletions and review threads.
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+    throw new InvalidResponse();
+  return value;
 }
 
 function issue(section: SnapshotIssue["section"], code: SnapshotIssue["code"], message: string): SnapshotIssue {

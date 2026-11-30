@@ -271,7 +271,7 @@ async function readBoardCi(
   if (targets.length < candidates.length) issues.push(truncated("workflows"));
   for (const pr of targets) {
     request.signal?.throwIfAborted();
-    if (!/^[a-f\\d]{40,64}$/i.test(pr.headSha)) {
+    if (!/^[a-f0-9]{40,64}$/i.test(pr.headSha)) {
       issues.push({ section: "head", code: "invalid_response", message: "The PR head could not be verified.", retryAt: null });
       continue;
     }

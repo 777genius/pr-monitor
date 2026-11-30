@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRepositoryBoardReader, type GitHubGraphQLRequest, type GitHubResponse } from "../../../src/index.js";
+import { createGitHubReader, createRepositoryBoardReader, type GitHubGraphQLRequest, type GitHubResponse } from "../../../src/index.js";
+import { fixture, pull, run } from "./fixture.js";
 
 const repository = { provider: "github" as const, owner: "example", repo: "project" };
 const windowStart = "2026-11-29T00:00:00.000Z";
@@ -106,7 +107,7 @@ function createReader(options: {
     graphql,
     now: () => now,
   });
-  return { reader, calls };
+  return { reader, calls, graphql };
 }
 
 await test("repository board keeps every open PR and only the recent closed/merged history", async () => {
@@ -240,4 +241,70 @@ await test("review threads and timeline events continue through their GraphQL cu
   assert.equal(result.value.coverage.reviewThreads, "complete");
   assert.equal(result.value.coverage.timeline, "complete");
   assert.equal(calls.some((call) => call.operation === "repository-board-continuation"), true);
+});
+
+await test("zero-valued PR counters and an empty complete review connection are valid evidence", async () => {
+  const { graphql } = createReader({ open: [
+    { ...pr("zero", 3, "OPEN", now), additions: 0, deletions: 0, changedFiles: 0 },
+  ] });
+  const reader = createRepositoryBoardReader({
+    transport: async () => ok({}),
+    now: () => now,
+    graphql: async (request) => request.operation === "repository-board-details"
+      ? ok({ data: { nodes: [{
+        id: "zero", mergeQueueEntry: null,
+        reviewThreads: { totalCount: 0, pageInfo: { hasNextPage: false }, nodes: [] },
+        timelineItems: { pageInfo: { hasPreviousPage: false }, nodes: [] },
+      }] } })
+      : graphql(request),
+  });
+  const result = await reader.read({ repository, windowStart });
+  assert.ok(result.ok);
+  const item = result.value.pullRequests[0]!;
+  assert.equal(item.additions, 0);
+  assert.equal(item.deletions, 0);
+  assert.equal(item.changedFiles, 0);
+  assert.equal(item.reviewThreadCount, 0);
+  assert.equal(item.reviewThreadsComplete, true);
+});
+
+await test("host reader joins inventory to exact PR-head workflow attempts through the REST transport", async () => {
+  const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
+  const api = fixture((request) => {
+    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
+      { ...run, event: "pull_request", pull_requests: [{ number: 3 }] },
+      { ...run, id: 41, event: "push" },
+      { ...run, id: 42, event: "pull_request", pull_requests: [{ number: 7 }] },
+    ] });
+    return undefined;
+  });
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
+  assert.ok(reader.repositoryBoard);
+  const result = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(result.ok);
+  const ci = result.value.pullRequests[0]?.ci;
+  assert.ok(ci);
+  assert.deepEqual(ci.runs.map((item) => [item.id, item.attempt]), [[40, 1], [40, 2]]);
+  assert.equal(ci.runs[1]?.jobsCoverage, "complete");
+  assert.ok(api.calls.some((call) => call.path.includes("/attempts/1/jobs")));
+  assert.ok(api.calls.some((call) => call.path.includes("/attempts/2/jobs")));
+  assert.ok(api.calls.some((call) => call.path.endsWith("/pulls/3")));
+  assert.ok(!api.calls.some((call) => /\/runs\/(41|42)\//.test(call.path)));
+});
+
+await test("a head change during CI enrichment withholds the old attempt evidence", async () => {
+  const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
+  const api = fixture((request) => {
+    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
+      { ...run, event: "pull_request", pull_requests: [{ number: 3 }] },
+    ] });
+    if (request.path.endsWith("/pulls/3")) return ok({ ...pull, head: { ...pull.head, sha: "c".repeat(40) } });
+    return undefined;
+  });
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
+  assert.ok(reader.repositoryBoard);
+  const result = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(result.ok);
+  assert.equal(result.value.pullRequests[0]?.ci, undefined);
+  assert.ok(result.value.issues.some((issue) => issue.code === "head_changed"));
 });
