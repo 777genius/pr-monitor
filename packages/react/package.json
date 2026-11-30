@@ -13,15 +13,21 @@
     "README.md"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./inflight.css": {
+      "types": "./dist/features/inflight/assets.d.ts",
+      "import": "./dist/features/inflight/inflight.css"
     }
   },
   "scripts": {
-    "build": "stack-toolchain compile --project tsconfig.build.json"
+    "build": "stack-toolchain compile --project tsconfig.build.json && node scripts/copy-assets.mjs"
   },
   "dependencies": {
     "@heroui/react": "3.2.8",

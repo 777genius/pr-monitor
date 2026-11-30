@@ -1,0 +1,195 @@
+.inflight-board .card{
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-3);
+}
+.inflight-board .card + .card{
+  margin-top: 10px;
+}
+.inflight-board .card-head{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.inflight-board .card-title{
+  flex: 1;
+  min-width: 0;
+  font-weight: 640;
+}
+.inflight-board .pill{
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+  font-weight: 600;
+}
+.inflight-board .pulse{
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.6s var(--ease) infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inflight-board .pulse{
+    animation: none;
+  }
+}
+
+/* The agent's own words, set off as speech, three lines at most; the rest is one hover away. */
+.inflight-board .quote{
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.inflight-board .quote-text{
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--text);
+  line-height: 1.5;
+}
+.inflight-board .quote-at{
+  color: var(--text-3);
+  font-size: 12px;
+}
+.inflight-board .card-meta{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.inflight-board .ctx{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.inflight-board .ctx-track{
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.inflight-board .ctx-fill{
+  display: block;
+  height: 100%;
+  background: var(--text-3);
+}
+.inflight-board .ctx.warn{
+  color: var(--attention);
+}
+.inflight-board .ctx.warn .ctx-fill{
+  background: var(--attention);
+}
+.inflight-board .card-action{
+  justify-self: start;
+}
+
+.inflight-board .local-facts{
+  display: grid;
+  gap: 10px;
+}
+.inflight-board .local-fact{
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.inflight-board .local-fact-icon{
+  display: grid;
+  place-items: center;
+  height: 20px;
+}
+.inflight-board .local-fact-body{
+  display: grid;
+  gap: 2px;
+}
+.inflight-board .local-fact-main{
+  color: var(--text);
+  font-weight: 560;
+}
+.inflight-board .local-fact.tone-muted .local-fact-main{
+  color: var(--text-2);
+  font-weight: 480;
+}
+.inflight-board .local-fact-sub{
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.inflight-board .conflicts{
+  display: grid;
+  gap: 2px;
+  color: #e48a8d;
+}
+
+/* Recent conversation: the agent on the left, you on the right, scrollable, newest at the bottom. */
+.inflight-board .convo{
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.inflight-board .msg{
+  display: grid;
+  gap: 4px;
+  max-width: 92%;
+  padding: 9px 11px;
+  border-radius: 12px;
+}
+.inflight-board .msg-agent{
+  justify-self: start;
+  background: var(--surface-2);
+}
+.inflight-board .msg-user{
+  justify-self: end;
+  background: color-mix(in srgb, var(--queue) 16%, var(--surface-2));
+}
+.inflight-board .msg-head{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.inflight-board .msg-who{
+  font-weight: 650;
+  color: var(--text-2);
+}
+.inflight-board .msg-at{
+  color: var(--text-4);
+}
+.inflight-board .msg-text{
+  color: var(--text);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inflight-board .msg-text strong{
+  font-weight: 650;
+}
+.inflight-board .msg-text .code{
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-2);
+}

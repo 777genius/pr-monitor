@@ -1,0 +1,186 @@
+.inflight-board .tip{
+  display: grid;
+  gap: 10px;
+  min-width: 220px;
+  /* Text wraps at a readable measure; only tips that are tables (images, jobs, PR lists) get more room. */
+  max-width: 380px;
+  /* HeroUI's tooltip padding is tight for a paragraph; the tip keeps its text clear of the rounded edge. */
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: left;
+}
+.inflight-board .tip-head{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.inflight-board .tip-title{
+  font-weight: 650;
+  color: var(--text);
+}
+.inflight-board .tip-state{
+  flex: none;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.inflight-board .tip-facts{
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0;
+}
+.inflight-board .tip-facts > div{
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.inflight-board .tip-facts dt{
+  color: var(--text-3);
+}
+.inflight-board .tip-facts dd{
+  margin: 0;
+  color: var(--text);
+}
+.inflight-board .tip-section{
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline-strong);
+}
+.inflight-board .tip-section-title{
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.inflight-board .tip-list{
+  display: grid;
+  gap: 4px;
+}
+.inflight-board .tip-lane{
+  display: grid;
+  grid-template-columns: 160px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+}
+.inflight-board .tip-lane-name{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.inflight-board .tip-lane-track{
+  height: 4px;
+}
+.inflight-board .tip-lane-bar{
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text-4);
+}
+.inflight-board .tip-lane-bar.o-failure{
+  background: var(--danger);
+}
+.inflight-board .tip-lane-bar.o-running{
+  background: var(--queue);
+}
+.inflight-board .tip-lane-dur{
+  text-align: right;
+  color: var(--text-3);
+}
+.tip-more,
+.tip-hint,
+.inflight-board .tip-dim{
+  color: var(--text-3);
+}
+.inflight-board .tip-hint{
+  font-size: 12px;
+}
+.inflight-board .tip-pr{
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 8px;
+  color: var(--text-2);
+}
+.inflight-board .tip-strong{
+  color: var(--text);
+  font-weight: 600;
+}
+.inflight-board .tip-text{
+  min-width: 0;
+  white-space: pre-line;
+  line-height: 1.5;
+}
+
+.inflight-board .tip-job{
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+.inflight-board .tip-job-dot{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-4);
+}
+.tip-job-dot.s-success,
+.inflight-board .tip-job-dot.s-cancelled{
+  background: var(--live);
+}
+.tip-job-dot.s-running,
+.inflight-board .tip-job-dot.s-queued{
+  background: var(--queue);
+}
+.inflight-board .tip-job-dot.s-failure{
+  background: var(--danger);
+}
+
+
+.inflight-board .tip-lead{
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.inflight-board .tip-job{
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.inflight-board .tip-job-name{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inflight-board .tip-job-time{
+  flex: none;
+}
+
+.inflight-board .tip-agent{
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+
+.inflight-board .tip.tip-wide{
+  max-width: 500px;
+}
+.inflight-board .tip-said{
+  display: grid;
+  gap: 2px;
+}
+.inflight-board .tip-said-text{
+  color: var(--text-2);
+  line-height: 1.4;
+}
+.inflight-board .tip-did{
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}

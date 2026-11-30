@@ -1,0 +1,43 @@
+.inflight-board .image-list{
+  display: grid;
+  grid-template-columns: 18px max-content max-content 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+}
+.inflight-board .image-row{
+  display: contents;
+}
+.inflight-board .image-icon{
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+.inflight-board .image-name{
+  color: var(--text);
+}
+.inflight-board .image-tag{
+  color: var(--text-2);
+}
+.inflight-board .image-meta{
+  color: var(--text-3);
+}
+.inflight-board .image-state{
+  justify-self: end;
+  font-weight: 560;
+}
+.inflight-board .image-state.s-live{
+  color: var(--ship);
+}
+.inflight-board .image-state.s-waiting{
+  color: var(--attention);
+}
+.inflight-board .image-state.s-replaced{
+  color: var(--text-3);
+}
+.inflight-board .image-state.s-down{
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--danger);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,173 @@
+@import "@heroui/styles";
+
+@font-face {
+  font-family: "Allo";
+  src: url("./assets/AlloVariable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: oblique 0deg 10deg;
+  font-display: block;
+}
+
+.inflight-board{
+  /* Surfaces, darkest to lightest: the room, the board, a row, a lifted overlay. */
+  --bg: #08080a;
+  --surface: #101013;
+  --surface-2: #16161a;
+  --surface-3: #1d1d22;
+  /* The PR's rail, the row under the pointer and the open row: three tones apart, so a bar never melts into a hover. */
+  --rail: #1c1d23;
+  --row-hover: #141418;
+  --row-selected: #18181e;
+  --hairline: rgba(255, 255, 255, 0.06);
+  --hairline-strong: rgba(255, 255, 255, 0.1);
+
+  --text: #ededf0;
+  --text-2: #a7a7b1;
+  --text-3: #787883;
+  --text-4: #52525b;
+
+  --attention: #f0b24a;
+  --danger: #ef5b60;
+  /* Green means passed or working; production (deploying and live) is the ship blue. */
+  --live: #52cf91;
+  --queue: #9aa1ff;
+  --ship: #00bbff;
+  /* Master's build: turquoise, so it reads apart from the blue deploy that follows it. */
+  --build: #2dd4bf;
+  --pr-open: #5fc88f;
+  --pr-merged: #d27bff;
+  --now: #ededf0;
+
+  /* Local checks: a warm grey, so they never read as the agent's activity line. */
+  --stage-local: #3d342b;
+  --stage-checks: #30323a;
+  /* Solid fills, each stage's colour mixed into the bar's own surface: a see-through fill let the bar's outline show
+     around every stage as if each had a border of its own. */
+  --stage-ready: color-mix(in srgb, var(--pr-open) 13%, var(--rail));
+  --stage-queue: color-mix(in srgb, var(--queue) 22%, var(--rail));
+  --stage-verify: color-mix(in srgb, var(--build) 22%, var(--rail));
+  --stage-deploy: color-mix(in srgb, var(--ship) 24%, var(--rail));
+  --stage-failure: color-mix(in srgb, var(--danger) 22%, var(--rail));
+  --stage-wait: color-mix(in srgb, var(--queue) 10%, var(--rail));
+
+  --radius: 16px;
+  --radius-sm: 8px;
+  --gutter: 520px;
+  --row: 58px;
+  --row-history: 36px;
+  --header: 58px;
+  --axis: 52px;
+
+  --font: "Allo", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: dark;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.4;
+  font-variation-settings: "ROND" 100;
+  font-optical-sizing: auto;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.inflight-board *{
+  box-sizing: border-box;
+}
+
+.inflight-board button{
+  font: inherit;
+  font-variation-settings: inherit;
+  color: inherit;
+}
+
+.inflight-board a{
+  color: inherit;
+  text-decoration: none;
+}
+
+.inflight-board ::selection{
+  background: rgba(154, 161, 255, 0.35);
+  color: var(--text);
+}
+
+.inflight-board :focus-visible{
+  outline: 2px solid var(--queue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.inflight-board .num{
+  font-variant-numeric: tabular-nums;
+}
+
+.inflight-board .tone-neutral{
+  color: var(--text-2);
+}
+.inflight-board .tone-attention{
+  color: var(--attention);
+}
+.inflight-board .tone-danger{
+  color: var(--danger);
+}
+.inflight-board .tone-live{
+  color: var(--live);
+}
+.inflight-board .tone-ship{
+  color: var(--ship);
+}
+.inflight-board .tone-ready{
+  color: var(--pr-open);
+}
+.inflight-board .tone-queue{
+  color: var(--queue);
+}
+.inflight-board .tone-muted{
+  color: var(--text-3);
+}
+
+.inflight-board .boot{
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--text-3);
+}
+
+.inflight-board ::-webkit-scrollbar{
+  width: 12px;
+  height: 12px;
+}
+.inflight-board ::-webkit-scrollbar-thumb{
+  background: #26262c;
+  border-radius: 12px;
+  border: 4px solid var(--surface);
+}
+.inflight-board ::-webkit-scrollbar-thumb:hover{
+  background: #34343c;
+}
+::-webkit-scrollbar-corner,
+.inflight-board ::-webkit-scrollbar-track{
+  background: transparent;
+}
+
+.inflight-board .truncate{
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inflight-board .pr-link{
+  color: inherit;
+  text-decoration: none;
+  border-radius: 4px;
+  transition: color 120ms var(--ease);
+}
+.inflight-board .pr-link:hover{
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--text-4);
+  text-underline-offset: 3px;
+}

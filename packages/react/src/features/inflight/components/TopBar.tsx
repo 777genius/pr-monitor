@@ -1,0 +1,153 @@
+import { Button, Dropdown, Label, Popover, Tooltip } from "@heroui/react";
+import { AlertCircleIcon, MinusSignIcon, PlusSignIcon, Globe02Icon, SlidersHorizontalIcon } from "@theexperiencecompany/gaia-icons/solid-rounded";
+import type { Key } from "react";
+import { GROUP_LABEL, type GroupBy, ORDER_LABEL, type OrderBy, type Summary } from "../lib/derive.js";
+import type { Freshness } from "../lib/freshness.js";
+import type { TimeSplit } from "../lib/time-split.js";
+import { formatClock, formatEta, formatIn } from "../lib/time.js";
+import type { Accuracy, RefreshState, Registry } from "../model.js";
+import { LiveImages } from "./ImageList.js";
+import { RefreshButton } from "./RefreshButton.js";
+import { Hint } from "./Text.js";
+import { Tip } from "./Tips.js";
+import { AccuracyChip, FreshnessStamp, PrList, TimeSplitChip } from "./TopBarStats.js";
+import "./TopBar.css";
+
+const NEXT_SHOWN = 3;
+
+interface Props {
+  summary: Summary;
+  now: number;
+  /** This browser's clock, for timing a refresh that is still running. */
+  wall: number;
+  refresh: RefreshState | null;
+  registry: Registry;
+  split: TimeSplit;
+  accuracy: Accuracy;
+  fresh: Freshness;
+  group: GroupBy;
+  order: OrderBy;
+  onGroup: (g: GroupBy) => void;
+  onOrder: (o: OrderBy) => void;
+  onZoom: (factor: number) => void;
+  onNow: () => void;
+  onJump: (pr: number) => void;
+  onRefresh: () => Promise<void>;
+}
+
+function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Record<T, string>; onChange: (v: T) => void }) {
+  return (
+    <div className="display-row">
+      <Label>{label}</Label>
+      <Dropdown>
+        <Button size="sm" variant="tertiary">
+          {options[value]}
+        </Button>
+        <Dropdown.Popover placement="bottom end">
+          <Dropdown.Menu
+            aria-label={label}
+            selectionMode="single"
+            selectedKeys={new Set([value])}
+            onAction={(key: Key) => onChange(String(key) as T)}
+          >
+            {(Object.keys(options) as T[]).map((k) => (
+              <Dropdown.Item key={k} id={k} textValue={options[k]}>
+                {options[k]}
+                <Dropdown.ItemIndicator />
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+    </div>
+  );
+}
+
+export function TopBar({ summary, now, wall, refresh, registry, split, accuracy, fresh, group, order, onGroup, onOrder, onZoom, onNow, onJump, onRefresh }: Props) {
+  const { ready, failing, review } = summary.needYou;
+  const needs = ready + failing + review;
+  const parts = [ready && `${ready} to queue`, failing && `${failing} failing, nobody fixing`, review && `${review} in review`].filter(Boolean);
+  return (
+    <header className="topbar">
+      <Hint
+        className={`tb-block tb-needs${needs ? "" : " calm"}`}
+        content={
+          <Tip
+            wide
+            title={needs ? `${needs} ${needs === 1 ? "PR needs" : "PRs need"} you` : "Nothing needs you"}
+            lead="PRs only a person can move: green but not in the merge queue, failing with no agent on them, or holding unresolved review threads."
+            list={summary.needYou.prs.length ? [<PrList key="prs" prs={summary.needYou.prs} />] : undefined}
+          />
+        }
+      >
+        <AlertCircleIcon size={16} />
+        <span className="tb-n num">{needs}</span>
+        <span className="tb-label">{needs === 1 ? "needs you" : "need you"}</span>
+        {parts.length > 0 && <span className="tb-sub">{parts.join(" · ")}</span>}
+      </Hint>
+
+      <div className="tb-block tb-next">
+        <Globe02Icon size={16} />
+        <span className="tb-label">Next live</span>
+        <AccuracyChip accuracy={accuracy} />
+          {summary.next.length === 0 && <span className="tb-sub">nothing on its way</span>}
+        {summary.next.slice(0, NEXT_SHOWN).map((n) => (
+          <Tooltip key={n.pr} delay={200} closeDelay={0}>
+            <Button size="sm" variant="ghost" className="tb-next-item" onPress={() => onJump(n.pr)}>
+              <span className="num">#{n.pr}</span>
+              <span className="num tb-at">{formatIn(n.at, now)}</span>
+            </Button>
+            <Tooltip.Content placement="bottom" className="max-w-xl break-normal text-sm">
+              <Tip title={n.title} state={n.stage} facts={[["Live", formatEta(n.at, now)]]} hint="Click to jump to the row" />
+            </Tooltip.Content>
+          </Tooltip>
+        ))}
+      </div>
+
+      <Hint
+        className="tb-block tb-landed"
+        content={
+          <Tip
+            wide
+            title={`${summary.landed} landed`}
+            lead="PRs merged in the window, newest first: live in production, or merged with nothing to deploy where it says so."
+            list={[<PrList key="prs" prs={summary.landedPrs} />]}
+            sections={registry.live.length ? [{ title: "Production runs now", body: <LiveImages live={registry.live} /> }] : undefined}
+          />
+        }
+      >
+        <span className="tb-n num">{summary.landed}</span>
+        <span className="tb-label">landed</span>
+        {summary.lastDeploy && <span className="tb-sub num">last deploy {formatClock(summary.lastDeploy)}</span>}
+      </Hint>
+
+      <TimeSplitChip split={split} />
+
+      <div className="tb-controls">
+        <Popover>
+          <Button size="sm" variant="tertiary">
+            <SlidersHorizontalIcon size={15} />
+            Display
+          </Button>
+          <Popover.Content placement="bottom end" className="display-pop">
+            <Popover.Dialog>
+              <Choice label="Grouping" value={group} options={GROUP_LABEL} onChange={onGroup} />
+              <Choice label="Ordering" value={order} options={ORDER_LABEL} onChange={onOrder} />
+            </Popover.Dialog>
+          </Popover.Content>
+        </Popover>
+        <Button size="sm" variant="tertiary" isIconOnly aria-label="Zoom out" onPress={() => onZoom(1 / 1.4)}>
+          <MinusSignIcon size={15} />
+        </Button>
+        <Button size="sm" variant="tertiary" isIconOnly aria-label="Zoom in" onPress={() => onZoom(1.4)}>
+          <PlusSignIcon size={15} />
+        </Button>
+        <Button size="sm" variant="tertiary" onPress={onNow}>
+          Now
+        </Button>
+        <RefreshButton refresh={refresh} wall={wall} onRefresh={onRefresh} />
+        <FreshnessStamp fresh={fresh} now={now} />
+      </div>
+    </header>
+  );
+}

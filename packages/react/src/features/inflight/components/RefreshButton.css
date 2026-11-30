@@ -1,0 +1,37 @@
+.inflight-board .refresh-tip{
+  min-width: 400px;
+}
+.inflight-board .refresh-steps{
+  display: grid;
+  grid-template-columns: 16px max-content 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+}
+.inflight-board .refresh-step{
+  display: contents;
+}
+.inflight-board .refresh-icon{
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+.inflight-board .s-done .refresh-icon{
+  color: var(--pr-open);
+}
+.s-failed .refresh-icon,
+.inflight-board .s-failed .refresh-name{
+  color: var(--danger);
+}
+.inflight-board .s-running .refresh-name{
+  color: var(--text);
+}
+.inflight-board .refresh-name{
+  color: var(--text-2);
+}
+.inflight-board .refresh-detail{
+  color: var(--text-3);
+}
+.inflight-board .refresh-time{
+  color: var(--text-2);
+  text-align: right;
+}
