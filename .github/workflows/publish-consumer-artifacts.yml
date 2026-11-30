@@ -4,14 +4,20 @@ on:
   push:
     branches:
       - feat/inflight-board-core
+    paths:
+      - packages/core/**
+      - packages/github/**
+      - packages/react/**
+      - pnpm-lock.yaml
+      - .github/workflows/publish-consumer-artifacts.yml
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: consumer-artifacts-${{ github.sha }}
-  cancel-in-progress: false
+  group: consumer-artifacts-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pack:
