@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./inflight.css";
+import { findInflightSpan } from "@pr-monitor/core";
 import { DetailPanel } from "./components/DetailPanel.js";
 import { RunSheet } from "./components/RunSheet.js";
 import { Timeline } from "./components/Timeline.js";
@@ -28,7 +29,7 @@ const clampZoom = (z: number) => Math.min(MAX_PX_PER_MIN, Math.max(MIN_PX_PER_MI
 
 interface OpenRun {
   pr: number;
-  spanStart: string;
+  spanKey: string;
 }
 
 export interface InflightBoardProps {
@@ -152,7 +153,7 @@ export function InflightBoard({ snapshot: snap, refresh, loadError = null, onRef
     if (pr !== null) scrollRef.current?.querySelector(`[data-pr="${pr}"]`)?.scrollIntoView({ block: "nearest" });
   }, []);
   const toggle = useCallback((pr: number) => setSelected((cur) => (cur === pr ? null : pr)), []);
-  const openRun = useCallback((pr: number, spanStart: string) => setRun({ pr, spanStart }), []);
+  const openRun = useCallback((pr: number, spanKey: string) => setRun({ pr, spanKey }), []);
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || !ordered.length) return;
@@ -182,7 +183,7 @@ export function InflightBoard({ snapshot: snap, refresh, loadError = null, onRef
 
   const selectedRow = rows.find((r) => r.pr.number === selected);
   const runPr = run ? rows.find((r) => r.pr.number === run.pr)?.pr : undefined;
-  const runSpan = runPr?.spans.find((s) => s.start === run?.spanStart);
+  const runSpan = run && runPr ? findInflightSpan(runPr.spans, run.spanKey) : undefined;
   return (
     <div
       className="inflight-board"

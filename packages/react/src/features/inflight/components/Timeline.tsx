@@ -18,7 +18,7 @@ interface Props {
   selected: number | null;
   showState: boolean;
   onSelect: (pr: number) => void;
-  onOpenRun: (pr: number, spanStart: string) => void;
+  onOpenRun: (pr: number, spanKey: string) => void;
   scrollRef: RefObject<HTMLDivElement | null>;
   /** The data is out of date; the board dims so it never passes for live. */
   stale: boolean;
@@ -110,7 +110,7 @@ interface RowProps {
   scale: Scale;
   now: number;
   onSelect: (pr: number) => void;
-  onOpenRun: (pr: number, spanStart: string) => void;
+  onOpenRun: (pr: number, spanKey: string) => void;
 }
 
 const BoardRow = memo(function BoardRow({ row, history, selected, showState, stackAbove, stackBelow, scale, now, onSelect, onOpenRun }: RowProps) {

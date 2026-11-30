@@ -128,3 +128,18 @@ export { BUCKET_FILL, BUCKET_LABEL, BUCKET_SHORT, SPLIT_WINDOW_MS, timeSplit } f
 export type { Bucket, TimeSplit } from "./upstream/src/lib/time-split.js";
 
 export { projectRepositoryBoardToInflight } from "./repository-board-projection.js";
+
+/** Stable run selection across refreshes. Legacy fixtures use a composite key; ambiguous keys are never opened. */
+export function inflightSpanKey(span: import("./upstream/src/model.js").Span): string {
+  return span.id === undefined
+    ? JSON.stringify(["legacy", span.kind, span.start, span.url ?? null, span.label])
+    : JSON.stringify(["source", span.id]);
+}
+
+export function findInflightSpan(
+  spans: readonly import("./upstream/src/model.js").Span[],
+  key: string,
+): import("./upstream/src/model.js").Span | undefined {
+  const matches = spans.filter((span) => inflightSpanKey(span) === key);
+  return matches.length === 1 ? matches[0] : undefined;
+}

@@ -1,4 +1,5 @@
 import { Button } from "@heroui/react";
+import { inflightSpanKey } from "@pr-monitor/core";
 import { ArrowUpRight01Icon, Cancel01Icon, Github01Icon, Layers01Icon } from "@theexperiencecompany/gaia-icons/solid-rounded";
 import type { Row } from "../lib/derive.js";
 import { useOpenUrl } from "../lib/context.js";
@@ -17,7 +18,7 @@ interface Props {
   snap: Snapshot;
   now: number;
   onClose: () => void;
-  onOpenRun: (pr: number, spanStart: string) => void;
+  onOpenRun: (pr: number, spanKey: string) => void;
 }
 
 function StageBar({ span, snap, now, longest }: { span: Span; snap: Snapshot; now: number; longest: number }) {
@@ -146,9 +147,9 @@ export function DetailPanel({ row, snap, now, onClose, onOpenRun }: Props) {
               </>
             );
             return (
-              <li key={`${s.kind}-${s.start}`}>
+              <li key={inflightSpanKey(s)}>
                 {openable ? (
-                  <button type="button" className="path-item" onClick={() => onOpenRun(pr.number, s.start)}>
+                  <button type="button" className="path-item" onClick={() => onOpenRun(pr.number, inflightSpanKey(s))}>
                     {body}
                   </button>
                 ) : (

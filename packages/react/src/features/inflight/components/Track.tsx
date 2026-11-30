@@ -1,4 +1,5 @@
 import { memo, type CSSProperties, type MouseEvent } from "react";
+import { inflightSpanKey } from "@pr-monitor/core";
 import type { ForecastSegment, Row } from "../lib/derive.js";
 import { failedLanes } from "../lib/derive.js";
 import { useSnapshot } from "../lib/context.js";
@@ -27,7 +28,7 @@ interface Props {
   scale: Scale;
   now: number;
   history: boolean;
-  onOpenRun: (pr: number, spanStart: string) => void;
+  onOpenRun: (pr: number, spanKey: string) => void;
 }
 
 const SHIPPING = new Set(["verify", "deploy"]);
@@ -176,7 +177,7 @@ export const Track = memo(function Track({ row, scale, now, history, onOpenRun }
         const openable = Boolean(s.lanes?.length);
         return (
           <Hint
-            key={`${s.kind}-${s.start}`}
+            key={inflightSpanKey(s)}
             content={pill ? <ForecastTip forecast={forecast} pr={pr} snap={snap} now={now} /> : <SpanTip span={s} snap={snap} now={now} />}
             className={`seg seg-${s.outcome}${pill ? " seg-pill" : ""}${openable ? " openable" : ""}${!s.end && forecast.overdueBy ? " running-long" : ""}`}
             style={pill ? { ...style, width: style.width + restWidth, "--pill-fill": style.backgroundColor, backgroundColor: "transparent" } as CSSProperties : style}
@@ -184,7 +185,7 @@ export const Track = memo(function Track({ row, scale, now, history, onOpenRun }
               openable
                 ? (e: MouseEvent<HTMLDivElement>) => {
                     e.stopPropagation();
-                    onOpenRun(pr.number, s.start);
+                    onOpenRun(pr.number, inflightSpanKey(s));
                   }
                 : undefined
             }

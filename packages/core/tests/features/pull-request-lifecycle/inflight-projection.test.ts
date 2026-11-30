@@ -3,6 +3,8 @@ import { test } from "node:test";
 import {
   inflightCalibrationEvidence,
   buildInflightFlow,
+  inflightSpanKey,
+  findInflightSpan,
   estimateInflightEnd,
   type InflightSpan,
   type InflightWorkflowJob,
@@ -59,7 +61,7 @@ const lane = (id: string, name: string) => ({ id, name, start: graphAt, end: nul
 const definition = (id: string, label: string, needs: string[] = []): InflightWorkflowJob =>
   ({ id, label, bases: [label], needs, gated: false, reusable: false });
 const span = (lanes: InflightSpan["lanes"], workflow?: InflightSpan["workflow"]): InflightSpan =>
-  ({ kind: "checks", start: graphAt, end: null, outcome: "running", label: "CI", lanes, ...(workflow === undefined ? {} : { workflow }) });
+  ({ kind: "checks", start: graphAt, end: null, outcome: "running", label: "CI", ...(lanes === undefined ? {} : { lanes }), ...(workflow === undefined ? {} : { workflow }) });
 
 await test("run-specific unknown graph cannot inherit a different workflow definition", () => {
   const graph = buildInflightFlow(span([lane("1", "build"), lane("2", "test")], null),
@@ -95,4 +97,14 @@ await test("valid run-specific diamond retains dependency edges and matrix group
   assert.equal(graph.nodes.length, 4);
   assert.equal(graph.edges.length, 4);
   assert.equal(graph.nodes.find((node) => node.id === "b")?.jobs.length, 2);
+});
+
+await test("run selection stays on the exact attempt when workflows share a start timestamp", () => {
+  const a = { ...span([]), id: "workflow:1:run:7:attempt:1" };
+  const b = { ...span([]), id: "workflow:2:run:8:attempt:1" };
+  const refreshed = { ...b, label: "CI finished", outcome: "success" as const, end: graphAt };
+  assert.equal(findInflightSpan([a, refreshed], inflightSpanKey(b)), refreshed);
+  assert.equal(findInflightSpan([a], inflightSpanKey(b)), undefined);
+  const legacy = span([]);
+  assert.equal(findInflightSpan([legacy, { ...legacy }], inflightSpanKey(legacy)), undefined);
 });
