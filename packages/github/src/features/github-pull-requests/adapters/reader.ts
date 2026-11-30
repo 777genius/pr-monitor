@@ -5,6 +5,7 @@ import type {
   PullRequestReader,
   PullRequestReaderWithBoard,
   RepositoryBoardReader,
+  RepositoryBoardPullRequest,
   PullRequestSnapshot,
   PullRequestSummary,
   ReaderResult,
@@ -251,22 +252,42 @@ async function getPullRequest(
   }
 }
 
-/** Enrich a bounded active slice using the same grant-owned REST client and attempt reader.
- * Unread rows remain visible; this is not yet the progressive continuation scheduler.
- */
+type BoardCi = NonNullable<RepositoryBoardPullRequest["ci"]>;
+interface BoardCiState {
+  repositoryId: string;
+  observed: Map<string, BoardCi>;
+}
+const boardCiKey = (pr: RepositoryBoardPullRequest): string =>
+  JSON.stringify([pr.nodeId, pr.number, pr.headRepositoryId, pr.headSha]);
+
+/** Bounded fair slices within one grant. Retained terminal attempts are history only. */
 async function readBoardCi(
   request: Parameters<RepositoryBoardReader["read"]>[0],
   inventory: RepositoryBoardReader,
   context: ReaderContext,
   verifyRead: Read,
+  previous: BoardCiState | undefined,
+  save: (state: BoardCiState) => void,
 ): ReturnType<RepositoryBoardReader["read"]> {
   const result = await inventory.read(request);
   if (!result.ok) return result;
   const board = result.value;
   const prefix = `/repos/${request.repository.owner}/${request.repository.repo}`;
   const candidates = board.pullRequests.filter((pr) => pr.state === "open");
-  const targets = candidates.slice(0, 4);
-  const enriched = new Map<number, NonNullable<(typeof candidates)[number]["ci"]>>();
+  const observed = new Map<string, BoardCi>();
+  if (previous?.repositoryId === board.repositoryId) {
+    const cutoff = Date.parse(board.generatedAt) - 5 * 60_000;
+    for (const pr of candidates) {
+      const key = boardCiKey(pr);
+      const old = previous.observed.get(key);
+      if (old?.observedAt && Date.parse(old.observedAt) >= cutoff && Date.parse(old.observedAt) <= Date.parse(board.generatedAt))
+        observed.set(key, old);
+    }
+  }
+  const priority = (pr: RepositoryBoardPullRequest): number =>
+    Date.parse(observed.get(boardCiKey(pr))?.observedAt ?? "") || 0;
+  const targets = [...candidates].sort((a, b) => priority(a) - priority(b)).slice(0, 4);
+  const enriched = new Map<number, BoardCi>();
   const issues = [...board.issues];
   if (targets.length < candidates.length) issues.push(truncated("workflows"));
   for (const pr of targets) {
@@ -306,19 +327,29 @@ async function readBoardCi(
     // Recheck the current head using the same bounded client before publishing associated evidence.
     const headIssues = await verifyHead(prefix, pr, verifyRead);
     issues.push(...headIssues);
-    if (headIssues.length) continue;
+    if (headIssues.length) {
+      observed.delete(boardCiKey(pr));
+      continue;
+    }
     const coverage = runs.coverage === "unavailable" ? "unavailable"
       : runs.coverage === "complete" && expanded.coverage === "complete" && applicable.length === runs.items.length
         ? "complete" : "partial";
-    enriched.set(pr.number, { runs: expanded.runs, coverage });
+    const ci: BoardCi = { runs: expanded.runs, coverage, observedAt: timestamp(context.now()) };
+    enriched.set(pr.number, ci);
+    observed.set(boardCiKey(pr), ci);
   }
+  request.signal?.throwIfAborted();
+  save({ repositoryId: board.repositoryId, observed });
   return { ok: true, value: {
     ...board,
     // The observation includes job reads that finish after the inventory request.
     generatedAt: timestamp(context.now()),
     pullRequests: board.pullRequests.map((pr) => {
       const ci = enriched.get(pr.number);
-      return ci ? { ...pr, ci } : pr;
+      if (ci) return { ...pr, ci };
+      const old = observed.get(boardCiKey(pr));
+      // A prior tick cannot prove a run is still running or that a new attempt has not begun.
+      return old ? { ...pr, ci: { ...old, stale: true, coverage: "partial", runs: old.runs.filter((run) => run.status === "completed") } } : pr;
     }),
     issues,
   } };
@@ -340,17 +371,33 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     ...(signal ? { signal } : {}),
   });
   const repositoryBoard = createRepositoryBoardReader(options);
+  const boardStates = new Map<string, BoardCiState>();
+  const boardGenerations = new Map<string, object>();
   return {
     list: (request) => listPullRequests(request, context(1, request.signal)),
     // Reserve the final request for head verification within the same total limit.
     get: (request) =>
       getPullRequest(request, context(99, request.signal), createRead(1, request.signal)),
     repositoryBoard: async (request) => {
+      const key = JSON.stringify([request.repository.owner.toLowerCase(), request.repository.repo.toLowerCase()]);
+      const generation = {};
+      boardGenerations.set(key, generation);
       try {
         // One budget across all REST workflow reads and final head checks in this slice.
-        return await readBoardCi(request, repositoryBoard, context(56, request.signal), createRead(4, request.signal));
+        const result = await readBoardCi(request, repositoryBoard, context(56, request.signal), createRead(4, request.signal), boardStates.get(key), (state) => {
+          if (boardGenerations.get(key) !== generation) return;
+          // Most hosts use one reader per grant; bound generic multi-repository consumers too.
+          boardStates.delete(key);
+          boardStates.set(key, state);
+          if (boardStates.size > 8) boardStates.delete(boardStates.keys().next().value!);
+        });
+        if (!result.ok && boardGenerations.get(key) === generation) boardStates.delete(key);
+        return result;
       } catch (error) {
+        if (boardGenerations.get(key) === generation) boardStates.delete(key);
         return { ok: false, error: safeError(error, request.signal) };
+      } finally {
+        if (boardGenerations.get(key) === generation) boardGenerations.delete(key);
       }
     },
   };

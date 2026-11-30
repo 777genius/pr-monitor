@@ -339,3 +339,35 @@ await test("GraphQL partial errors cannot produce complete review or timeline ev
   assert.equal(result.value.pullRequests[0]?.timelineComplete, false);
   assert.equal(result.value.coverage.reviewThreads, "partial");
 });
+
+await test("bounded CI refresh rotates across open PRs and never treats retained attempts as current", async () => {
+  let observedAt = Date.parse(now);
+  const rows = Array.from({ length: 6 }, (_, i) => ({
+    ...pr(`open-${i + 1}`, i + 1, "OPEN", now),
+    headRefOid: String(i + 1).repeat(40),
+  }));
+  const { graphql } = createReader({ open: rows });
+  const api = fixture((request) => {
+    const url = new URL(request.path, "https://api.github.com");
+    if (url.pathname.endsWith("/actions/runs")) return ok({ workflow_runs: [] });
+    const number = Number(url.pathname.split("/").at(-1));
+    const row = rows.find((entry) => entry.number === number);
+    if (row) return ok({ ...pull, number, head: { ...pull.head, sha: row.headRefOid } });
+    return undefined;
+  });
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => new Date(observedAt).toISOString() });
+  assert.ok(reader.repositoryBoard);
+  const first = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(first.ok);
+  assert.deepEqual(first.value.pullRequests.filter((item) => item.ci).map((item) => item.number), [1, 2, 3, 4]);
+  observedAt += 30_000;
+  const second = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(second.ok);
+  assert.deepEqual(second.value.pullRequests.filter((item) => item.ci && !item.ci.stale).map((item) => item.number), [1, 2, 5, 6]);
+  assert.deepEqual(second.value.pullRequests.filter((item) => item.ci?.stale).map((item) => item.number), [3, 4]);
+  rows[2] = { ...rows[2]!, headRefOid: "f".repeat(40) };
+  observedAt += 30_000;
+  const third = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(third.ok);
+  assert.equal(third.value.pullRequests.find((item) => item.number === 3)?.ci?.stale, undefined);
+});

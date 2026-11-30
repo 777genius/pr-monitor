@@ -141,3 +141,12 @@ await test("missing agent and production evidence is not presented as confirmed 
   assert.match(waitingOn(rows[0]!.status, false, rows[0]!.pr) ?? "", /unknown/);
   assert.match(statusMeaning(rows[1]!.status, rows[1]!.pr), /incomplete/);
 });
+
+await test("retained stale CI attempts are history and never a current failure", () => {
+  const failed = pr({ ci: { runs: [workflowRun()], coverage: "partial", stale: true } });
+  const projected = projectRepositoryBoardToInflight(board([failed]));
+  const row = buildInflightRows(projected, Date.parse(generatedAt))[0]!;
+  assert.equal(row.pr.spans[0]?.current, false);
+  assert.notEqual(row.status.kind, "failed");
+  assert.equal(row.forecast.landsAt, null);
+});

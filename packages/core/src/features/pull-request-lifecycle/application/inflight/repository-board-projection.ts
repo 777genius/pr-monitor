@@ -73,7 +73,8 @@ function ciSpans(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot)
   for (const run of runs) latest.set(run.id, Math.max(latest.get(run.id) ?? 0, run.attempt));
   const unique = new Map<string, Span>();
   for (const run of runs) {
-    const span = runSpan(run, pr, board, run.attempt === latest.get(run.id));
+    if (pr.ci?.stale && run.status !== "completed") continue;
+    const span = runSpan(run, pr, board, !pr.ci?.stale && run.attempt === latest.get(run.id));
     if (span?.id) unique.set(span.id, span);
   }
   return [...unique.values()].sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || (a.id ?? "").localeCompare(b.id ?? ""));

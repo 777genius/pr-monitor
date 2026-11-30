@@ -67,7 +67,13 @@ export interface RepositoryBoardPullRequest extends PullRequestSummary {
   readonly timeline: readonly RepositoryBoardTimelineEvent[];
   readonly timelineComplete: boolean;
   /** Bounded workflow evidence for this exact PR head. Missing means not read. */
-  readonly ci?: { readonly runs: readonly WorkflowRun[]; readonly coverage: Coverage };
+  readonly ci?: {
+    readonly runs: readonly WorkflowRun[];
+    readonly coverage: Coverage;
+    /** Source observation time; a retained older observation is history, not current CI. */
+    readonly observedAt?: string;
+    readonly stale?: boolean;
+  };
 }
 
 export interface RepositoryBoardCoverage {
