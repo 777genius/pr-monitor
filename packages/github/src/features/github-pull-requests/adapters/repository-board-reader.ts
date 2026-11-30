@@ -219,6 +219,7 @@ function compareUpdated(a: RepositoryBoardPullRequest, b: RepositoryBoardPullReq
 export function createRepositoryBoardReader(options: GitHubReaderOptions): RepositoryBoardReader {
   const now = options.now ?? (() => new Date().toISOString());
   const maxPages = boundedLimit(options.maxBoardPages, 5, 40);
+  const maxCalls = boundedLimit(options.maxBoardGraphQLCalls, 40, 40);
   const maxDetails = boundedLimit(options.maxBoardDetails, 900, 900);
   const maxReviewPages = boundedLimit(options.maxReviewPages, 10, 20);
   const maxTimelinePages = boundedLimit(options.maxTimelinePages, 5, 20);
@@ -230,6 +231,7 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
       if (!graphql)
         return { ok: false, error: { kind: "unknown", message: "Repository-level GitHub reads are unavailable in this host.", retryAt: null } };
       const issues: SnapshotIssue[] = [];
+      let remainingCalls = maxCalls;
       let repositoryId: string | null = null;
       let defaultBranch: string | null = null;
       let openCoverage: "complete" | "partial" | "unavailable" = "complete";
@@ -240,6 +242,11 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
         let complete = false;
         for (let page = 1; page <= maxPages; page++) {
           request.signal?.throwIfAborted();
+          if (remainingCalls === 0) {
+            issues.push(issue("repository", "truncated", "The repository GraphQL request budget was reached."));
+            break;
+          }
+          remainingCalls--;
           const response = await graphql({
             operation: "repository-board-inventory",
             variables: { owner: request.repository.owner, name: request.repository.repo, states, first: 100, after },
@@ -296,17 +303,18 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
           reviews: "complete",
           timeline: "complete",
         };
-        const detailTargets = listed.slice(0, maxDetails);
+        const detailTargets = listed.slice(0, Math.min(maxDetails, remainingCalls * 10));
         if (detailTargets.length < listed.length) {
           detailCoverage.metadata = "partial";
           detailCoverage.reviews = "partial";
           detailCoverage.timeline = "partial";
           issues.push(issue("repository", "truncated", "The repository detail budget was reached; remaining rows have partial metadata."));
         }
-        const cursors = new Map<string, { reviewAfter: string | null; timelineBefore: string | null; reviewPages: number; timelinePages: number }>();
+        const cursors = new Map<string, { reviewAfter: string | null; timelineBefore: string | null; reviewPages: number; timelinePages: number; trustworthy: boolean }>();
         const detailsBatches = chunks(detailTargets, 10);
         for (let start = 0; start < detailsBatches.length; start += 3) {
           const batchResults = await Promise.all(detailsBatches.slice(start, start + 3).map(async (batch) => {
+            remainingCalls--;
             const response = await graphql({
               operation: "repository-board-details",
               variables: { ids: batch.map((pr) => pr.nodeId) },
@@ -339,26 +347,28 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
                 continue;
               }
               const detail = mapDetails(pr, node);
-              inventory.set(pr.nodeId, detail.value);
+              inventory.set(pr.nodeId, result.hasErrors ? { ...detail.value, reviewThreadsComplete: false, timelineComplete: false } : detail.value);
               cursors.set(pr.nodeId, {
                 reviewAfter: detail.reviewAfter,
                 timelineBefore: detail.timelineBefore,
                 reviewPages: 1,
                 timelinePages: 1,
+                trustworthy: !result.hasErrors,
               });
             }
           }
         }
-        for (let round = 0; round < Math.max(maxReviewPages, maxTimelinePages); round++) {
+        for (let round = 0; remainingCalls > 0 && round < Math.max(maxReviewPages, maxTimelinePages); round++) {
           const pending = [...cursors.entries()].filter(([, cursor]) => cursor.reviewAfter || cursor.timelineBefore);
           if (pending.length === 0) break;
-          for (let offset = 0; offset < pending.length; offset += 3) {
-            const batch = pending.slice(offset, offset + 3);
+          for (let offset = 0; remainingCalls > 0 && offset < pending.length; offset += 3) {
+            const batch = pending.slice(offset, offset + Math.min(3, remainingCalls));
             const results = await Promise.all(batch.map(async ([id, cursor]) => {
               const includeReview = cursor.reviewAfter !== null && cursor.reviewPages < maxReviewPages;
               const includeTimeline = cursor.timelineBefore !== null && cursor.timelinePages < maxTimelinePages;
               if (!includeReview && !includeTimeline)
                 return { id, cursor, includeReview, includeTimeline, node: null, hasErrors: false };
+              remainingCalls--;
               const response = await graphql({
                 operation: "repository-board-continuation",
                 variables: {
@@ -380,6 +390,7 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
               if (!existing) continue;
               const nextCursor = { ...result.cursor };
               if (result.hasErrors) {
+                nextCursor.trustworthy = false;
                 detailCoverage.reviews = "partial";
                 detailCoverage.timeline = "partial";
                 inventory.set(result.id, { ...existing, reviewThreadsComplete: false, timelineComplete: false });
@@ -408,7 +419,7 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
                   } : thread);
                 }
                 const reviewThreads = [...merged.values()];
-                const complete = !page.hasNextPage && (page.count === null || page.count === reviewThreads.length);
+                const complete = nextCursor.trustworthy && !page.hasNextPage && page.count !== null && page.count === reviewThreads.length;
                 inventory.set(result.id, {
                   ...inventory.get(result.id)!,
                   reviewThreads,
@@ -428,7 +439,7 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
                 const merged = new Map(existing.timeline.map((event) => [event.id, event]));
                 for (const event of page.items) merged.set(event.id, event);
                 const timeline = [...merged.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
-                inventory.set(result.id, { ...inventory.get(result.id)!, timeline, timelineComplete: page.complete });
+                inventory.set(result.id, { ...inventory.get(result.id)!, timeline, timelineComplete: nextCursor.trustworthy && page.complete });
                 nextCursor.timelineBefore = page.complete ? null : page.startCursor;
                 nextCursor.timelinePages += 1;
                 if (!page.complete && (!page.startCursor || page.startCursor === result.cursor.timelineBefore || nextCursor.timelinePages >= maxTimelinePages)) {
@@ -448,6 +459,8 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
             }
           }
         }
+        if (remainingCalls === 0 && [...cursors.values()].some((cursor) => cursor.reviewAfter || cursor.timelineBefore))
+          issues.push(issue("repository", "truncated", "The repository GraphQL continuation budget was reached."));
         const finalRows = [...inventory.values()];
         detailCoverage.reviews = detailCoverage.reviews === "partial" || finalRows.some((pr) => !pr.reviewThreadsComplete) ? "partial" : "complete";
         detailCoverage.timeline = detailCoverage.timeline === "partial" || finalRows.some((pr) => !pr.timelineComplete) ? "partial" : "complete";

@@ -308,3 +308,34 @@ await test("a head change during CI enrichment withholds the old attempt evidenc
   assert.equal(result.value.pullRequests[0]?.ci, undefined);
   assert.ok(result.value.issues.some((issue) => issue.code === "head_changed"));
 });
+
+await test("the total GraphQL budget preserves inventory rows and reports unread details as partial", async () => {
+  const { graphql, calls } = createReader({
+    open: Array.from({ length: 50 }, (_, i) => pr(`open-${i + 1}`, i + 1, "OPEN", now)),
+  });
+  const reader = createRepositoryBoardReader({ transport: async () => ok({}), graphql, now: () => now, maxBoardGraphQLCalls: 3 });
+  const result = await reader.read({ repository, windowStart });
+  assert.ok(result.ok);
+  assert.equal(calls.length, 3);
+  assert.equal(result.value.pullRequests.length, 50);
+  assert.equal(result.value.coverage.openPullRequests, "complete");
+  assert.equal(result.value.coverage.metadata, "partial");
+  assert.equal(result.value.pullRequests.filter((item) => item.reviewThreadsComplete).length, 10);
+  assert.ok(result.value.issues.some((item) => item.code === "truncated"));
+});
+
+await test("GraphQL partial errors cannot produce complete review or timeline evidence", async () => {
+  const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
+  const reader = createRepositoryBoardReader({
+    transport: async () => ok({}),
+    now: () => now,
+    graphql: async (request) => request.operation === "repository-board-details"
+      ? ok({ data: { nodes: [details("open-3")] }, errors: [{ message: "partial" }] })
+      : graphql(request),
+  });
+  const result = await reader.read({ repository, windowStart });
+  assert.ok(result.ok);
+  assert.equal(result.value.pullRequests[0]?.reviewThreadsComplete, false);
+  assert.equal(result.value.pullRequests[0]?.timelineComplete, false);
+  assert.equal(result.value.coverage.reviewThreads, "partial");
+});

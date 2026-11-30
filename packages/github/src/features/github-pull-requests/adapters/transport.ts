@@ -39,6 +39,8 @@ export interface GitHubReaderOptions {
   readonly maxAttempts?: number;
   /** Repository inventory pages. Open PR inventory and recent closed history are paged independently. */
   readonly maxBoardPages?: number;
+  /** Total GraphQL requests per board inventory slice; default 40, maximum 40. */
+  readonly maxBoardGraphQLCalls?: number;
   /** Maximum PRs whose review/queue/timeline details are expanded per refresh. Default 900. */
   readonly maxBoardDetails?: number;
   /** Additional review-thread pages per PR. Default 10, maximum 20. */
