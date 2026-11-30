@@ -20,6 +20,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./inflight": {
+      "types": "./dist/features/inflight/InflightBoard.d.ts",
+      "import": "./dist/features/inflight/InflightBoard.js"
     }
   },
   "scripts": {
@@ -30,7 +34,9 @@
     "@heroui/styles": "3.2.8",
     "@theexperiencecompany/gaia-icons": "^1.9.1",
     "simple-icons": "^16.38.1",
-    "@pr-monitor/core": "workspace:*"
+    "@pr-monitor/core": "workspace:*",
+    "clsx": "2.1.1",
+    "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
     "react-dom": "catalog:"
