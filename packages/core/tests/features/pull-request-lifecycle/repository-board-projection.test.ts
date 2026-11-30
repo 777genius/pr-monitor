@@ -11,7 +11,7 @@ function pr(overrides: Partial<RepositoryBoardPullRequest> = {}): RepositoryBoar
     url: "https://github.com/example/project/pull/7", author: "contributor",
     headSha: "a".repeat(40), headBranch: "feature", headRepositoryId: "head-repo",
     headRepositoryFullName: "contributor/project", baseBranch: "main", baseSha: "b".repeat(40),
-    state: "OPEN", draft: false, createdAt: "2026-11-29T10:00:00.000Z", updatedAt: generatedAt,
+    state: "open", draft: false, createdAt: "2026-11-29T10:00:00.000Z", updatedAt: generatedAt,
     closedAt: null, mergedAt: null, mergeCommitSha: null, additions: 5, deletions: 2,
     changedFiles: 1, mergeable: true, mergeState: "CLEAN", queue: null,
     reviewThreads: [], reviewThreadCount: 0, reviewThreadsComplete: true, timeline: [],
@@ -61,7 +61,7 @@ await test("queue and unresolved review evidence survive while partial thread co
 });
 await test("merged PR without production evidence is not called nothing-to-deploy", () => {
   const item = pr({
-    state: "MERGED", mergedAt: "2026-11-30T11:00:00.000Z", mergeCommitSha: "c".repeat(40),
+    state: "merged", mergedAt: "2026-11-30T11:00:00.000Z", mergeCommitSha: "c".repeat(40),
     timeline: [{ id: "merged-event", kind: "merged", createdAt: "2026-11-30T11:00:00.000Z", actor: "maintainer", commitSha: "c".repeat(40), ref: null, reason: null }],
   });
   const projected = projectRepositoryBoardToInflight(board([item]));
