@@ -256,6 +256,7 @@ type BoardCi = NonNullable<RepositoryBoardPullRequest["ci"]>;
 interface BoardCiState {
   repositoryId: string;
   observed: Map<string, BoardCi>;
+  visited: Map<string, number>;
 }
 const boardCiKey = (pr: RepositoryBoardPullRequest): string =>
   JSON.stringify([pr.nodeId, pr.number, pr.headRepositoryId, pr.headSha]);
@@ -275,17 +276,20 @@ async function readBoardCi(
   const prefix = `/repos/${request.repository.owner}/${request.repository.repo}`;
   const candidates = board.pullRequests.filter((pr) => pr.state === "open");
   const observed = new Map<string, BoardCi>();
+  const visited = new Map<string, number>();
   if (previous?.repositoryId === board.repositoryId) {
     const cutoff = Date.parse(board.generatedAt) - 5 * 60_000;
     for (const pr of candidates) {
       const key = boardCiKey(pr);
+      const lastVisit = previous.visited.get(key);
+      if (lastVisit !== undefined) visited.set(key, lastVisit);
       const old = previous.observed.get(key);
       if (old?.observedAt && Date.parse(old.observedAt) >= cutoff && Date.parse(old.observedAt) <= Date.parse(board.generatedAt))
         observed.set(key, old);
     }
   }
   const priority = (pr: RepositoryBoardPullRequest): number =>
-    Date.parse(observed.get(boardCiKey(pr))?.observedAt ?? "") || 0;
+    visited.get(boardCiKey(pr)) ?? -1;
   const targets = [...candidates].sort((a, b) => priority(a) - priority(b)).slice(0, 4);
   const enriched = new Map<number, BoardCi>();
   const issues = [...board.issues];
@@ -337,9 +341,12 @@ async function readBoardCi(
     const ci: BoardCi = { runs: expanded.runs, coverage, observedAt: timestamp(context.now()) };
     enriched.set(pr.number, ci);
     observed.set(boardCiKey(pr), ci);
+    visited.set(boardCiKey(pr), Date.parse(ci.observedAt ?? board.generatedAt));
   }
   request.signal?.throwIfAborted();
-  save({ repositoryId: board.repositoryId, observed });
+  // Limit retained payloads independently of scheduling metadata; old visits still advance fairness.
+  const retained = [...observed.entries()].sort((a, b) => Date.parse(b[1].observedAt ?? "") - Date.parse(a[1].observedAt ?? "")).slice(0, 32);
+  save({ repositoryId: board.repositoryId, observed: new Map(retained), visited });
   return { ok: true, value: {
     ...board,
     // The observation includes job reads that finish after the inventory request.
