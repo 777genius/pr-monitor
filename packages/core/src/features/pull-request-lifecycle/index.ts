@@ -33,3 +33,17 @@ export type {
   RepositoryBoardReader,
   PullRequestReaderWithBoard,
 } from "./application/models/repository-board.js";
+
+export type {
+  RepositoryBoardReviewComment,
+  RepositoryBoardReviewThread,
+  RepositoryBoardTimelineKind,
+  RepositoryBoardTimelineEvent,
+  RepositoryBoardQueueEntry,
+  RepositoryBoardPullRequest,
+  RepositoryBoardCoverage,
+  RepositoryBoardSnapshot,
+  RepositoryBoardReadRequest,
+  RepositoryBoardReader,
+  PullRequestReaderWithBoard,
+} from "./application/models/repository-board.js";
