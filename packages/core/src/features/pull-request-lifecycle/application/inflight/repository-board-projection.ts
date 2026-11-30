@@ -91,7 +91,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
       githubError: partial ? "Some repository evidence is partial." : null,
     },
     accuracy: { live: null, checks: null },
-    registry: { builds: {}, live: [], readAt: board.generatedAt },
+    registry: { builds: [], live: [], readAt: board.generatedAt },
     evidenceCoverage: {
       checks: "unavailable",
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",
