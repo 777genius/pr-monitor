@@ -238,3 +238,16 @@ await test("stale historical failure does not claim unobserved red waiting time"
   assert.equal(result.totalMs, 3_600_000);
   assert.ok(result.parts.every((part) => part.bucket !== "red"));
 });
+
+await test("external status failure without timestamps overrides green workflow evidence without inventing spans", () => {
+  const item = pr({ ci: { coverage: "complete", checksCoverage: "complete", runs: [],
+    checks: [{ id: "external", context: "status:external", name: "External CI", headSha: "a".repeat(40), status: "completed", conclusion: "failure", startedAt: null, completedAt: null, url: null, source: "status" }] } });
+  const projected = projectRepositoryBoardToInflight(board([item]));
+  const row = buildInflightRows(projected, Date.parse(generatedAt))[0]!;
+  assert.equal(row.status.kind, "failed");
+  assert.match(row.status.fact ?? "", /External CI/);
+  assert.deepEqual(row.pr.spans, []);
+  assert.equal(row.forecast.landsAt, null);
+  const stale = projectRepositoryBoardToInflight(board([{ ...item, ci: { ...item.ci!, stale: true } }]));
+  assert.notEqual(buildInflightRows(stale, Date.parse(generatedAt))[0]?.status.kind, "failed");
+});

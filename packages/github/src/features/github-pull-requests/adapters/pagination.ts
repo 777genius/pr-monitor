@@ -43,16 +43,24 @@ export function issueFor(
 
 export async function readPages<T>(query: Query<T>, context: ReadContext): Promise<SourceItems<T>> {
   const items: T[] = [];
+  let expectedTotal: number | null = null;
   try {
     for (let page = 1; page <= context.maxPages; page++) {
       const response = await context.read(
         `${query.path}${query.path.includes("?") ? "&" : "?"}per_page=100&page=${page}`,
       );
       const batch = responseItems(response.body, query.key);
+      if (query.key && response.body && typeof response.body === "object") {
+        const total = (response.body as Record<string, unknown>).total_count;
+        if (typeof total === "number" && Number.isSafeInteger(total) && total >= 0)
+          expectedTotal = Math.max(expectedTotal ?? 0, total);
+      }
       items.push(...batch.map(query.map));
       const more = /;\s*rel="?next"?/.test(header(response, "link") ?? "") || batch.length === 100;
       if (!more) {
-        return { items, coverage: "complete", issues: [] };
+        return expectedTotal !== null && items.length < expectedTotal
+          ? { items, coverage: "partial", issues: [truncated(query.section)] }
+          : { items, coverage: "complete", issues: [] };
       }
     }
     return { items, coverage: "partial", issues: [truncated(query.section)] };

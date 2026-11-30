@@ -136,6 +136,9 @@ export interface Pr {
   unresolvedThreads: number;
   reviewThreadsComplete?: boolean;
   evidenceCoverage?: EvidenceCoverage;
+  /** Commit status facts that may have no authoritative timing interval. */
+  checkFailureNames?: string[];
+  checkPending?: boolean;
   queue: { position: number; state: string; etaSeconds: number | null } | null;
   spans: Span[];
   markers: Marker[];

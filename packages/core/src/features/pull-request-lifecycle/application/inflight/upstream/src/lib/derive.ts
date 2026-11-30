@@ -274,7 +274,7 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
     };
   }
   const independentFailure = pr.spans.findLast((s) => s.current === true && s.kind === "checks" && s.outcome === "failure");
-  if (live?.kind === "checks" && !independentFailure) {
+  if (live?.kind === "checks" && !independentFailure && !pr.checkFailureNames?.length) {
     const end = f.segments[0]?.end;
     return {
       kind: "checks",
@@ -285,18 +285,20 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
     };
   }
   const lastCi = independentFailure ?? pr.spans.findLast((s) => s.current !== false && (s.kind === "checks" || s.kind === "queue"));
-  if (lastCi?.outcome === "failure") {
-    const lanes = [...new Set(failedLanes(lastCi).map(shortJob))];
+  if (lastCi?.outcome === "failure" || pr.checkFailureNames?.length) {
+    const lanes = [...new Set([...failedLanes(lastCi).map(shortJob), ...(pr.checkFailureNames ?? [])])];
     const where = lanes.length ? lanes.slice(0, 2).join(", ") + (lanes.length > 2 ? ` +${lanes.length - 2}` : "") : "see the run";
     return {
-      kind: lastCi.kind === "queue" ? "ejected" : "failed",
-      text: lastCi.kind === "queue" ? "Ejected" : "Failed",
+      kind: lastCi?.kind === "queue" ? "ejected" : "failed",
+      text: lastCi?.kind === "queue" ? "Ejected" : "Failed",
       fact: where,
       next: agentOn ? "agent fixing" : `${lanes[0] ?? "the run"} needs a fix`,
       tone: agentOn ? "neutral" : "danger",
     };
   }
-  if (pr.isDraft && lastCi?.outcome === "success")
+  if (pr.checkPending)
+    return { kind: "checks", text: "Checks pending", fact: "commit checks are pending", next: null, tone: "neutral" };
+  if (pr.isDraft && lastCi?.outcome === "success" && (!pr.evidenceCoverage || pr.evidenceCoverage.checks === "complete"))
     return { kind: "draft", text: "Draft", fact: "checks green, still a draft", next: agentOn ? "agent working" : "mark ready", tone: "neutral" };
   if (pr.needsYou.includes("ready-to-merge")) {
     const ready = lastSpanOf(pr, ["ready"]);

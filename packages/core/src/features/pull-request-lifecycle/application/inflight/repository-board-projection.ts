@@ -111,6 +111,13 @@ function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnaps
 
 function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr {
   const unresolvedThreads = pr.reviewThreads.filter((thread) => !thread.isResolved && !thread.isOutdated).length;
+  const checks = pr.state === "open" && !pr.ci?.stale
+    ? (pr.ci?.checks ?? []).filter((check) => check.headSha.toLowerCase() === pr.headSha.toLowerCase())
+    : [];
+  const checkFailureNames = [...new Set(checks.filter((check) =>
+    check.status === "completed" && ["failure", "timed_out", "startup_failure"].includes(check.conclusion ?? "")
+  ).map((check) => check.name))];
+  const checkPending = checks.some((check) => ["queued", "pending", "waiting", "requested", "in_progress"].includes(check.status));
   const reviews = pr.reviewThreadsComplete ? "complete" : board.coverage.reviewThreads;
   const queueCoverage =
     board.coverage.metadata === "complete" && board.coverage.timeline === "complete"
@@ -135,13 +142,15 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     unresolvedThreads,
     reviewThreadsComplete: pr.reviewThreadsComplete,
     evidenceCoverage: {
-      // This slice reads workflow attempts, not every check/status provider or historical head.
-      checks: pr.ci && pr.ci.coverage !== "unavailable" ? "partial" : "unavailable",
+      // Required-check applicability still needs policy evidence; never infer readiness from an observed green subset.
+      checks: pr.ci && (pr.ci.coverage !== "unavailable" || (pr.ci.checksCoverage && pr.ci.checksCoverage !== "unavailable")) ? "partial" : "unavailable",
       queue: queueCoverage,
       production: "unavailable",
       reviews,
       agents: "unavailable",
     },
+    checkFailureNames,
+    checkPending,
     queue: pr.queue
       ? {
           position: pr.queue.position ?? 0,

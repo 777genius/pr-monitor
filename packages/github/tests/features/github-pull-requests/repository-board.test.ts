@@ -392,3 +392,32 @@ await test("merged inventory correlates only exact default-branch push builds", 
   assert.deepEqual(result.value.pullRequests[0]?.ci?.runs.map((item) => item.id), [40]);
   assert.ok(api.calls.some((call) => call.path.includes(`head_sha=${mergeSha}`)));
 });
+
+await test("board collects external commit status and check-run facts alongside workflow evidence", async () => {
+  const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
+  const api = fixture((request) => {
+    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [] });
+    if (request.path.includes("/statuses?")) return ok([{
+      id: 77, context: "External CI", state: "failure", target_url: "https://github.com/example/project/pull/3",
+      updated_at: now, created_at: now,
+    }]);
+    return undefined;
+  });
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
+  assert.ok(reader.repositoryBoard);
+  const result = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(result.ok);
+  assert.equal(result.value.pullRequests[0]?.ci?.checksCoverage, "complete");
+  assert.ok(result.value.pullRequests[0]?.ci?.checks?.some((check) => check.name === "External CI" && check.conclusion === "failure"));
+});
+
+await test("a response with an unfulfilled total_count never proves complete workflow coverage", async () => {
+  const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
+  const api = fixture((request) => request.path.includes("/actions/runs?") ? ok({ total_count: 1001, workflow_runs: [] }) : undefined);
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
+  assert.ok(reader.repositoryBoard);
+  const result = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(result.ok);
+  assert.equal(result.value.pullRequests[0]?.ci?.coverage, "partial");
+  assert.ok(result.value.issues.some((issue) => issue.code === "truncated"));
+});

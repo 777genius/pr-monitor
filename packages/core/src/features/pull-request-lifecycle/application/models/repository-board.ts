@@ -1,4 +1,4 @@
-import type { Coverage, PullRequestReader, PullRequestSummary, ReaderResult, RepositoryKey, SnapshotIssue, WorkflowRun } from "./snapshot.js";
+import type { Check, Coverage, PullRequestReader, PullRequestSummary, ReaderResult, RepositoryKey, SnapshotIssue, WorkflowRun } from "./snapshot.js";
 
 export interface RepositoryBoardReviewComment {
   readonly id: string;
@@ -69,6 +69,8 @@ export interface RepositoryBoardPullRequest extends PullRequestSummary {
   /** Bounded workflow evidence for the exact open PR head or verified default-branch merge commit. */
   readonly ci?: {
     readonly runs: readonly WorkflowRun[];
+    readonly checks?: readonly Check[];
+    readonly checksCoverage?: Coverage;
     readonly coverage: Coverage;
     /** Source observation time; a retained older observation is history, not current CI. */
     readonly observedAt?: string;

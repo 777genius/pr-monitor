@@ -110,13 +110,8 @@ async function listPullRequests(
   }
 }
 
-async function collectSources(
-  prefix: string,
-  request: PullRequestSnapshot["pullRequest"],
-  context: ReadContext,
-): Promise<Sources> {
-  const head = request.headSha;
-  const [checks, statuses, workflows, reviews] = await Promise.all([
+async function collectChecks(prefix: string, head: string, context: ReadContext): Promise<Pick<Sources, "checks" | "statuses">> {
+  const [checks, statuses] = await Promise.all([
     readPages(
       {
         section: "checks",
@@ -124,7 +119,7 @@ async function collectSources(
         key: "check_runs",
         map: (value) => {
           const check = mapCheck(value);
-          if (check.headSha !== head) {
+          if (check.headSha !== head.toLowerCase()) {
             throw new InvalidResponse();
           }
           return check;
@@ -140,6 +135,18 @@ async function collectSources(
       },
       context,
     ),
+  ]);
+  return { checks, statuses };
+}
+
+async function collectSources(
+  prefix: string,
+  request: PullRequestSnapshot["pullRequest"],
+  context: ReadContext,
+): Promise<Sources> {
+  const head = request.headSha;
+  const [{ checks, statuses }, workflows, reviews] = await Promise.all([
+    collectChecks(prefix, head, context),
     readPages(
       {
         section: "workflows",
@@ -163,7 +170,7 @@ async function collectSources(
   return { checks, statuses, workflows, reviews };
 }
 
-function checksCoverage(sources: Sources): Coverage {
+function checksCoverage(sources: Pick<Sources, "checks" | "statuses">): Coverage {
   if (sources.checks.coverage === "complete" && sources.statuses.coverage === "complete") {
     return "complete";
   }
@@ -326,7 +333,8 @@ async function readBoardCi(
       { prefix, repository: request.repository, maxRuns: context.maxRuns, maxAttempts: context.maxAttempts },
       context,
     );
-    const sourceIssues = [...runs.issues, ...expanded.issues];
+    const checkSources = !mergeBuild ? await collectChecks(prefix, targetSha.toLowerCase(), context) : undefined;
+    const sourceIssues = [...runs.issues, ...expanded.issues, ...(checkSources ? [...checkSources.checks.issues, ...checkSources.statuses.issues] : [])];
     const definitions = new Map<string, NonNullable<WorkflowRun["definition"]>>();
     const attempted = new Set<string>();
     const enrichedRuns: WorkflowRun[] = [];
@@ -376,7 +384,8 @@ async function readBoardCi(
     const coverage = runs.coverage === "unavailable" ? "unavailable"
       : runs.coverage === "complete" && expanded.coverage === "complete" && applicable.length === runs.items.length
         ? "complete" : "partial";
-    const ci: BoardCi = { runs: enrichedRuns, coverage, observedAt: timestamp(context.now()) };
+    const ci: BoardCi = { runs: enrichedRuns, coverage, observedAt: timestamp(context.now()),
+      ...(checkSources ? { checks: latestChecks([...checkSources.checks.items, ...checkSources.statuses.items]), checksCoverage: checksCoverage(checkSources) } : {}) };
     enriched.set(pr.number, ci);
     observed.set(boardCiKey(pr), ci);
     visited.set(boardCiKey(pr), Date.parse(ci.observedAt ?? board.generatedAt));
@@ -394,7 +403,7 @@ async function readBoardCi(
       if (ci) return { ...pr, ci };
       const old = observed.get(boardCiKey(pr));
       // A prior tick cannot prove a run is still running or that a new attempt has not begun.
-      return old ? { ...pr, ci: { ...old, stale: true, coverage: "partial", runs: old.runs.filter((run) => run.status === "completed") } } : pr;
+      return old ? { ...pr, ci: { ...old, stale: true, coverage: "partial", checks: [], checksCoverage: "unavailable", runs: old.runs.filter((run) => run.status === "completed") } } : pr;
     }),
     issues,
   } };
