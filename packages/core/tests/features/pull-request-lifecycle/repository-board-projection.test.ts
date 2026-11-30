@@ -150,3 +150,23 @@ await test("retained stale CI attempts are history and never a current failure",
   assert.notEqual(row.status.kind, "failed");
   assert.equal(row.forecast.landsAt, null);
 });
+
+await test("native worktree observations require exact repository and branch identity and verified tracking SHA", () => {
+  const item = pr({ headRepositoryId: "repo-node" });
+  const localWorktree = {
+    worktreeId: "local-worktree", label: "worktree", branch: item.headBranch,
+    headSha: "b".repeat(40), upstream: { ref: "origin/feature", sha: item.headSha, ahead: 2 },
+    uncommitted: 3, observedAt: generatedAt,
+  };
+  const value = projectRepositoryBoardToInflight(board([item, pr({ number: 8 })], { localWorktree }));
+  assert.equal(value.prs[0]?.local?.unpushed, 2);
+  assert.equal(value.prs[0]?.local?.uncommitted, 3);
+  assert.equal(value.prs[0]?.local?.behindMaster, null);
+  assert.equal(value.prs[0]?.local?.mergeChecked, false);
+  assert.equal(value.prs[1]?.local, null);
+  const stale = projectRepositoryBoardToInflight(board([item], { localWorktree: {
+    ...localWorktree, upstream: { ...localWorktree.upstream, sha: "c".repeat(40) },
+  } }));
+  assert.equal(stale.prs[0]?.local?.unpushed, null);
+  assert.equal(stale.prs[0]?.local?.trackingVerified, false);
+});

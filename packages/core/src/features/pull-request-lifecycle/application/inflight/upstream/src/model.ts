@@ -97,7 +97,11 @@ export interface LocalBranch {
   /** Commits on this machine CI has not seen; null when the branch was never pushed. */
   unpushed: number | null;
   uncommitted: number;
-  behindMaster: number;
+  behindMaster: number | null;
+  /** False when the upstream reference is missing or differs from the provider head. */
+  trackingVerified?: boolean;
+  /** Local status deliberately excludes nested submodule contents. */
+  submodulesExcluded?: boolean;
   /** Files that would conflict merging into origin/master; empty when it merges cleanly. */
   conflicts: string[];
   mergeChecked: boolean;

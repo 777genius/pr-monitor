@@ -84,6 +84,18 @@ export interface RepositoryBoardCoverage {
   readonly timeline: Coverage;
 }
 
+/** Native host observation of an admitted worktree; no filesystem paths or file names cross this boundary. */
+export interface RepositoryBoardWorktreeObservation {
+  readonly worktreeId: string;
+  readonly label: string;
+  readonly branch: string;
+  readonly headSha: string;
+  readonly upstream: { readonly ref: string; readonly sha: string; readonly ahead: number } | null;
+  /** Includes ordinary tracked and untracked files, excludes nested submodule contents. */
+  readonly uncommitted: number;
+  readonly observedAt: string;
+}
+
 export interface RepositoryBoardSnapshot {
   readonly repository: RepositoryKey;
   readonly repositoryId: string;
@@ -91,6 +103,8 @@ export interface RepositoryBoardSnapshot {
   readonly windowStart: string;
   readonly generatedAt: string;
   readonly pullRequests: readonly RepositoryBoardPullRequest[];
+  /** Optional desktop-only local observation, never furnished by the GitHub reader. */
+  readonly localWorktree?: RepositoryBoardWorktreeObservation;
   readonly coverage: RepositoryBoardCoverage;
   readonly issues: readonly SnapshotIssue[];
 }

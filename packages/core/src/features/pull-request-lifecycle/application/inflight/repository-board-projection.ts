@@ -80,6 +80,28 @@ function ciSpans(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot)
   return [...unique.values()].sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || (a.id ?? "").localeCompare(b.id ?? ""));
 }
 
+function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr["local"] {
+  const local = board.localWorktree;
+  // Same branch in a fork is not proof of identity. The host has independently checked origin.
+  if (!local || pr.state !== "open" || pr.headRepositoryId !== board.repositoryId || local.branch !== pr.headBranch)
+    return null;
+  const upstream = local.upstream;
+  const trackingVerified = upstream !== null &&
+    upstream.ref === `origin/${pr.headBranch}` &&
+    upstream.sha.toLowerCase() === pr.headSha.toLowerCase();
+  return {
+    worktree: local.label,
+    unpushed: trackingVerified && upstream ? upstream.ahead : null,
+    uncommitted: local.uncommitted,
+    behindMaster: null,
+    trackingVerified,
+    submodulesExcluded: true,
+    agentCommands: [],
+    conflicts: [],
+    mergeChecked: false,
+  };
+}
+
 function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr {
   const unresolvedThreads = pr.reviewThreads.filter((thread) => !thread.isResolved && !thread.isOutdated).length;
   const reviews = pr.reviewThreadsComplete ? "complete" : board.coverage.reviewThreads;
@@ -124,7 +146,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     markers: mapMarker(pr),
     sessionIds: [],
     needsYou: unresolvedThreads > 0 ? ["review-threads"] : [],
-    local: null,
+    local: localBranch(pr, board),
     shippedBy: null,
   };
 }

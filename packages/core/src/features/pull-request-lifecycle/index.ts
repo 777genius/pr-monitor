@@ -29,6 +29,7 @@ export type {
   RepositoryBoardPullRequest,
   RepositoryBoardCoverage,
   RepositoryBoardSnapshot,
+  RepositoryBoardWorktreeObservation,
   RepositoryBoardReadRequest,
   RepositoryBoardReader,
   PullRequestReaderWithBoard,

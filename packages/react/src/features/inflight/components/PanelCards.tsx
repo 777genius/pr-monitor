@@ -140,16 +140,16 @@ export function LocalCard({ local }: { local: LocalBranch }) {
   return (
     <div className="card">
       <div className="card-head">
-        <span className="card-title">On this Mac</span>
+        <span className="card-title">On this device</span>
         <span className="pill tone-muted">{folder}</span>
       </div>
       <div className="local-facts">
         {local.unpushed === null ? (
           <Fact icon={<CloudUploadIcon size={16} />} tone="attention">
-            Never pushed
+            {local.trackingVerified === false ? "Upstream not verified" : "Never pushed"}
           </Fact>
         ) : local.unpushed > 0 ? (
-          <Fact icon={<CloudUploadIcon size={16} />} tone="attention" sub="CI is testing older code than the agent has">
+          <Fact icon={<CloudUploadIcon size={16} />} tone="attention" sub="Commits ahead of the verified upstream reference">
             {plural(local.unpushed, "commit")} not pushed
           </Fact>
         ) : (
@@ -158,15 +158,17 @@ export function LocalCard({ local }: { local: LocalBranch }) {
           </Fact>
         )}
         {local.uncommitted > 0 ? (
-          <Fact icon={<PencilEdit02Icon size={16} />} tone="attention" sub="Changes in the worktree that no commit holds yet">
+          <Fact icon={<PencilEdit02Icon size={16} />} tone="attention" sub={local.submodulesExcluded ? "Excludes nested submodule contents" : "Changes in the worktree that no commit holds yet"}>
             {plural(local.uncommitted, "file")} changed, not committed
           </Fact>
         ) : (
           <Fact icon={<CheckmarkCircle02Icon size={16} />} tone="muted">
-            Worktree clean
+            {local.submodulesExcluded ? "No changed files observed (submodules excluded)" : "Worktree clean"}
           </Fact>
         )}
-        {!local.mergeChecked ? null : local.conflicts.length > 0 ? (
+        {!local.mergeChecked ? (
+          <Fact icon={<GitBranchIcon size={16} />} tone="muted">Conflict preview unavailable</Fact>
+        ) : local.conflicts.length > 0 ? (
           <Fact
             icon={<AlertCircleIcon size={16} />}
             tone="danger"
@@ -181,7 +183,7 @@ export function LocalCard({ local }: { local: LocalBranch }) {
             Conflicts with master in {plural(local.conflicts.length, "file")}
           </Fact>
         ) : (
-          <Fact icon={<GitBranchIcon size={16} />} tone="ready" sub={local.behindMaster ? `${plural(local.behindMaster, "commit")} behind master` : "up to date with master"}>
+          <Fact icon={<GitBranchIcon size={16} />} tone="ready" sub={local.behindMaster === null ? "Base distance unknown" : local.behindMaster ? `${plural(local.behindMaster, "commit")} behind base` : "Up to date with base"}>
             Merges cleanly into master
           </Fact>
         )}
