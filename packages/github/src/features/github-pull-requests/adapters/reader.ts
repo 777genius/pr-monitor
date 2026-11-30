@@ -31,7 +31,8 @@ import { InvalidResponse, record, timestamp } from "./validation.js";
 import { expandWorkflows } from "./workflow-details.js";
 import { readPushDefinition } from "./workflow-definition.js";
 import { readMergeDeployments } from "./deployment-evidence.js";
-import { createRepositoryBoardReader } from "./repository-board-reader.js";
+import { createRepositoryBoardReaderFromSources } from "./repository-board-reader.js";
+import { coordinateSources } from "./source-coordinator.js";
 
 interface ReaderContext extends ReadContext {
   readonly now: () => string;
@@ -307,6 +308,7 @@ async function readBoardCi(
   if (targets.length < candidates.length) issues.push(truncated("workflows"));
   for (const pr of targets) {
     request.signal?.throwIfAborted();
+    visited.set(boardCiKey(pr), Date.parse(timestamp(context.now())));
     const mergeBuild = pr.state === "merged";
     const targetSha = mergeBuild ? pr.mergeCommitSha : pr.headSha;
     if (!targetSha || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(targetSha)) {
@@ -452,7 +454,8 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     maxAttempts: limit(options.maxAttempts, 2, 3),
   };
   const now = options.now ?? (() => new Date().toISOString());
-  const createRead = createRequestClient(options, now);
+  const sources = coordinateSources(options);
+  const createRead = createRequestClient(sources, now);
   const context = (budget: number, signal?: AbortSignal): ReaderContext => ({
     ...limits,
     observeDeployments: options.observeDeployments === true,
@@ -460,7 +463,7 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     read: createRead(budget, signal),
     ...(signal ? { signal } : {}),
   });
-  const repositoryBoard = createRepositoryBoardReader(options);
+  const repositoryBoard = createRepositoryBoardReaderFromSources(sources);
   const boardStates = new Map<string, BoardCiState>();
   const boardGenerations = new Map<string, object>();
   return {

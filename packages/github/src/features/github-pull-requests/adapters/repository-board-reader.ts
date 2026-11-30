@@ -21,6 +21,7 @@ import {
   timestamp,
 } from "./validation.js";
 import { isRepositoryKey } from "./remote.js";
+import { coordinateSources } from "./source-coordinator.js";
 
 function boundedLimit(value: number | undefined, fallback: number, maximum: number): number {
   if (value === undefined) return fallback;
@@ -217,6 +218,11 @@ function compareUpdated(a: RepositoryBoardPullRequest, b: RepositoryBoardPullReq
 
 /** Complete open inventory plus bounded recently updated closed/merged history. */
 export function createRepositoryBoardReader(options: GitHubReaderOptions): RepositoryBoardReader {
+  return createRepositoryBoardReaderFromSources(coordinateSources(options));
+}
+
+/** Internal composition entrypoint for the REST/GraphQL shared grant coordinator. */
+export function createRepositoryBoardReaderFromSources(options: GitHubReaderOptions): RepositoryBoardReader {
   const now = options.now ?? (() => new Date().toISOString());
   const maxPages = boundedLimit(options.maxBoardPages, 5, 40);
   const maxCalls = boundedLimit(options.maxBoardGraphQLCalls, 40, 40);

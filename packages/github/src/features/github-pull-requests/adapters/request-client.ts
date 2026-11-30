@@ -1,4 +1,3 @@
-import type { ReaderError } from "@pr-monitor/core";
 import { header, rejectHttp, SourceFailure } from "./errors.js";
 import type { GitHubReaderOptions, GitHubResponse } from "./transport.js";
 import { InvalidResponse, timestamp } from "./validation.js";
@@ -10,32 +9,13 @@ interface Cached {
 }
 interface ClientState {
   readonly cache: Map<string, Cached>;
-  cooldown: ReaderError | null;
 }
 
 function handleFailure(response: GitHubResponse, state: ClientState, now: string): never {
   if ([401, 403, 404].includes(response.status)) {
     state.cache.clear();
   }
-  try {
-    rejectHttp(response, now);
-  } catch (error) {
-    if (error instanceof SourceFailure && error.safe.kind === "rate_limited") {
-      const next: ReaderError = {
-        ...error.safe,
-        retryAt: error.safe.retryAt ?? new Date(Date.parse(now) + 60_000).toISOString(),
-      };
-      if (
-        state.cooldown?.retryAt === null ||
-        state.cooldown === null ||
-        Date.parse(state.cooldown.retryAt) < Date.parse(next.retryAt ?? now)
-      ) {
-        state.cooldown = next;
-      }
-      throw new SourceFailure(state.cooldown);
-    }
-    throw error;
-  }
+  rejectHttp(response, now);
 }
 
 function remember(path: string, response: GitHubResponse, cache: Map<string, Cached>): void {
@@ -58,19 +38,11 @@ export function createRequestClient(
   options: GitHubReaderOptions,
   now: () => string,
 ): (budget: number, signal?: AbortSignal) => Read {
-  const state: ClientState = { cache: new Map(), cooldown: null };
+  const state: ClientState = { cache: new Map() };
   return (budget, signal) => {
     let remaining = budget;
     return async (path) => {
       signal?.throwIfAborted();
-      const at = timestamp(now());
-      if (
-        state.cooldown !== null &&
-        state.cooldown.retryAt !== null &&
-        Date.parse(state.cooldown.retryAt) > Date.parse(at)
-      ) {
-        throw new SourceFailure(state.cooldown);
-      }
       if (--remaining < 0) {
         throw new SourceFailure(
           { kind: "unknown", message: "The configured request budget was reached.", retryAt: null },

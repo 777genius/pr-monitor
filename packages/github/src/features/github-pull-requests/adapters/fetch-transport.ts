@@ -99,7 +99,7 @@ export function createFetchTransport(options: FetchTransportOptions = {}): GitHu
     if (!isGitHubReadPath(request.path)) {
       throw new Error("Invalid GitHub API path.");
     }
-    const token = await options.getToken?.();
+    const token = await options.getToken?.(request.signal);
     const response = await fetcher(`https://api.github.com${request.path}`, {
       method: "GET",
       redirect: "error",

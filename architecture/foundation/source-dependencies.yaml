@@ -104,6 +104,7 @@ boundaries:
     entrypoints:
       - packages/github/src/features/github-pull-requests/adapters/reader.ts
       - packages/github/src/features/github-pull-requests/adapters/repository-board-reader.ts
+      - packages/github/src/features/github-pull-requests/adapters/source-coordinator.ts
       - packages/github/src/features/github-pull-requests/adapters/fetch-transport.ts
       - packages/github/src/features/github-pull-requests/adapters/remote.ts
       - packages/github/src/features/github-pull-requests/adapters/transport.ts
