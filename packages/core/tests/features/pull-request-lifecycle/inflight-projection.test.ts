@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   inflightCalibrationEvidence,
+  buildInflightFlow,
+  estimateInflightEnd,
+  type InflightSpan,
+  type InflightWorkflowJob,
   inflightRemainingFor,
   inflightTypicalOf,
   type InflightCalibrationSample,
@@ -47,4 +51,48 @@ await test("calibration confidence is metadata and never suppresses the upstream
   assert.equal(evidence.checks.confidence, "low-sample");
   assert.equal(evidence.checks.errorBandSeconds, 60);
   assert.equal(evidence.queue.confidence, "uncalibrated");
+});
+
+const graphAt = "2026-11-30T12:00:00.000Z";
+const graphNow = Date.parse(graphAt) + 120_000;
+const lane = (id: string, name: string) => ({ id, name, start: graphAt, end: null, outcome: "running" as const, url: "" });
+const definition = (id: string, label: string, needs: string[] = []): InflightWorkflowJob =>
+  ({ id, label, bases: [label], needs, gated: false, reusable: false });
+const span = (lanes: InflightSpan["lanes"], workflow?: InflightSpan["workflow"]): InflightSpan =>
+  ({ kind: "checks", start: graphAt, end: null, outcome: "running", label: "CI", lanes, ...(workflow === undefined ? {} : { workflow }) });
+
+await test("run-specific unknown graph cannot inherit a different workflow definition", () => {
+  const graph = buildInflightFlow(span([lane("1", "build"), lane("2", "test")], null),
+    [definition("build", "build"), definition("test", "test", ["build"])], {}, graphNow);
+  assert.equal(graph.nodes.length, 2);
+  assert.deepEqual(graph.edges, []);
+  assert.deepEqual(estimateInflightEnd(graph, graphNow).overrunning, []);
+});
+
+await test("ambiguous duplicate labels keep distinct runtime jobs without fabricated edges", () => {
+  const graph = buildInflightFlow(span([lane("1", "test"), lane("2", "test")]),
+    [definition("a", "test"), definition("b", "test", ["a"])], {}, graphNow);
+  assert.equal(graph.nodes.length, 2);
+  assert.equal(new Set(graph.nodes.map((node) => node.id)).size, 2);
+  assert.deepEqual(graph.edges, []);
+});
+
+await test("cyclic or duplicate-ID graphs fall back to observed jobs", () => {
+  for (const workflow of [
+    [definition("a", "build", ["b"]), definition("b", "test", ["a"])],
+    [definition("a", "build"), definition("a", "test")],
+  ]) {
+    const graph = buildInflightFlow(span([lane("1", "build"), lane("2", "test")], workflow), [], {}, graphNow);
+    assert.equal(graph.nodes.length, 2);
+    assert.deepEqual(graph.edges, []);
+    assert.equal(graph.layers, 1);
+  }
+});
+
+await test("valid run-specific diamond retains dependency edges and matrix grouping", () => {
+  const workflow = [definition("a", "build"), definition("b", "test", ["a"]), definition("c", "lint", ["a"]), definition("d", "finish", ["b", "c"])];
+  const graph = buildInflightFlow(span([lane("1", "build"), lane("2", "test (linux)"), lane("3", "test (windows)"), lane("4", "lint"), lane("5", "finish")], workflow), [], {}, graphNow);
+  assert.equal(graph.nodes.length, 4);
+  assert.equal(graph.edges.length, 4);
+  assert.equal(graph.nodes.find((node) => node.id === "b")?.jobs.length, 2);
 });

@@ -5,6 +5,8 @@ export type StageKind = "local" | "checks" | "ready" | "queue" | "verify" | "dep
 export type Tool = "conductor" | "claude-code" | "opencode" | "bb";
 
 export interface Lane {
+  /** Stable job identity within the run attempt, when supplied by the host. */
+  id?: string;
   name: string;
   start: string;
   end: string | null;
@@ -13,6 +15,10 @@ export interface Lane {
 }
 
 export interface Span {
+  /** Stable source identity; legacy upstream fixture spans may omit it. */
+  id?: string;
+  /** Exact run-specific graph; null means definition evidence is unavailable. */
+  workflow?: WorkflowJob[] | null;
   kind: StageKind;
   start: string;
   end: string | null;

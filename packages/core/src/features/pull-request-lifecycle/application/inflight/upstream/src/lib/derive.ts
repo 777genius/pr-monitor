@@ -166,7 +166,7 @@ export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
   // The job-graph estimate, stretched by the factor that made last window's estimates for this stage unbiased.
   const factor = live.kind === "checks" || live.kind === "queue" ? snap.etaFactor[live.kind] : 1;
   const end = est ? now + (est.end - now) * factor : Math.max(ms(live.start) + medians[key] * 1000, now + 60_000);
-  const overdueBy = Math.max(0, elapsed - p90[key] * 1000);
+  const overdueBy = p90[key] > 0 ? Math.max(0, elapsed - p90[key] * 1000) : 0;
   // Red means the stage as a whole is slower than 9 in 10 recent runs, not that one job is a little long.
   const overdue = overdueBy > 0;
   const segments: ForecastSegment[] = [{ kind: live.kind, start: now, end, overdue }];
