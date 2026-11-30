@@ -46,7 +46,206 @@
     }
   ],
   "transforms": [
-    "Only relative TypeScript import suffixes were rewritten from .ts to .js for the producer's NodeNext build; algorithm bodies are otherwise unchanged."
+    "Only relative TypeScript import suffixes were rewritten from .ts to .js for the producer's NodeNext build; algorithm bodies are otherwise unchanged.",
+    "The original React presentation was imported into @pr-monitor/react with relative .ts/.tsx imports rewritten to NodeNext .js specifiers, CSS selectors scoped under .inflight-board, per-project view preferences, and external links delegated to the host callback. Pure derive/flow/tools/time-split code is re-exported from Core rather than duplicated."
   ],
-  "status": "Pure projection subset imported. Original React UI and collector remain separate implementation phases."
+  "status": "Pinned original projection and React presentation subset imported; repository collector, workflow/production evidence, native host embedding and full parity remain in progress.",
+  "presentationFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha": "858b47f55e209dd4345e0cd5fcac3e2fc152d307"
+    },
+    {
+      "path": "src/index.css",
+      "sha": "0a54e98af1724a471676c3dd6725102107005b43"
+    },
+    {
+      "path": "src/components/DetailPanel.css",
+      "sha": "4c1497f15612b83781de6da65be2b15fd7a255cc"
+    },
+    {
+      "path": "src/components/DetailPanel.tsx",
+      "sha": "2b2d4b27fc4ae8ebb7be1219a2cb63223d122550"
+    },
+    {
+      "path": "src/components/ImageList.css",
+      "sha": "a182ac50100893021ad958420552b60e023c4111"
+    },
+    {
+      "path": "src/components/ImageList.tsx",
+      "sha": "5f9f53bda00dddc4bbae62533219974852deef22"
+    },
+    {
+      "path": "src/components/Key.css",
+      "sha": "e594fba9a13208bf2f9919f07bdc464f041948e9"
+    },
+    {
+      "path": "src/components/Key.tsx",
+      "sha": "c24a8b0d63e1e2b594533780eb90bb92f874059e"
+    },
+    {
+      "path": "src/components/PanelCards.css",
+      "sha": "899a9314e3b91d34829d150ffbf582f547196f37"
+    },
+    {
+      "path": "src/components/PanelCards.tsx",
+      "sha": "5bae757617f2453182e7ee78a49f7ac6c10ca8f8"
+    },
+    {
+      "path": "src/components/ProgressPill.css",
+      "sha": "e8e3a79ec1d9c6a01cde47bf446dde27a2343de6"
+    },
+    {
+      "path": "src/components/ProgressPill.tsx",
+      "sha": "57ebc6090d936c7701dd31e150008e7d4ac10332"
+    },
+    {
+      "path": "src/components/RefreshButton.css",
+      "sha": "ba069720af379b5d656b8903fd094358827e366b"
+    },
+    {
+      "path": "src/components/RefreshButton.tsx",
+      "sha": "cbf940d66b9ed0edb2be05f223f5e7c35a4ac1f1"
+    },
+    {
+      "path": "src/components/RowLabel.css",
+      "sha": "c251577d6b1cebd37b6480c42cba3b125a1920a3"
+    },
+    {
+      "path": "src/components/RowLabel.tsx",
+      "sha": "1a822ca0994e287cebc4c83cc826be1e66812967"
+    },
+    {
+      "path": "src/components/RowTips.tsx",
+      "sha": "5e7d7b9034548269a1240c93118fc6d37b8527c7"
+    },
+    {
+      "path": "src/components/RunSheet.css",
+      "sha": "c999f99da255c638c88db1cd3a9c11392337e003"
+    },
+    {
+      "path": "src/components/RunSheet.tsx",
+      "sha": "32cd60f29567fe145620d9c5bdd43f075894b1ac"
+    },
+    {
+      "path": "src/components/Text.tsx",
+      "sha": "00d72553f12501b9b5cd67530620c645617d3e52"
+    },
+    {
+      "path": "src/components/Timeline.css",
+      "sha": "917f739e854c6b14ee04ed26457147a3d8e02cc0"
+    },
+    {
+      "path": "src/components/Timeline.tsx",
+      "sha": "02acfbfb2328a085bf0b77f8b3a17ba9abdc2e46"
+    },
+    {
+      "path": "src/components/Tips.css",
+      "sha": "cf6c8b6249e3d988b8bad997d0d2ca3202ce348d"
+    },
+    {
+      "path": "src/components/Tips.tsx",
+      "sha": "b1908d8a10b76a44bb5bb17030e3f7138b7b5e6e"
+    },
+    {
+      "path": "src/components/TopBar.css",
+      "sha": "46b8c2d55cee4e08b719a199e651c7bfa5e12b89"
+    },
+    {
+      "path": "src/components/TopBar.tsx",
+      "sha": "a3a4da768aea31da539ca426c03d33f68c1facac"
+    },
+    {
+      "path": "src/components/TopBarStats.tsx",
+      "sha": "f5dad8d1e73db7a3792f9587ea102ad59f92a632"
+    },
+    {
+      "path": "src/components/Track.css",
+      "sha": "19703b81470e1c56efc2278a19c84d0546346ac2"
+    },
+    {
+      "path": "src/components/Track.tsx",
+      "sha": "109ba7932a1987d6180d9d6375af32876a6e1fd2"
+    },
+    {
+      "path": "src/components/dither-kit/gradient.tsx",
+      "sha": "0918b1bf497246141205fc61b85a8b67705ed783"
+    },
+    {
+      "path": "src/components/dither-kit/lib.ts",
+      "sha": "da71254e2f9f0852944ca8f9eaf3401483e7c983"
+    },
+    {
+      "path": "src/components/dither-kit/palette.ts",
+      "sha": "93faa58eae81fdfdddaee2a7f99c397291d04464"
+    },
+    {
+      "path": "src/components/dither-kit/pixel.ts",
+      "sha": "3a0dbef66c253876b0acb44d621acac1d2c5d374"
+    },
+    {
+      "path": "src/components/icons.css",
+      "sha": "9920782d2edc3084b412c2e9bf95dfe0504b7921"
+    },
+    {
+      "path": "src/components/icons.tsx",
+      "sha": "02d8d6d669a89991b67bf4af7e59f53dec51e4d6"
+    },
+    {
+      "path": "src/components/run-progress.tsx",
+      "sha": "b972fc9e71750c5bd40f35ca82b58e7e5659e90f"
+    },
+    {
+      "path": "src/lib/context.ts",
+      "sha": "bfb6fa8472cbe082c9f2cfa709f449953fdedfd6"
+    },
+    {
+      "path": "src/lib/explain.ts",
+      "sha": "7d9b4bcce5c8a2669995375124893ceb48ec3da8"
+    },
+    {
+      "path": "src/lib/freshness.ts",
+      "sha": "15b302f5b4c3019681b88b730cdfdaf966eebc02"
+    },
+    {
+      "path": "src/lib/images.ts",
+      "sha": "db38f2e7c36e4a53d2db34ab5dde8086414bda71"
+    },
+    {
+      "path": "src/lib/key.ts",
+      "sha": "20454da7fb6a44d24d67c7f09ccfac66b45003cc"
+    },
+    {
+      "path": "src/lib/stage.ts",
+      "sha": "9201f70f4d76951e16af9a7ee893f988136f9f6a"
+    },
+    {
+      "path": "src/lib/text.ts",
+      "sha": "1f52d819e1a5e4d9afab1320a330755cc6bcac88"
+    },
+    {
+      "path": "src/lib/time.ts",
+      "sha": "add80fc2500d3731c3c72bb0ffed9c2d20b9bc30"
+    },
+    {
+      "path": "src/lib/view-prefs.ts",
+      "sha": "7efec8b9a70d082794edd661fb3c8f843e49c78a"
+    },
+    {
+      "path": "public/fonts/AlloVariable.woff2",
+      "sha": "23d4309ba33ba26b507d95ff7b43be4e438fd4aa"
+    },
+    {
+      "path": "public/fonts/Allo-OFL.txt",
+      "sha": "da7fe9443835ec7c4524cadf18ca8d8c37836e57"
+    },
+    {
+      "path": "public/brand/conductor.png",
+      "sha": "effb721d8b36c50e0b15901e0bd8c3d30c7397fe"
+    },
+    {
+      "path": "public/brand/opencode.png",
+      "sha": "77a427b4b5d349aa5484753796a3700dc8ae0332"
+    }
+  ]
 }
