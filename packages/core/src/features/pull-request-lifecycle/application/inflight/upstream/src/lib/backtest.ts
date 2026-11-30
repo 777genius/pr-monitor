@@ -31,7 +31,7 @@ function withoutRun(durations: Record<string, number[]>, span: Span): Record<str
     const own = Math.round((Date.parse(l.end) - Date.parse(l.start)) / 1000);
     const list = out[key];
     const i = list?.indexOf(own) ?? -1;
-    if (i >= 0) out[key] = list.toSpliced(i, 1);
+    if (list && i >= 0) out[key] = list.toSpliced(i, 1);
   }
   return out;
 }
@@ -66,7 +66,7 @@ export function calibration(all: Sample[]): Record<CalibratedStage, number> {
     const ratios = all
       .flatMap((s) => (s.kind === kind && s.estimated - s.at > 60_000 ? [(s.actual - s.at) / (s.estimated - s.at)] : []))
       .sort((a, b) => a - b);
-    return ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1;
+    return ratios[Math.floor(ratios.length / 2)] ?? 1;
   };
   return { checks: factor("checks"), queue: factor("queue") };
 }
@@ -77,7 +77,7 @@ export function errorBand(all: Sample[], k: Record<CalibratedStage, number>): Re
     const abs = all
       .flatMap((s) => (s.kind === kind ? [Math.abs(s.at + (s.estimated - s.at) * k[kind] - s.actual) / 1000] : []))
       .sort((a, b) => a - b);
-    return abs.length ? abs[Math.floor(abs.length * 0.9)] : 0;
+    return abs[Math.floor(abs.length * 0.9)] ?? 0;
   };
   return { checks: band("checks"), queue: band("queue") };
 }

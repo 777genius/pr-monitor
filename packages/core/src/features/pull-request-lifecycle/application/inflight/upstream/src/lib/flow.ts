@@ -88,7 +88,7 @@ function reduce(edges: Array<[string, string]>): Array<[string, string]> {
 /** "Typical" for a job is its 70th percentile: a little slow, so most estimates err late rather than early. */
 const TYPICAL_QUANTILE = 0.7;
 
-const quantile = (sorted: number[], q: number): number => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
+const quantile = (sorted: number[], q: number): number => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]!;
 export const typicalOf = (sorted: number[]): number | null => (sorted.length ? quantile(sorted, TYPICAL_QUANTILE) : null);
 
 /** A job past every recorded run has no history to go on: assume it needs this share of what it has run so far. */
@@ -173,7 +173,7 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
   let visited = 0;
   for (let index = 0; index < roots.length; index++) {
     visited++;
-    for (const next of successors.get(roots[index]) ?? []) {
+    for (const next of successors.get(roots[index]!) ?? []) {
       const count = (indegree.get(next) ?? 1) - 1;
       indegree.set(next, count);
       if (count === 0) roots.push(next);
@@ -260,7 +260,7 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
     nodes,
     edges: reduced.map(([from, to]) => ({ from, to, critical: criticalEdges.has(`${from}>${to}`) })),
     layers,
-    holdingUp,
+    holdingUp: holdingUp ?? null,
     ran: nodes.filter((n) => n.jobs.length).length,
     total: nodes.length,
   };
@@ -318,7 +318,7 @@ export function estimateEnd(flow: Flow, now: number): Estimate {
     if (n.end !== null) finish.set(n.id, n.end);
     else if (n.start !== null) {
       // Each running job finishes on its own history; the node ends with the last of them.
-      const ends = n.jobs.map((j, i) => (j.end ? ms(j.end) : now + remainingFor(n.jobHistory[i], now - ms(j.start))));
+      const ends = n.jobs.map((j, i) => (j.end ? ms(j.end) : now + remainingFor(n.jobHistory[i] ?? [], now - ms(j.start))));
       if (n.usual !== null && n.start + usual < now) overrunning.push(n.label);
       finish.set(n.id, Math.max(now, ...ends));
     } else {

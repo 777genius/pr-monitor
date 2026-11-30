@@ -195,9 +195,9 @@ function applyQueueOrder(rows: Row[], now: number, snap: Snapshot): void {
   const mergeAt: number[] = [];
   queued.forEach((r, i) => {
     const waiting = r.pr.queue!.state === "QUEUED";
-    const slotFrees = waiting && building > 0 && i - building >= 0 ? mergeAt[i - building] : now;
+    const slotFrees = waiting && building > 0 && i - building >= 0 ? (mergeAt[i - building] ?? now) : now;
     const own = waiting ? Math.max(now, slotFrees) + queueRunMs : (r.forecast.segments.find((s) => s.kind === "queue")?.end ?? now);
-    mergeAt[i] = Math.max(own, i ? mergeAt[i - 1] : now);
+    mergeAt[i] = Math.max(own, i ? (mergeAt[i - 1] ?? now) : now);
     const overdue = r.forecast.segments[0]?.overdue ?? false;
     r.forecast = {
       segments: [
@@ -209,7 +209,7 @@ function applyQueueOrder(rows: Row[], now: number, snap: Snapshot): void {
       overdueBy: r.forecast.overdueBy,
       overrunning: r.forecast.overrunning,
     };
-    r.queueAhead = i ? queued[i - 1].pr.number : null;
+    r.queueAhead = i ? (queued[i - 1]?.pr.number ?? null) : null;
   });
 }
 
@@ -359,7 +359,7 @@ function stacks(prs: Pr[]): Map<number, StackInfo> {
     .sort((a, b) => a - b)
     .forEach((root, i) => {
       const list = members.get(root)!;
-      for (const [n, depth] of list) out.set(n, { root, index: i + 1, hue: STACK_HUES[i % STACK_HUES.length], depth, size: list.length });
+      for (const [n, depth] of list) out.set(n, { root, index: i + 1, hue: STACK_HUES[i % STACK_HUES.length]!, depth, size: list.length });
     });
   return out;
 }
@@ -524,7 +524,7 @@ function conversationGroups(rows: Row[], order: OrderBy): Group[] {
     bySession.set(key, list);
   }
   const groups: Group[] = [...bySession].map(([key, list]) => {
-    const session = list[0].lead;
+    const session = list[0]?.lead;
     return {
       key,
       title: session?.title ?? "No linked session",
@@ -537,7 +537,7 @@ function conversationGroups(rows: Row[], order: OrderBy): Group[] {
       icon: "working",
       rows: sorted(list, order),
       history: false,
-      session,
+      ...(session ? { session } : {}),
     };
   });
   return groups.sort(
