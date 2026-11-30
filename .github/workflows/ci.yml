@@ -26,6 +26,19 @@ jobs:
       - run: npm install --global pnpm@11.25.0 --ignore-scripts
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm check
+      - name: Pack consumer archives
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          mkdir -p artifacts
+          npm pack ./packages/core --pack-destination artifacts
+          npm pack ./packages/github --pack-destination artifacts
+          npm pack ./packages/react --pack-destination artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: pr-monitor-0.2.0
+          path: artifacts/*.tgz
+          if-no-files-found: error
   required:
     name: Required checks
     runs-on: ubuntu-latest
