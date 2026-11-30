@@ -284,3 +284,18 @@ await test("a successful reported deployment never establishes current productio
   assert.equal(row.pr.shippedBy, null);
   assert.equal(row.forecast.landsAt, null);
 });
+
+await test("local default-branch distance requires the exact provider base SHA and branch", () => {
+  const item = pr({ headRepositoryId: "repo-node" });
+  const observation = {
+    worktreeId: "local-worktree", label: "worktree", branch: item.headBranch,
+    headSha: "a".repeat(40), upstream: null, uncommitted: 0, observedAt: generatedAt,
+    defaultBase: { ref: "origin/main", sha: item.baseSha!, behind: 3 },
+  };
+  const local = projectRepositoryBoardToInflight(board([item], { localWorktree: observation })).prs[0]?.local;
+  assert.equal(local?.behindMaster, 3);
+  for (const base of [
+    { ...observation.defaultBase, sha: "f".repeat(40) },
+    { ...observation.defaultBase, ref: "origin/other" },
+  ]) assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree: { ...observation, defaultBase: base } })).prs[0]?.local?.behindMaster, null);
+});

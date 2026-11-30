@@ -110,6 +110,8 @@ export interface RepositoryBoardWorktreeObservation {
   readonly branch: string;
   readonly headSha: string;
   readonly upstream: { readonly ref: string; readonly sha: string; readonly ahead: number } | null;
+  /** Optional local tracking evidence; projection verifies its SHA against GitHub. */
+  readonly defaultBase?: { readonly ref: string; readonly sha: string; readonly behind: number } | null;
   /** Includes ordinary tracked and untracked files, excludes nested submodule contents. */
   readonly uncommitted: number;
   readonly observedAt: string;

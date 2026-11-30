@@ -100,7 +100,10 @@ function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnaps
     worktree: local.label,
     unpushed: trackingVerified && upstream ? upstream.ahead : null,
     uncommitted: local.uncommitted,
-    behindMaster: null,
+    behindMaster: local.defaultBase && board.defaultBranch && pr.baseBranch === board.defaultBranch &&
+      local.defaultBase.ref === `origin/${board.defaultBranch}` && pr.baseSha &&
+      local.defaultBase.sha.toLowerCase() === pr.baseSha.toLowerCase()
+      ? local.defaultBase.behind : null,
     trackingVerified,
     submodulesExcluded: true,
     agentCommands: [],

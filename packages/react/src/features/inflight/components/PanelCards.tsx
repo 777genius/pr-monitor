@@ -166,6 +166,11 @@ export function LocalCard({ local }: { local: LocalBranch }) {
             {local.submodulesExcluded ? "No changed files observed (submodules excluded)" : "Worktree clean"}
           </Fact>
         )}
+        {local.behindMaster !== null && !local.mergeChecked && (
+          <Fact icon={<GitBranchIcon size={16} />} tone={local.behindMaster > 0 ? "attention" : "muted"}>
+            {local.behindMaster > 0 ? `${plural(local.behindMaster, "commit")} behind verified default branch` : "No commits behind verified default branch"}
+          </Fact>
+        )}
         {!local.mergeChecked ? (
           <Fact icon={<GitBranchIcon size={16} />} tone="muted">Conflict preview unavailable</Fact>
         ) : local.conflicts.length > 0 ? (
