@@ -62,7 +62,7 @@ export const GRAPHQL_DOCUMENTS: Readonly<Record<GitHubGraphQLOperation, string>>
           }
           reviewThreads(first: 100) {
             totalCount
-            pageInfo { hasNextPage }
+            pageInfo { hasNextPage endCursor }
             nodes {
               id
               isResolved
@@ -82,7 +82,7 @@ export const GRAPHQL_DOCUMENTS: Readonly<Record<GitHubGraphQLOperation, string>>
             }
           }
           timelineItems(last: 60, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT, MERGED_EVENT, CLOSED_EVENT, HEAD_REF_FORCE_PUSHED_EVENT, HEAD_REF_DELETED_EVENT, READY_FOR_REVIEW_EVENT, CONVERT_TO_DRAFT_EVENT]) {
-            pageInfo { hasPreviousPage }
+            pageInfo { hasPreviousPage startCursor }
             nodes {
               __typename
               ... on AddedToMergeQueueEvent { id createdAt actor { login } }
