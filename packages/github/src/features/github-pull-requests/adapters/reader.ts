@@ -23,12 +23,13 @@ import {
   mapStatus,
   responseItems,
 } from "./mapping.js";
-import { readPages, truncated, type ReadContext, type SourceItems } from "./pagination.js";
+import { issueFor, readPages, truncated, type ReadContext, type SourceItems } from "./pagination.js";
 import { createRequestClient, type Read } from "./request-client.js";
 import { isRepositoryKey } from "./remote.js";
 import type { GitHubReaderOptions } from "./transport.js";
 import { InvalidResponse, record, timestamp } from "./validation.js";
 import { expandWorkflows } from "./workflow-details.js";
+import { readPushDefinition } from "./workflow-definition.js";
 import { createRepositoryBoardReader } from "./repository-board-reader.js";
 
 interface ReaderContext extends ReadContext {
@@ -326,6 +327,27 @@ async function readBoardCi(
       context,
     );
     const sourceIssues = [...runs.issues, ...expanded.issues];
+    const definitions = new Map<string, NonNullable<WorkflowRun["definition"]>>();
+    const attempted = new Set<string>();
+    const enrichedRuns: WorkflowRun[] = [];
+    for (const run of expanded.runs) {
+      if (!mergeBuild || run.event !== "push" || !run.definitionPath) {
+        enrichedRuns.push(run);
+        continue;
+      }
+      const definitionKey = JSON.stringify([run.headSha, run.definitionPath]);
+      if (!attempted.has(definitionKey) && attempted.size < 2) {
+        attempted.add(definitionKey);
+        try {
+          const definition = await readPushDefinition(prefix, run, context.read);
+          if (definition) definitions.set(definitionKey, definition);
+        } catch (error) {
+          sourceIssues.push(issueFor("workflows", error, request.signal));
+        }
+      }
+      const definition = definitions.get(definitionKey);
+      enrichedRuns.push(definition ? { ...run, definition } : run);
+    }
     const stop = sourceIssues.find((issue) =>
       issue.code === "unauthorized" || issue.code === "forbidden" ||
       issue.code === "rate_limited" || issue.code === "aborted"
@@ -354,7 +376,7 @@ async function readBoardCi(
     const coverage = runs.coverage === "unavailable" ? "unavailable"
       : runs.coverage === "complete" && expanded.coverage === "complete" && applicable.length === runs.items.length
         ? "complete" : "partial";
-    const ci: BoardCi = { runs: expanded.runs, coverage, observedAt: timestamp(context.now()) };
+    const ci: BoardCi = { runs: enrichedRuns, coverage, observedAt: timestamp(context.now()) };
     enriched.set(pr.number, ci);
     observed.set(boardCiKey(pr), ci);
     visited.set(boardCiKey(pr), Date.parse(ci.observedAt ?? board.generatedAt));

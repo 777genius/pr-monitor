@@ -57,6 +57,9 @@ export function isGitHubReadPath(path: string): boolean {
   if (!isRepositoryKey({ provider: "github", owner, repo })) {
     return false;
   }
+  // Read only a workflow file at an immutable commit, never arbitrary repository contents.
+  if (/^contents\/[.]github\/workflows\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}\.ya?ml$/.test(resource))
+    return query !== undefined && /^ref=(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(query);
   const allowed =
     /^(?:pulls(?:\/[1-9]\d*(?:\/reviews)?)?|commits\/[a-f\d]{40,64}\/(?:check-runs|statuses)|actions\/runs(?:\/[1-9]\d*\/attempts\/[1-9]\d*(?:\/jobs)?)?)$/i;
   return allowed.test(resource) && validQuery(query);

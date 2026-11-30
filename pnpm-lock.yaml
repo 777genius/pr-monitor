@@ -109,6 +109,9 @@ importers:
       '@pr-monitor/core':
         specifier: workspace:*
         version: link:../core
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
     devDependencies:
       '@get-modular/conformance':
         specifier: 'catalog:'

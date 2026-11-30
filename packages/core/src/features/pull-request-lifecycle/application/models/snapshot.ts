@@ -76,6 +76,19 @@ export interface WorkflowRun {
   readonly headBranch?: string;
   readonly pullRequestNumbers?: readonly number[];
   readonly definitionPath?: string;
+  readonly definition?: {
+    readonly commitSha: string;
+    readonly blobSha: string;
+    readonly path: string;
+    readonly jobs: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly bases: readonly string[];
+      readonly needs: readonly string[];
+      readonly gated: boolean;
+      readonly reusable: boolean;
+    }[];
+  };
   readonly jobsCoverage?: Coverage;
   readonly name: string;
   readonly headSha: string;

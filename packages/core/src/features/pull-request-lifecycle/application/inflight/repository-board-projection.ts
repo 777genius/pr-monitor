@@ -59,7 +59,9 @@ function runSpan(run: WorkflowRun, pr: RepositoryBoardPullRequest, board: Reposi
   return {
     id: JSON.stringify([board.repositoryId, run.workflowId, run.id, run.attempt, run.headSha, kind]),
     current,
-    workflow: null,
+    workflow: run.definition?.commitSha === run.headSha
+      ? run.definition.jobs.map((job) => ({ ...job, bases: [...job.bases], needs: [...job.needs] }))
+      : null,
     kind,
     start,
     end,

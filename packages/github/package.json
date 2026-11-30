@@ -30,7 +30,8 @@
   "dependencies": {
     "@get-modular/assembly": "catalog:",
     "@get-modular/core": "catalog:",
-    "@pr-monitor/core": "workspace:*"
+    "@pr-monitor/core": "workspace:*",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@get-modular/conformance": "catalog:",
