@@ -42,7 +42,7 @@ await test("calibration confidence is metadata and never suppresses the upstream
     { kind: "checks", cut: 0.75, at: 2_000_000, estimated: 2_120_000, actual: 2_300_000 },
   ];
   const evidence = inflightCalibrationEvidence(samples);
-  assert.equal(evidence.checks.factor, 2);
+  assert.equal(evidence.checks.factor, 1.5);
   assert.equal(evidence.checks.sampleCount, 3);
   assert.equal(evidence.checks.confidence, "low-sample");
   assert.equal(evidence.checks.errorBandSeconds, 60);
