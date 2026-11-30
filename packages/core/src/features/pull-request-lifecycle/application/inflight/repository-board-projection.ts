@@ -96,19 +96,22 @@ function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnaps
   const trackingVerified = upstream !== null &&
     upstream.ref === `origin/${pr.headBranch}` &&
     upstream.sha.toLowerCase() === pr.headSha.toLowerCase();
+  const baseVerified = !!local.defaultBase && !!board.defaultBranch && pr.baseBranch === board.defaultBranch &&
+    local.defaultBase.ref === `origin/${board.defaultBranch}` && !!pr.baseSha &&
+    local.defaultBase.sha.toLowerCase() === pr.baseSha.toLowerCase();
+  const preview = local.conflictPreview;
+  const mergeChecked = baseVerified && !!preview && preview.headSha.toLowerCase() === local.headSha.toLowerCase() &&
+    preview.baseSha.toLowerCase() === pr.baseSha?.toLowerCase();
   return {
     worktree: local.label,
     unpushed: trackingVerified && upstream ? upstream.ahead : null,
     uncommitted: local.uncommitted,
-    behindMaster: local.defaultBase && board.defaultBranch && pr.baseBranch === board.defaultBranch &&
-      local.defaultBase.ref === `origin/${board.defaultBranch}` && pr.baseSha &&
-      local.defaultBase.sha.toLowerCase() === pr.baseSha.toLowerCase()
-      ? local.defaultBase.behind : null,
+    behindMaster: baseVerified && local.defaultBase ? local.defaultBase.behind : null,
     trackingVerified,
     submodulesExcluded: true,
     agentCommands: [],
-    conflicts: [],
-    mergeChecked: false,
+    conflicts: mergeChecked && preview ? [...new Set(preview.paths)] : [],
+    mergeChecked,
   };
 }
 

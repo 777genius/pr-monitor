@@ -185,11 +185,11 @@ export function LocalCard({ local }: { local: LocalBranch }) {
               </span>
             }
           >
-            Conflicts with master in {plural(local.conflicts.length, "file")}
+            Committed-tree conflicts with default branch in {plural(local.conflicts.length, "file")}
           </Fact>
         ) : (
           <Fact icon={<GitBranchIcon size={16} />} tone="ready" sub={local.behindMaster === null ? "Base distance unknown" : local.behindMaster ? `${plural(local.behindMaster, "commit")} behind base` : "Up to date with base"}>
-            Merges cleanly into master
+            Committed-tree preview: no conflicts
           </Fact>
         )}
       </div>
