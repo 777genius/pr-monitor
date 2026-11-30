@@ -1,5 +1,9 @@
 export {
-  buildRows,
+  GROUP_LABEL,
+  ORDER_LABEL,
+  failedLanes,
+  lastSpanOf,
+  shortJob,  buildRows,
   deploys,
   fitWindow,
   groupRows,

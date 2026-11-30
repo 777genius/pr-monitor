@@ -85,6 +85,11 @@ export function inflightCalibrationEvidence(samples: readonly Sample[]): Readonl
 
 /** Original public Inflight names retained for the React presentation package. */
 export {
+  GROUP_LABEL,
+  ORDER_LABEL,
+  failedLanes,
+  lastSpanOf,
+  shortJob,
   buildRows,
   deploys,
   fitWindow,

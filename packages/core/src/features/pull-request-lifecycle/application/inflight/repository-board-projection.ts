@@ -30,7 +30,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     branch: pr.headBranch,
     base: pr.baseBranch,
     state: pr.state,
-    draft: pr.draft,
+    isDraft: pr.draft,
     createdAt: pr.createdAt,
     mergedAt: pr.mergedAt,
     additions: pr.additions ?? 0,
@@ -91,7 +91,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
       githubError: partial ? "Some repository evidence is partial." : null,
     },
     accuracy: { live: null, checks: null },
-    registry: { builds: [], live: [], readAt: board.generatedAt },
+    registry: { builds: {}, live: [], readAt: board.generatedAt },
     evidenceCoverage: {
       checks: "unavailable",
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",

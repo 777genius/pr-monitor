@@ -24,7 +24,6 @@ export {
   formatDuration,
 } from "./features/pull-request-lifecycle/index.js";
 export type {
-  RepositoryBoardContinuation,
   RepositoryBoardReviewComment,
   RepositoryBoardReviewThread,
   RepositoryBoardTimelineKind,
