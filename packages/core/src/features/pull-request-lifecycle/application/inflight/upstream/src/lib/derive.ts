@@ -459,8 +459,9 @@ function sectionSummary(key: SectionKey, rows: Row[], now: number): string | nul
   if (key === "ready") return `longest ready for ${formatDuration(now - waitStart(first))}`;
   if (key === "checks") return first.status.next;
   if (key === "failing") {
-    const alone = rows.filter((r) => r.status.tone === "danger").length;
-    // Counts PRs nobody is on right now, whether they never had an agent or theirs is idle or on another branch.
+    const unknown = rows.filter((r) => r.pr.evidenceCoverage && r.pr.evidenceCoverage.agents !== "complete").length;
+    const alone = rows.filter((r) => r.status.tone === "danger" && (!r.pr.evidenceCoverage || r.pr.evidenceCoverage.agents === "complete")).length;
+    if (unknown) return [alone ? `${alone} unattended` : null, `${unknown} agent status unknown`].filter(Boolean).join(" · ");
     return alone ? `${alone} nobody is fixing` : "agents on all of them";
   }
   if (key === "review") return `${rows.reduce((n, r) => n + r.pr.unresolvedThreads, 0)} open threads`;
@@ -587,7 +588,7 @@ export function summarize(rows: Row[]): Summary {
     return d?.outcome === "success" && d.end ? [d] : [];
   });
   const ready = inSection("ready");
-  const failing = inSection("failing").filter((r) => r.status.tone === "danger");
+  const failing = inSection("failing").filter((r) => r.status.tone === "danger" && (!r.pr.evidenceCoverage || r.pr.evidenceCoverage.agents === "complete"));
   const review = inSection("review");
   const item = (r: Row, why: string | null): SummaryPr => ({ pr: r.pr.number, title: r.pr.title, why: why ?? r.status.text });
   const landed = inSection("landed");

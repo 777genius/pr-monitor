@@ -1,6 +1,7 @@
 import { Button, Dropdown, Label, Popover, Tooltip } from "@heroui/react";
 import { AlertCircleIcon, MinusSignIcon, PlusSignIcon, Globe02Icon, SlidersHorizontalIcon } from "@theexperiencecompany/gaia-icons/solid-rounded";
 import type { Key } from "react";
+import { useSnapshot } from "../lib/context.js";
 import { GROUP_LABEL, type GroupBy, ORDER_LABEL, type OrderBy, type Summary } from "../lib/derive.js";
 import type { Freshness } from "../lib/freshness.js";
 import type { TimeSplit } from "../lib/time-split.js";
@@ -65,6 +66,9 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
 
 export function TopBar({ summary, now, wall, refresh, registry, split, accuracy, fresh, group, order, onGroup, onOrder, onZoom, onNow, onJump, onRefresh }: Props) {
   const { ready, failing, review } = summary.needYou;
+  const coverage = useSnapshot().evidenceCoverage;
+  const partialNeeds = coverage !== undefined && (coverage.checks !== "complete" || coverage.agents !== "complete" || coverage.reviews !== "complete");
+  const productionUnknown = coverage !== undefined && coverage.production !== "complete";
   const needs = ready + failing + review;
   const parts = [ready && `${ready} to queue`, failing && `${failing} failing, nobody fixing`, review && `${review} in review`].filter(Boolean);
   return (
@@ -74,7 +78,7 @@ export function TopBar({ summary, now, wall, refresh, registry, split, accuracy,
         content={
           <Tip
             wide
-            title={needs ? `${needs} ${needs === 1 ? "PR needs" : "PRs need"} you` : "Nothing needs you"}
+            title={needs ? `${needs} ${needs === 1 ? "PR needs" : "PRs need"} you` : partialNeeds ? "No confirmed items; evidence incomplete" : "Nothing needs you"}
             lead="PRs only a person can move: green but not in the merge queue, failing with no agent on them, or holding unresolved review threads."
             list={summary.needYou.prs.length ? [<PrList key="prs" prs={summary.needYou.prs} />] : undefined}
           />
@@ -83,14 +87,14 @@ export function TopBar({ summary, now, wall, refresh, registry, split, accuracy,
         <AlertCircleIcon size={16} />
         <span className="tb-n num">{needs}</span>
         <span className="tb-label">{needs === 1 ? "needs you" : "need you"}</span>
-        {parts.length > 0 && <span className="tb-sub">{parts.join(" · ")}</span>}
+        {(parts.length > 0 || partialNeeds) && <span className="tb-sub">{[...parts, ...(partialNeeds ? ["partial evidence"] : [])].join(" · ")}</span>}
       </Hint>
 
       <div className="tb-block tb-next">
         <Globe02Icon size={16} />
         <span className="tb-label">Next live</span>
         <AccuracyChip accuracy={accuracy} />
-          {summary.next.length === 0 && <span className="tb-sub">nothing on its way</span>}
+          {summary.next.length === 0 && <span className="tb-sub">{productionUnknown ? "production evidence incomplete" : "nothing on its way"}</span>}
         {summary.next.slice(0, NEXT_SHOWN).map((n) => (
           <Tooltip key={n.pr} delay={200} closeDelay={0}>
             <Button size="sm" variant="ghost" className="tb-next-item" onPress={() => onJump(n.pr)}>

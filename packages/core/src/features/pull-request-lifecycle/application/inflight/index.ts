@@ -143,3 +143,5 @@ export function findInflightSpan(
   const matches = spans.filter((span) => inflightSpanKey(span) === key);
   return matches.length === 1 ? matches[0] : undefined;
 }
+
+export { SECTION_MEANING, SUMMARY_MEANING, statusMeaning, waitingOn, STAGE_PHRASE, prStateLabel, agentAbsence } from "./upstream/src/lib/explain.js";

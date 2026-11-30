@@ -135,7 +135,7 @@ export function RowLabel({ row, history, showState, stackAbove, stackBelow }: Pr
               </Hint>
             ) : (
               <Hint content={<NoAgentTip row={row} />} className="agent none">
-                no local agent
+                {pr.evidenceCoverage && pr.evidenceCoverage.agents !== "complete" ? "agent evidence incomplete" : "no local agent"}
               </Hint>
             ))}
           {row.ejections > 0 && (

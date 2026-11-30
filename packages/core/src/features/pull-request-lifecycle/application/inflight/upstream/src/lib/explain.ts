@@ -7,12 +7,12 @@ export const SECTION_MEANING: Record<SectionKey, string> = {
   queue: "In GitHub's merge queue: each entry is tested on top of master and the entries ahead, then merged in order.",
   ready: "Checks passed and nothing blocks them, but nobody has added them to the merge queue yet.",
   checks: "CI is running on the latest push.",
-  failing: "The latest CI run or merge-queue run failed. Red means no agent on this Mac has the branch open.",
+  failing: "A current CI run or merge-queue run failed. The agent indicator distinguishes known activity from missing evidence.",
   review: "Unresolved review threads hold these back.",
   working: "No CI to show, but an agent is on the branch right now. A PR with CI running sits with its CI; its agent chip says \"working\" there.",
   drafts: "Drafts: GitHub will not queue them until they are marked ready.",
-  landed: "Live in production, newest first.",
-  quiet: "Open, but nothing has happened on them lately: no CI, no agent.",
+  landed: "Merged pull requests, newest first. Production status is shown separately.",
+  quiet: "Open pull requests without a confirmed active stage.",
 };
 
 /** What a section's one-line summary is counting. */
@@ -21,7 +21,7 @@ export const SUMMARY_MEANING: Partial<Record<SectionKey, string>> = {
   queue: "When the last PR in the queue should be live, merging in queue order.",
   ready: "The PR that has waited longest since its checks passed.",
   checks: "When the soonest of these runs should finish.",
-  failing: "How many failing PRs nobody is fixing right now: no agent on this Mac, or one that is idle or on another branch.",
+  failing: "How many failing PRs are confirmed unattended; missing agent observations are not counted.",
   review: "Unresolved review threads across these PRs.",
   landed: "When the most recent deploy finished.",
 };
@@ -51,7 +51,7 @@ export function statusMeaning(status: Status, pr: Pr): string {
         ? "Merged, but master's build for the merge commit has not started yet."
         : "Merged. Master is building the merge commit; the deploy follows.";
     case "merged":
-      return "Merged, but no deploy ran: nothing in it ships to production.";
+      return pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete" ? "Merged; production evidence is incomplete." : "Merged, but no deploy ran: nothing in it ships to production.";
     case "queued":
       if (pr.queue?.state === "QUEUED") return "In the merge queue, not building yet: GitHub builds a few entries at a time, so it waits for a slot.";
       if (pr.queue?.state === "MERGEABLE") return "Its merge-queue build passed. It merges as soon as the entries ahead of it merge.";
@@ -75,12 +75,14 @@ export function statusMeaning(status: Status, pr: Pr): string {
     case "closed":
       return "Closed without merging.";
     case "open":
-      return "Open, with no CI and no agent activity lately.";
+      return pr.evidenceCoverage && (pr.evidenceCoverage.checks !== "complete" || pr.evidenceCoverage.agents !== "complete") ? "Open; CI or agent evidence is incomplete." : "Open, with no CI and no agent activity lately.";
   }
 }
 
-export function waitingOn(status: Status, agentOn: boolean): string | null {
-  if (status.kind === "failed" || status.kind === "ejected") return agentOn ? "the agent on the branch" : "a fix, and no agent is on it";
+export function waitingOn(status: Status, agentOn: boolean, pr?: Pr): string | null {
+  const incompleteAgents = pr?.evidenceCoverage !== undefined && pr.evidenceCoverage.agents !== "complete";
+  if (status.kind === "failed" || status.kind === "ejected") return agentOn ? "the agent on the branch" : incompleteAgents ? "a fix; agent activity is unknown" : "a fix, and no agent is on it";
+  if (status.kind === "open" && incompleteAgents) return null;
   return WAITING_ON[status.kind] ?? null;
 }
 
@@ -98,10 +100,12 @@ export const prStateLabel = (pr: Pr): string => (pr.state === "open" ? (pr.isDra
 
 /** Why nobody is fixing a failing PR, said so it never contradicts the agent chip beside it. */
 export function agentAbsence(lead: Session | undefined, pr: Pr): { short: string; detail: string } {
+  if (pr.evidenceCoverage && pr.evidenceCoverage.agents !== "complete")
+    return { short: "agent evidence incomplete", detail: "The available agent sources cannot establish whether an agent is working on this branch." };
   if (!lead)
     return {
       short: "no agent on it",
-      detail: "No Conductor, Claude Code or OpenCode session on this Mac has worked on this branch lately, so nothing here is fixing or watching it.",
+      detail: "No Conductor, Claude Code or OpenCode session on this device has worked on this branch lately, so nothing here is fixing or watching it.",
     };
   if (lead.state === "running" && lead.branch !== pr.branch)
     return {

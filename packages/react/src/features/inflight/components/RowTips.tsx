@@ -45,7 +45,7 @@ export function StatusTip({ row, withTitle = false }: { row: Row; withTitle?: bo
   const facts: Array<[string, ReactNode]> = [];
   if (status.fact) facts.push([status.kind === "live" ? "Live since" : "Now", status.fact]);
   if (status.next && status.next !== status.fact) facts.push(["Next", status.next]);
-  const who = waitingOn(status, agentOn);
+  const who = waitingOn(status, agentOn, pr);
   if (who) facts.push(["Waiting on", who]);
   return (
     <Tip
@@ -96,7 +96,7 @@ export function NoAgentTip({ row }: { row: Row }) {
 }
 
 export function AgentFixingTip() {
-  return <Tip title="Agent fixing" lead="An agent on this Mac has the branch checked out and is working, so the failure is being handled." />;
+  return <Tip title="Agent fixing" lead="An agent on this device has the branch checked out and is working, so the failure is being handled." />;
 }
 
 export function EjectedTip({ pr }: { pr: Pr }) {

@@ -6,8 +6,8 @@ import type { RefreshState, RefreshStep, RefreshTrigger } from "../model.js";
 import "./RefreshButton.css";
 
 const TRIGGER: Record<RefreshTrigger, string> = {
-  startup: "the server starting",
-  poll: "the five-minute check",
+  startup: "opening the monitor",
+  poll: "the scheduled refresh",
   webhook: "a GitHub webhook",
   button: "the Refresh button",
 };
@@ -40,7 +40,7 @@ function RefreshTip({ refresh, wall, error }: { refresh: RefreshState | null; wa
         <span className="tip-state num">{running ? `${formatDuration(took)} so far` : `${formatClock(ms(refresh.endedAt!))}, took ${formatDuration(took)}`}</span>
       </div>
       <p className="tip-lead">
-        Started by {TRIGGER[refresh.trigger]}. Webhooks keep the board live; a refresh re-reads PRs, runs and jobs to catch anything they missed.
+        Started by {TRIGGER[refresh.trigger]}. The desktop host refreshes authorized repository observations; unavailable sources remain explicitly unknown.
       </p>
       <div className="refresh-steps">
         {refresh.steps.map((s) => (

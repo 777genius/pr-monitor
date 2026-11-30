@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildInflightRows, projectRepositoryBoardToInflight } from "../../../src/index.js";
+import { agentAbsence, buildInflightRows, projectRepositoryBoardToInflight, statusMeaning, summarizeInflightRows, waitingOn } from "../../../src/index.js";
 import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot, WorkflowRun } from "../../../src/index.js";
 
 const repository = { provider: "github" as const, owner: "example", repo: "project" };
@@ -128,4 +128,16 @@ await test("partial jobs, stale heads and queued reruns without attempt timestam
   const projected = projectRepositoryBoardToInflight(board([pr({ ci: { runs, coverage: "partial" } })]));
   assert.deepEqual(projected.prs[0]?.spans, []);
   assert.equal(buildInflightRows(projected, Date.parse(generatedAt))[0]?.status.fact, "CI evidence partial");
+});
+
+await test("missing agent and production evidence is not presented as confirmed absence", () => {
+  const failed = pr({ ci: { runs: [workflowRun()], coverage: "complete" } });
+  const merged = pr({ number: 8, state: "merged", mergedAt: "2026-11-30T11:00:00Z" });
+  const projected = projectRepositoryBoardToInflight(board([failed, merged]));
+  const rows = buildInflightRows(projected, Date.parse(generatedAt));
+  assert.equal(rows[0]?.status.kind, "failed");
+  assert.equal(summarizeInflightRows(rows).needYou.failing, 0);
+  assert.match(agentAbsence(undefined, rows[0]!.pr).short, /incomplete/);
+  assert.match(waitingOn(rows[0]!.status, false, rows[0]!.pr) ?? "", /unknown/);
+  assert.match(statusMeaning(rows[1]!.status, rows[1]!.pr), /incomplete/);
 });
