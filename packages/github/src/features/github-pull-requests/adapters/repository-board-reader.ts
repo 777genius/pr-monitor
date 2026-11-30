@@ -110,6 +110,8 @@ function mapReviewThreads(value: unknown): {
   readonly items: RepositoryBoardPullRequest["reviewThreads"];
   readonly count: number | null;
   readonly complete: boolean;
+  readonly hasNextPage: boolean;
+  readonly endCursor: string | null;
 } {
   const connection = record(value);
   const page = record(connection.pageInfo);
@@ -140,17 +142,15 @@ function mapReviewThreads(value: unknown): {
     };
   });
   const count = nullableNumber(connection.totalCount);
-  const complete =
-    page.hasNextPage === false &&
-    count !== null &&
-    count === items.length &&
-    items.every((thread) => thread.commentsComplete);
-  return { items, count, complete };
+  const hasNextPage = page.hasNextPage === true;
+  const complete = !hasNextPage && count !== null && count === items.length;
+  return { items, count, complete, hasNextPage, endCursor: nullableString(page.endCursor, 512) };
 }
 
 function mapTimeline(value: unknown): {
   readonly items: RepositoryBoardPullRequest["timeline"];
   readonly complete: boolean;
+  readonly startCursor: string | null;
 } {
   const connection = record(value);
   const page = record(connection.pageInfo);
@@ -178,13 +178,13 @@ function mapTimeline(value: unknown): {
       reason: nullableString(event.reason, 512),
     };
   });
-  return { items, complete: page.hasPreviousPage === false };
+  return { items, complete: page.hasPreviousPage === false, startCursor: nullableString(page.startCursor, 512) };
 }
 
 function mapDetails(
   pullRequest: RepositoryBoardPullRequest,
   value: unknown,
-): { readonly value: RepositoryBoardPullRequest; readonly reviewComplete: boolean; readonly timelineComplete: boolean } {
+): { readonly value: RepositoryBoardPullRequest; readonly reviewComplete: boolean; readonly timelineComplete: boolean; readonly reviewAfter: string | null; readonly timelineBefore: string | null } {
   const row = record(value);
   const reviews = mapReviewThreads(row.reviewThreads);
   const timeline = mapTimeline(row.timelineItems);
@@ -192,6 +192,8 @@ function mapDetails(
     value: { ...pullRequest, queue: mapQueue(row.mergeQueueEntry), reviewThreads: reviews.items, reviewThreadCount: reviews.count, reviewThreadsComplete: reviews.complete, timeline: timeline.items, timelineComplete: timeline.complete },
     reviewComplete: reviews.complete,
     timelineComplete: timeline.complete,
+    reviewAfter: reviews.complete ? null : reviews.endCursor,
+    timelineBefore: timeline.complete ? null : timeline.startCursor,
   };
 }
 
@@ -210,6 +212,8 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
   const now = options.now ?? (() => new Date().toISOString());
   const maxPages = boundedLimit(options.maxBoardPages, 5, 40);
   const maxDetails = boundedLimit(options.maxBoardDetails, 900, 900);
+  const maxReviewPages = boundedLimit(options.maxReviewPages, 10, 20);
+  const maxTimelinePages = boundedLimit(options.maxTimelinePages, 5, 20);
   const graphql = options.graphql ?? options.transport.graphql;
   return {
     async read(request: RepositoryBoardReadRequest): Promise<ReaderResult<RepositoryBoardSnapshot>> {
@@ -291,6 +295,7 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
           detailCoverage.timeline = "partial";
           issues.push(issue("repository", "truncated", "The repository detail budget was reached; remaining rows have partial metadata."));
         }
+        const cursors = new Map<string, { reviewAfter: string | null; timelineBefore: string | null; reviewPages: number; timelinePages: number }>();
         const detailsBatches = chunks(detailTargets, 10);
         for (let start = 0; start < detailsBatches.length; start += 3) {
           const batchResults = await Promise.all(detailsBatches.slice(start, start + 3).map(async (batch) => {
@@ -327,11 +332,117 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
               }
               const detail = mapDetails(pr, node);
               inventory.set(pr.nodeId, detail.value);
-              if (!detail.reviewComplete) detailCoverage.reviews = "partial";
-              if (!detail.timelineComplete) detailCoverage.timeline = "partial";
+              cursors.set(pr.nodeId, {
+                reviewAfter: detail.reviewAfter,
+                timelineBefore: detail.timelineBefore,
+                reviewPages: 1,
+                timelinePages: 1,
+              });
             }
           }
         }
+        for (let round = 0; round < Math.max(maxReviewPages, maxTimelinePages); round++) {
+          const pending = [...cursors.entries()].filter(([, cursor]) => cursor.reviewAfter || cursor.timelineBefore);
+          if (pending.length === 0) break;
+          for (let offset = 0; offset < pending.length; offset += 3) {
+            const batch = pending.slice(offset, offset + 3);
+            const results = await Promise.all(batch.map(async ([id, cursor]) => {
+              const includeReview = cursor.reviewAfter !== null && cursor.reviewPages < maxReviewPages;
+              const includeTimeline = cursor.timelineBefore !== null && cursor.timelinePages < maxTimelinePages;
+              if (!includeReview && !includeTimeline)
+                return { id, cursor, includeReview, includeTimeline, node: null, hasErrors: false };
+              const response = await graphql({
+                operation: "repository-board-continuation",
+                variables: {
+                  id,
+                  reviewAfter: cursor.reviewAfter,
+                  timelineBefore: cursor.timelineBefore,
+                  includeReview,
+                  includeTimeline,
+                },
+                ...(request.signal ? { signal: request.signal } : {}),
+              });
+              if (response.status !== 200) rejectHttp(response, timestamp(now()));
+              const root = graphqlRoot(response.body);
+              const node = root.data.node;
+              return { id, cursor, includeReview, includeTimeline, node: node ? record(node) : null, hasErrors: root.hasErrors };
+            }));
+            for (const result of results) {
+              const existing = inventory.get(result.id);
+              if (!existing) continue;
+              const nextCursor = { ...result.cursor };
+              if (result.hasErrors) {
+                detailCoverage.reviews = "partial";
+                detailCoverage.timeline = "partial";
+                inventory.set(result.id, { ...existing, reviewThreadsComplete: false, timelineComplete: false });
+                issues.push(issue("reviews", "unknown", "Some review or timeline continuation pages could not be read."));
+              }
+              if (!result.includeReview && result.cursor.reviewAfter) {
+                detailCoverage.reviews = "partial";
+                nextCursor.reviewAfter = null;
+                issues.push(issue("reviews", "truncated", "Review thread pagination reached its configured page limit."));
+              }
+              if (!result.includeTimeline && result.cursor.timelineBefore) {
+                detailCoverage.timeline = "partial";
+                nextCursor.timelineBefore = null;
+                issues.push(issue("timeline", "truncated", "Timeline pagination reached its configured page limit."));
+              }
+              if (result.node && result.includeReview) {
+                const page = mapReviewThreads(result.node.reviewThreads);
+                const merged = new Map(existing.reviewThreads.map((thread) => [thread.id, thread]));
+                for (const thread of page.items) {
+                  const previous = merged.get(thread.id);
+                  merged.set(thread.id, previous ? {
+                    ...previous,
+                    ...thread,
+                    comments: [...new Map([...previous.comments, ...thread.comments].map((comment) => [comment.id, comment])).values()],
+                    commentsComplete: previous.commentsComplete && thread.commentsComplete,
+                  } : thread);
+                }
+                const reviewThreads = [...merged.values()];
+                const complete = !page.hasNextPage && (page.count === null || page.count === reviewThreads.length);
+                inventory.set(result.id, {
+                  ...inventory.get(result.id)!,
+                  reviewThreads,
+                  reviewThreadCount: page.count ?? existing.reviewThreadCount,
+                  reviewThreadsComplete: complete,
+                });
+                nextCursor.reviewAfter = complete ? null : page.endCursor;
+                nextCursor.reviewPages += 1;
+                if (!complete && (!page.endCursor || page.endCursor === result.cursor.reviewAfter || nextCursor.reviewPages >= maxReviewPages)) {
+                  detailCoverage.reviews = "partial";
+                  nextCursor.reviewAfter = null;
+                  issues.push(issue("reviews", "truncated", "Review thread pagination reached its safe limit or did not advance."));
+                }
+              }
+              if (result.node && result.includeTimeline) {
+                const page = mapTimeline(result.node.timelineItems);
+                const merged = new Map(existing.timeline.map((event) => [event.id, event]));
+                for (const event of page.items) merged.set(event.id, event);
+                const timeline = [...merged.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+                inventory.set(result.id, { ...inventory.get(result.id)!, timeline, timelineComplete: page.complete });
+                nextCursor.timelineBefore = page.complete ? null : page.startCursor;
+                nextCursor.timelinePages += 1;
+                if (!page.complete && (!page.startCursor || page.startCursor === result.cursor.timelineBefore || nextCursor.timelinePages >= maxTimelinePages)) {
+                  detailCoverage.timeline = "partial";
+                  nextCursor.timelineBefore = null;
+                  issues.push(issue("timeline", "truncated", "Timeline pagination reached its safe limit or did not advance."));
+                }
+              }
+              if (!result.node && (result.includeReview || result.includeTimeline)) {
+                detailCoverage.metadata = "partial";
+                detailCoverage.reviews = "partial";
+                detailCoverage.timeline = "partial";
+                nextCursor.reviewAfter = null;
+                nextCursor.timelineBefore = null;
+              }
+              cursors.set(result.id, nextCursor);
+            }
+          }
+        }
+        const finalRows = [...inventory.values()];
+        detailCoverage.reviews = detailCoverage.reviews === "partial" || finalRows.some((pr) => !pr.reviewThreadsComplete) ? "partial" : "complete";
+        detailCoverage.timeline = detailCoverage.timeline === "partial" || finalRows.some((pr) => !pr.timelineComplete) ? "partial" : "complete";
         return {
           ok: true,
           value: {
