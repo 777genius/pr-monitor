@@ -102,7 +102,7 @@ function mapQueue(value: unknown): RepositoryBoardPullRequest["queue"] {
     id: string(row.id, 256),
     position: nullableNumber(row.position),
     state: string(row.state, 64),
-    estimatedTimeToMerge: nullableString(row.estimatedTimeToMerge, 128),
+    estimatedTimeToMerge: nullableNumber(row.estimatedTimeToMerge),
   };
 }
 
