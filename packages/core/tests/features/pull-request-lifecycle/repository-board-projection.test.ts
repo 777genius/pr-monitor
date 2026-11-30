@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { agentAbsence, buildInflightRows, projectRepositoryBoardToInflight, statusMeaning, summarizeInflightRows, waitingOn } from "../../../src/index.js";
+import { inflightTimeSplit, agentAbsence, buildInflightRows, projectRepositoryBoardToInflight, statusMeaning, summarizeInflightRows, waitingOn } from "../../../src/index.js";
 import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot, WorkflowRun } from "../../../src/index.js";
 
 const repository = { provider: "github" as const, owner: "example", repo: "project" };
@@ -210,4 +210,31 @@ await test("exact merge commit CI appears as build evidence, never as deployment
   assert.equal(row.pr.shippedBy, null);
   assert.equal(row.forecast.landsAt, null);
   assert.match(statusMeaning(row.status, row.pr), /Deployment has not been established/);
+});
+
+await test("24-hour PR-time buckets union overlapping workflows, clip history and preserve parallel PR time", () => {
+  const rows = projectRepositoryBoardToInflight(board([pr(), pr({ number: 8 })])).prs;
+  const first = rows[0]!;
+  const second = rows[1]!;
+  first.spans = [
+    { kind: "checks", start: "2026-11-30T08:00:00Z", end: "2026-11-30T10:00:00Z", outcome: "failure", label: "CI A" },
+    { kind: "checks", start: "2026-11-30T09:00:00Z", end: "2026-11-30T11:00:00Z", outcome: "success", label: "CI B" },
+    { kind: "queue", start: "2026-11-30T10:30:00Z", end: "2026-11-30T11:30:00Z", outcome: "success", label: "Queue" },
+  ];
+  second.spans = [
+    { kind: "checks", start: "2026-11-29T11:00:00Z", end: "2026-11-29T13:00:00Z", outcome: "success", label: "Previous day" },
+    { kind: "checks", start: "2026-11-30T09:00:00Z", end: "2026-11-30T10:00:00Z", outcome: "success", label: "CI" },
+  ];
+  const result = inflightTimeSplit(rows, Date.parse(generatedAt));
+  assert.equal(result.parts.find((part) => part.bucket === "checks")?.ms, 4.5 * 3_600_000);
+  assert.equal(result.parts.find((part) => part.bucket === "queue")?.ms, 3_600_000);
+  assert.equal(result.totalMs, 5.5 * 3_600_000);
+});
+
+await test("stale historical failure does not claim unobserved red waiting time", () => {
+  const rows = projectRepositoryBoardToInflight(board([pr()])).prs;
+  rows[0]!.spans = [{ kind: "checks", start: "2026-11-30T08:00:00Z", end: "2026-11-30T09:00:00Z", outcome: "failure", label: "Old CI", current: false }];
+  const result = inflightTimeSplit(rows, Date.parse(generatedAt));
+  assert.equal(result.totalMs, 3_600_000);
+  assert.ok(result.parts.every((part) => part.bucket !== "red"));
 });

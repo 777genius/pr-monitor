@@ -44,21 +44,38 @@ export interface TimeSplit {
 export function timeSplit(prs: Pr[], now: number): TimeSplit {
   const from = now - SPLIT_WINDOW_MS;
   const sums: Record<Bucket, number> = { ready: 0, checks: 0, queue: 0, red: 0, shipping: 0 };
-  const add = (bucket: Bucket, start: number, end: number) => {
-    sums[bucket] += Math.max(0, Math.min(end, now) - Math.max(start, from));
-  };
+  // One PR contributes at most one bucket at any instant. Parallel PRs still add.
+  // Later lifecycle stages take precedence over earlier stages; an observed stage
+  // takes precedence over the inferred wait after a failure.
+  const precedence: Bucket[] = ["shipping", "queue", "checks", "ready", "red"];
   for (const pr of prs) {
+    const events: Array<{ at: number; bucket: Bucket; delta: number }> = [];
+    const add = (bucket: Bucket, start: number, end: number) => {
+      const left = Math.max(start, from);
+      const right = Math.min(end, now);
+      if (!Number.isFinite(left) || !Number.isFinite(right) || right <= left) return;
+      events.push({ at: left, bucket, delta: 1 }, { at: right, bucket, delta: -1 });
+    };
     const timeline = pr.spans.filter((s) => s.kind !== "local").sort((a, b) => ms(a.start) - ms(b.start));
-    for (const s of pr.spans) {
+    for (const s of timeline) {
       const bucket = BUCKET_OF[s.kind];
-      if (bucket) add(bucket, ms(s.start), s.end ? ms(s.end) : now);
+      if (bucket && (s.end || s.current !== false)) add(bucket, ms(s.start), s.end ? ms(s.end) : now);
     }
     timeline.forEach((s, i) => {
       if (s.outcome !== "failure" || !s.end) return;
       const next = timeline[i + 1];
       if (next) add("red", ms(s.end), ms(next.start));
-      else if (pr.state === "open") add("red", ms(s.end), now);
+      else if (pr.state === "open" && s.current !== false) add("red", ms(s.end), now);
     });
+    const active: Record<Bucket, number> = { ready: 0, checks: 0, queue: 0, red: 0, shipping: 0 };
+    events.sort((a, b) => a.at - b.at);
+    let previous = from;
+    for (const event of events) {
+      const bucket = precedence.find((candidate) => active[candidate] > 0);
+      if (bucket) sums[bucket] += event.at - previous;
+      active[event.bucket] += event.delta;
+      previous = event.at;
+    }
   }
   const totalMs = Object.values(sums).reduce((a, b) => a + b, 0);
   const parts = (Object.keys(sums) as Bucket[])
