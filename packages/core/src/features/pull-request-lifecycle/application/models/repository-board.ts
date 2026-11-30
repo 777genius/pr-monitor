@@ -44,7 +44,7 @@ export interface RepositoryBoardQueueEntry {
   readonly id: string;
   readonly position: number | null;
   readonly state: string;
-  readonly estimatedTimeToMerge: string | null;
+  readonly estimatedTimeToMerge: number | null;
 }
 
 export interface RepositoryBoardPullRequest extends PullRequestSummary {
