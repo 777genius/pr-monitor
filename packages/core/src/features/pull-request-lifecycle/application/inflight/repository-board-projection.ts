@@ -109,6 +109,36 @@ function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnaps
   };
 }
 
+/** A ready row is an observation of provider policy and complete current checks, not permission to merge.
+ * No elapsed ready interval is invented when a status provider supplies no completion timestamp.
+ */
+function readyEvidence(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot, spans: Span[]): { ready: boolean; start: string | null } {
+  const ci = pr.ci;
+  if (pr.state !== "open" || pr.draft || pr.queue || !pr.reviewThreadsComplete ||
+      pr.reviewThreads.some((thread) => !thread.isResolved && !thread.isOutdated) ||
+      board.coverage.metadata !== "complete" || board.coverage.timeline !== "complete" ||
+      !pr.timelineComplete || !ci || ci.stale || !ci.mergeStateConfirmed ||
+      ci.coverage !== "complete" || ci.checksCoverage !== "complete") return { ready: false, start: null };
+  const checks = ci.checks ?? [];
+  if (!checks.length || checks.some((check) => check.headSha.toLowerCase() !== pr.headSha.toLowerCase() ||
+      check.status !== "completed" || check.conclusion !== "success")) return { ready: false, start: null };
+  const latest = new Map<number, WorkflowRun>();
+  for (const run of ci.runs) {
+    const previous = latest.get(run.id);
+    if (!previous || run.attempt > previous.attempt) latest.set(run.id, run);
+  }
+  if ([...latest.values()].some((run) => run.headSha.toLowerCase() !== pr.headSha.toLowerCase() ||
+      run.status !== "completed" || run.conclusion !== "success" || run.jobsCoverage !== "complete" ||
+      !run.jobs.length || run.jobs.some((job) => job.status !== "completed" || !["success", "skipped"].includes(job.conclusion ?? ""))))
+    return { ready: false, start: null };
+  const current = spans.filter((span) => span.current === true && span.kind === "checks");
+  if (current.length !== latest.size || current.some((span) => span.outcome !== "success" || !span.end))
+    return { ready: false, start: null };
+  // The most recent policy-related change may be later than green checks; this
+  // slice does not yet know its timestamp, so do not claim a ready-since time.
+  return { ready: true, start: null };
+}
+
 function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr {
   const unresolvedThreads = pr.reviewThreads.filter((thread) => !thread.isResolved && !thread.isOutdated).length;
   const checks = pr.state === "open" && !pr.ci?.stale
@@ -119,6 +149,8 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
   ).map((check) => check.name))];
   const checkPending = checks.some((check) => ["queued", "pending", "waiting", "requested", "in_progress"].includes(check.status));
   const reviews = pr.reviewThreadsComplete ? "complete" : board.coverage.reviewThreads;
+  const spans = ciSpans(pr, board);
+  const readiness = readyEvidence(pr, board, spans);
   const queueCoverage =
     board.coverage.metadata === "complete" && board.coverage.timeline === "complete"
       ? "complete"
@@ -143,7 +175,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     reviewThreadsComplete: pr.reviewThreadsComplete,
     evidenceCoverage: {
       // Required-check applicability still needs policy evidence; never infer readiness from an observed green subset.
-      checks: pr.ci && (pr.ci.coverage !== "unavailable" || (pr.ci.checksCoverage && pr.ci.checksCoverage !== "unavailable")) ? "partial" : "unavailable",
+      checks: readiness.ready ? "complete" : pr.ci && (pr.ci.coverage !== "unavailable" || (pr.ci.checksCoverage && pr.ci.checksCoverage !== "unavailable")) ? "partial" : "unavailable",
       queue: queueCoverage,
       production: "unavailable",
       reviews,
@@ -165,10 +197,10 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
           etaSeconds: pr.queue.estimatedTimeToMerge,
         }
       : null,
-    spans: ciSpans(pr, board),
+    spans,
     markers: mapMarker(pr),
     sessionIds: [],
-    needsYou: unresolvedThreads > 0 ? ["review-threads"] : [],
+    needsYou: readiness.ready ? ["ready-to-merge"] : unresolvedThreads > 0 ? ["review-threads"] : [],
     local: localBranch(pr, board),
     shippedBy: null,
   };

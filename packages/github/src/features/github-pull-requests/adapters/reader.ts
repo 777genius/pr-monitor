@@ -371,6 +371,7 @@ async function readBoardCi(
     issues.push(...sourceIssues);
     // Recheck the current head using the same bounded client before publishing associated evidence.
     let headIssues: readonly SnapshotIssue[];
+    let mergeStateConfirmed = false;
     if (mergeBuild) {
       const response = await verifyRead(`${prefix}/pulls/${pr.number}`);
       const current = mapPullRequest(response.body, request.repository);
@@ -380,7 +381,18 @@ async function readBoardCi(
         typeof raw.merge_commit_sha === "string" && raw.merge_commit_sha.toLowerCase() === targetSha.toLowerCase()
         ? [] : [{ section: "head", code: "head_changed", message: "Merge commit evidence changed during the read.", retryAt: null }];
     } else {
-      headIssues = await verifyHead(prefix, pr, verifyRead);
+      const response = await verifyRead(`${prefix}/pulls/${pr.number}`);
+      const current = mapPullRequest(response.body, request.repository);
+      const merge = mapMerge(response.body);
+      if (current.number !== pr.number) throw new InvalidResponse();
+      const unchanged = current.headSha === pr.headSha.toLowerCase() &&
+        current.state === pr.state && current.baseBranch === pr.baseBranch &&
+        current.draft === pr.draft;
+      headIssues = unchanged ? [] : [{
+        section: "head", code: "head_changed", message: "The pull request changed while loading.", retryAt: null,
+      }];
+      mergeStateConfirmed = unchanged && merge.mergeable === true &&
+        merge.state.toLowerCase() === "clean" && pr.mergeable === true && pr.mergeState?.toLowerCase() === "clean";
     }
     issues.push(...headIssues);
     if (headIssues.length) {
@@ -390,7 +402,7 @@ async function readBoardCi(
     const coverage = runs.coverage === "unavailable" ? "unavailable"
       : runs.coverage === "complete" && expanded.coverage === "complete" && applicable.length === runs.items.length
         ? "complete" : "partial";
-    const ci: BoardCi = { runs: enrichedRuns, coverage, observedAt: timestamp(context.now()),
+    const ci: BoardCi = { runs: enrichedRuns, coverage, observedAt: timestamp(context.now()), mergeStateConfirmed,
       ...(checkSources ? { checks: latestChecks([...checkSources.checks.items, ...checkSources.statuses.items]), checksCoverage: checksCoverage(checkSources) } : {}),
       ...(deployments ? { deployments: { items: deployments.items, coverage: deployments.coverage } } : {}) };
     enriched.set(pr.number, ci);
@@ -410,7 +422,7 @@ async function readBoardCi(
       if (ci) return { ...pr, ci };
       const old = observed.get(boardCiKey(pr));
       // A prior tick cannot prove a run is still running or that a new attempt has not begun.
-      return old ? { ...pr, ci: { ...old, stale: true, coverage: "partial", checks: [], checksCoverage: "unavailable", runs: old.runs.filter((run) => run.status === "completed") } } : pr;
+      return old ? { ...pr, ci: { ...old, stale: true, coverage: "partial", mergeStateConfirmed: false, checks: [], checksCoverage: "unavailable", runs: old.runs.filter((run) => run.status === "completed") } } : pr;
     }),
     issues,
   } };

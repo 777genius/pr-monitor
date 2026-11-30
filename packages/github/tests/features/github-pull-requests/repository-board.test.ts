@@ -421,3 +421,17 @@ await test("a response with an unfulfilled total_count never proves complete wor
   assert.equal(result.value.pullRequests[0]?.ci?.coverage, "partial");
   assert.ok(result.value.issues.some((issue) => issue.code === "truncated"));
 });
+
+await test("board revalidates fresh provider merge state before admitting ready evidence", async () => {
+  const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
+  const api = fixture((request) => {
+    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [] });
+    if (request.path.endsWith("/pulls/3")) return ok({ ...pull, mergeable_state: "blocked" });
+    return undefined;
+  });
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
+  assert.ok(reader.repositoryBoard);
+  const result = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(result.ok);
+  assert.equal(result.value.pullRequests[0]?.ci?.mergeStateConfirmed, false);
+});

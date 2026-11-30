@@ -251,3 +251,22 @@ await test("external status failure without timestamps overrides green workflow 
   const stale = projectRepositoryBoardToInflight(board([{ ...item, ci: { ...item.ci!, stale: true } }]));
   assert.notEqual(buildInflightRows(stale, Date.parse(generatedAt))[0]?.status.kind, "failed");
 });
+
+await test("ready-to-queue requires a fresh provider-clean state and complete exact-head CI", () => {
+  const success = workflowRun({ conclusion: "success", jobs: [{ ...workflowRun().jobs[0]!, conclusion: "success" }] });
+  const ci = { coverage: "complete" as const, checksCoverage: "complete" as const, mergeStateConfirmed: true, runs: [success],
+    checks: [{ id: "status", context: "status:external", name: "CI", headSha: "a".repeat(40), status: "completed" as const, conclusion: "success" as const, startedAt: null, completedAt: null, url: null, source: "status" as const }] };
+  const item = pr({ ci });
+  const row = buildInflightRows(projectRepositoryBoardToInflight(board([item])), Date.parse(generatedAt))[0]!;
+  assert.equal(row.status.kind, "green");
+  assert.deepEqual(row.pr.needsYou, ["ready-to-merge"]);
+  assert.equal(row.pr.spans.some((span) => span.kind === "ready"), false);
+  for (const changed of [
+    pr({ ci: { ...ci, mergeStateConfirmed: false } }),
+    pr({ ci: { ...ci, checksCoverage: "partial" } }),
+    pr({ ci: { ...ci, stale: true } }),
+    pr({ ci, draft: true }),
+    pr({ ci, reviewThreadsComplete: false }),
+    pr({ ci: { ...ci, runs: [{ ...success, jobs: [] }] } }),
+  ]) assert.notEqual(buildInflightRows(projectRepositoryBoardToInflight(board([changed])), Date.parse(generatedAt))[0]?.status.kind, "green");
+});

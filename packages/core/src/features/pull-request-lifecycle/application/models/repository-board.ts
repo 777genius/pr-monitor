@@ -85,6 +85,8 @@ export interface RepositoryBoardPullRequest extends PullRequestSummary {
     readonly runs: readonly WorkflowRun[];
     readonly checks?: readonly Check[];
     readonly checksCoverage?: Coverage;
+    /** Fresh provider merge state confirmed after reading exact-head CI. Not a permission grant. */
+    readonly mergeStateConfirmed?: boolean;
     readonly deployments?: { readonly items: readonly RepositoryBoardDeployment[]; readonly coverage: Coverage };
     readonly coverage: Coverage;
     /** Source observation time; a retained older observation is history, not current CI. */
