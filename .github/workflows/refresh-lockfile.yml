@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: lockfile-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   lock:
