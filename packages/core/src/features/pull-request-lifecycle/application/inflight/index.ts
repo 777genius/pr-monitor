@@ -128,6 +128,7 @@ export { BUCKET_FILL, BUCKET_LABEL, BUCKET_SHORT, SPLIT_WINDOW_MS, timeSplit } f
 export type { Bucket, TimeSplit } from "./upstream/src/lib/time-split.js";
 
 export { projectRepositoryBoardToInflight } from "./repository-board-projection.js";
+export { expireProductionObservation } from "./production-projection.js";
 
 /** Stable run selection across refreshes. Legacy fixtures use a composite key; ambiguous keys are never opened. */
 export function inflightSpanKey(span: import("./upstream/src/model.js").Span): string {

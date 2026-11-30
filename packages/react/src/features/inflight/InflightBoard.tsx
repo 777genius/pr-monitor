@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./inflight.css";
-import { findInflightSpan } from "@pr-monitor/core";
+import { expireProductionObservation, findInflightSpan } from "@pr-monitor/core";
 import { DetailPanel } from "./components/DetailPanel.js";
 import { RunSheet } from "./components/RunSheet.js";
 import { Timeline } from "./components/Timeline.js";
@@ -42,13 +42,14 @@ export interface InflightBoardProps {
   onOpenUrl: (url: string) => void;
 }
 
-export function InflightBoard({ snapshot: snap, refresh, loadError = null, onRefresh, projectKey, isActive = true, onOpenUrl }: Readonly<InflightBoardProps>) {
-  const now = ms(snap.generatedAt);
+export function InflightBoard({ snapshot: sourceSnapshot, refresh, loadError = null, onRefresh, projectKey, isActive = true, onOpenUrl }: Readonly<InflightBoardProps>) {
+  const now = ms(sourceSnapshot.generatedAt);
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setClock(Date.now()), 5_000);
     return () => clearInterval(timer);
   }, []);
+  const snap = useMemo(() => expireProductionObservation(sourceSnapshot, clock), [sourceSnapshot, clock]);
   const fresh = freshness(snap, null, clock, loadError);
   const SAVED_VIEW = useMemo(() => loadViewPrefs(projectKey), [projectKey]);
   const split = useMemo(() => timeSplit(snap.prs, now), [snap, now]);

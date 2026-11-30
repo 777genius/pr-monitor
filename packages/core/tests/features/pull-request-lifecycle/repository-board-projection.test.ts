@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inflightTimeSplit, agentAbsence, buildInflightRows, projectRepositoryBoardToInflight, statusMeaning, summarizeInflightRows, waitingOn } from "../../../src/index.js";
+import { expireProductionObservation, inflightTimeSplit, agentAbsence, buildInflightRows, projectRepositoryBoardToInflight, statusMeaning, summarizeInflightRows, waitingOn } from "../../../src/index.js";
 import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot, WorkflowRun } from "../../../src/index.js";
 
 const repository = { provider: "github" as const, owner: "example", repo: "project" };
@@ -410,4 +410,28 @@ await test("native publication preserves GitHub source time and ignores pre-merg
   assert.equal(projected.sources.githubAt, githubObservedAt);
   assert.equal(projected.prs[0]?.productionEvidence?.state, "unknown");
   assert.notEqual(buildInflightRows(projected, Date.parse(generatedAt))[0]?.status.kind, "live");
+});
+
+await test("native production observations expire against wall clock without mutating historical evidence or timeline time", () => {
+  const mergeSha = "c".repeat(40);
+  const manifest = { digest: "sha256:" + "d".repeat(64), revision: mergeSha, platforms: ["linux/amd64"], sizeBytes: 100, createdAt: null };
+  const snapshot = projectRepositoryBoardToInflight(board([
+    pr({ state: "merged", mergedAt: "2026-11-30T10:00:00Z", mergeCommitSha: mergeSha }),
+  ], { production: { environment: "production", observedAt: generatedAt,
+    health: { commit: mergeSha, healthy: true, observedAt: generatedAt },
+    registry: { image: "example/project", commit: mergeSha, tag: mergeSha, candidate: manifest, latest: manifest, commitMatch: "revision-matched", relation: "same-digest" } } }));
+  const at = Date.parse(generatedAt);
+  assert.equal(expireProductionObservation(snapshot, at + 120_000), snapshot);
+  const expired = expireProductionObservation(snapshot, at + 120_001);
+  assert.equal(expired.generatedAt, snapshot.generatedAt);
+  assert.equal(expired.prs[0]?.productionEvidence?.state, "unknown");
+  assert.equal(expired.prs[0]?.productionEvidence?.commit, mergeSha);
+  assert.equal(expired.registry.builds[mergeSha]?.[0]?.observationState, "unknown");
+  assert.equal(expired.registry.builds[mergeSha]?.[0]?.live, false);
+  assert.equal(expired.registry.live[0]?.healthy, null);
+  assert.equal(expired.registry.live[0]?.status, "last observation expired");
+  assert.notEqual(buildInflightRows(expired, at)[0]?.status.kind, "live");
+  assert.equal(snapshot.prs[0]?.productionEvidence?.state, "observed-live");
+  assert.equal(snapshot.registry.builds[mergeSha]?.[0]?.live, true);
+  assert.equal(expireProductionObservation(expired, at + 130_000), expired);
 });

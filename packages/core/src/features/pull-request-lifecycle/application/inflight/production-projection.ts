@@ -1,5 +1,5 @@
 import type { RepositoryBoardProductionObservation, RepositoryBoardSnapshot } from "../models/repository-board.js";
-import type { Pr, Registry } from "./upstream/src/model.js";
+import type { ImageBuild, Pr, Registry, Snapshot } from "./upstream/src/model.js";
 
 const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const MAX_AGE_MS = 120_000;
@@ -65,4 +65,44 @@ export function projectProduction(board: RepositoryBoardSnapshot, prs: Pr[]): Re
     }];
   }
   return registry;
+}
+
+/**
+ * Expire only native observations; upstream fixture snapshots retain historical
+ * semantics. The renderer's timeline stays at the last snapshot's clock.
+ * Keep the observed commit/digest as historical evidence, not a current claim.
+ */
+export function expireProductionObservation(snapshot: Snapshot, wall: number): Snapshot {
+  const registryExpired = !fresh(snapshot.registry.readAt, wall);
+  const retiredBuilds = new Set<string>();
+  let changed = false;
+  const prs = snapshot.prs.map((pr): Pr => {
+    const evidence = pr.productionEvidence;
+    if (!evidence || fresh(evidence.observedAt, wall)) return pr;
+    if (evidence.buildKey) retiredBuilds.add(evidence.buildKey);
+    if (evidence.state === "unknown") return pr;
+    changed = true;
+    return { ...pr, productionEvidence: { ...evidence, state: "unknown" } };
+  });
+  const builds = Object.fromEntries(Object.entries(snapshot.registry.builds).map(([key, items]) => [
+    key,
+    items.map((image): ImageBuild => {
+      const state = image.observationState;
+      if (!state || state === "unknown" ||
+          (!registryExpired && !(retiredBuilds.has(key) && (state === "live" || state === "not-current")))) return image;
+      changed = true;
+      return { ...image, live: false, observationState: "unknown" };
+    }),
+  ]));
+  const healthExpired = prs.some((pr) => {
+    const evidence = pr.productionEvidence;
+    return !!evidence && !fresh(evidence.observedAt, wall);
+  });
+  const live = snapshot.registry.live.map((item) => {
+    if (!item.observationOnly || (!registryExpired && !(item.source === "health" && healthExpired)) ||
+        item.status === "last observation expired") return item;
+    changed = true;
+    return { ...item, healthy: null, status: "last observation expired" };
+  });
+  return changed ? { ...snapshot, prs, registry: { ...snapshot.registry, builds, live } } : snapshot;
 }
