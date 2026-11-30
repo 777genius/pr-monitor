@@ -24,6 +24,10 @@
     "build": "stack-toolchain compile --project tsconfig.build.json"
   },
   "dependencies": {
+    "@heroui/react": "3.2.8",
+    "@heroui/styles": "3.2.8",
+    "@theexperiencecompany/gaia-icons": "^1.9.1",
+    "simple-icons": "^16.38.1",
     "@pr-monitor/core": "workspace:*"
   },
   "devDependencies": {
