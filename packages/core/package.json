@@ -10,7 +10,9 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "INFLIGHT_SOURCE_MANIFEST.json"
   ],
   "type": "module",
   "sideEffects": false,
