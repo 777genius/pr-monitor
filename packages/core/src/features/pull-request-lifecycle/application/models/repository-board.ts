@@ -1,0 +1,103 @@
+import type { Coverage, PullRequestReader, PullRequestSummary, ReaderResult, RepositoryKey, SnapshotIssue } from "./snapshot.js";
+
+export interface RepositoryBoardReviewComment {
+  readonly id: string;
+  readonly author: string;
+  readonly body: string;
+  readonly createdAt: string;
+  readonly url: string | null;
+}
+
+export interface RepositoryBoardReviewThread {
+  readonly id: string;
+  readonly isResolved: boolean;
+  readonly isOutdated: boolean;
+  readonly path: string;
+  readonly line: number | null;
+  readonly comments: readonly RepositoryBoardReviewComment[];
+  readonly commentsComplete: boolean;
+}
+
+export type RepositoryBoardTimelineKind =
+  | "enqueued"
+  | "ejected"
+  | "merged"
+  | "closed"
+  | "head-updated"
+  | "commit"
+  | "review"
+  | "ready-for-review"
+  | "converted-to-draft"
+  | "unknown";
+
+export interface RepositoryBoardTimelineEvent {
+  readonly id: string;
+  readonly kind: RepositoryBoardTimelineKind;
+  readonly createdAt: string;
+  readonly actor: string | null;
+  readonly commitSha: string | null;
+  readonly ref: string | null;
+  readonly reason: string | null;
+}
+
+export interface RepositoryBoardQueueEntry {
+  readonly id: string;
+  readonly position: number | null;
+  readonly state: string;
+  readonly estimatedTimeToMerge: string | null;
+}
+
+export interface RepositoryBoardPullRequest extends PullRequestSummary {
+  readonly nodeId: string;
+  readonly headRepositoryId: string | null;
+  readonly headRepositoryFullName: string | null;
+  readonly baseSha: string | null;
+  readonly closedAt: string | null;
+  readonly mergedAt: string | null;
+  readonly mergeCommitSha: string | null;
+  readonly additions: number | null;
+  readonly deletions: number | null;
+  readonly changedFiles: number | null;
+  readonly mergeable: boolean | null;
+  readonly mergeState: string | null;
+  readonly queue: RepositoryBoardQueueEntry | null;
+  readonly reviewThreads: readonly RepositoryBoardReviewThread[];
+  readonly reviewThreadCount: number | null;
+  readonly reviewThreadsComplete: boolean;
+  readonly timeline: readonly RepositoryBoardTimelineEvent[];
+  readonly timelineComplete: boolean;
+}
+
+export interface RepositoryBoardCoverage {
+  readonly openPullRequests: Coverage;
+  readonly historyPullRequests: Coverage;
+  readonly metadata: Coverage;
+  readonly reviewThreads: Coverage;
+  readonly timeline: Coverage;
+}
+
+export interface RepositoryBoardSnapshot {
+  readonly repository: RepositoryKey;
+  readonly repositoryId: string;
+  readonly defaultBranch: string | null;
+  readonly windowStart: string;
+  readonly generatedAt: string;
+  readonly pullRequests: readonly RepositoryBoardPullRequest[];
+  readonly coverage: RepositoryBoardCoverage;
+  readonly issues: readonly SnapshotIssue[];
+}
+
+export interface RepositoryBoardReadRequest {
+  readonly repository: RepositoryKey;
+  readonly windowStart: string;
+  readonly signal?: AbortSignal;
+}
+
+export interface RepositoryBoardReader {
+  readonly read: (request: RepositoryBoardReadRequest) => Promise<ReaderResult<RepositoryBoardSnapshot>>;
+}
+
+/** The legacy list/get reader remains intact; repository-level evidence is an additive optional capability. */
+export type PullRequestReaderWithBoard = PullRequestReader & {
+  readonly repositoryBoard?: RepositoryBoardReader["read"];
+};

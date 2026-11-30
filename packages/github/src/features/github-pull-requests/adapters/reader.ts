@@ -3,6 +3,7 @@ import type {
   Coverage,
   PullRequestPage,
   PullRequestReader,
+  PullRequestReaderWithBoard,
   PullRequestSnapshot,
   PullRequestSummary,
   ReaderResult,
@@ -26,6 +27,7 @@ import { isRepositoryKey } from "./remote.js";
 import type { GitHubReaderOptions } from "./transport.js";
 import { InvalidResponse, timestamp } from "./validation.js";
 import { expandWorkflows } from "./workflow-details.js";
+import { createRepositoryBoardReader } from "./repository-board-reader.js";
 
 interface ReaderContext extends ReadContext {
   readonly now: () => string;
@@ -249,7 +251,7 @@ async function getPullRequest(
 }
 
 /** One reader instance belongs to one host authorization scope; recreate it when the grant changes. */
-export function createGitHubReader(options: GitHubReaderOptions): PullRequestReader {
+export function createGitHubReader(options: GitHubReaderOptions): PullRequestReaderWithBoard {
   const limits = {
     maxPages: limit(options.maxPages, 3, 10),
     maxRuns: limit(options.maxRuns, 4, 10),
@@ -263,10 +265,12 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     read: createRead(budget, signal),
     ...(signal ? { signal } : {}),
   });
+  const repositoryBoard = createRepositoryBoardReader(options);
   return {
     list: (request) => listPullRequests(request, context(1, request.signal)),
     // Reserve the final request for head verification within the same total limit.
     get: (request) =>
       getPullRequest(request, context(99, request.signal), createRead(1, request.signal)),
+    repositoryBoard: repositoryBoard.read,
   };
 }

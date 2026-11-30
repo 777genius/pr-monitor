@@ -1,4 +1,12 @@
-/** A credential-owning host implements this read-only port. No URL or method comes from UI input. */
+/** A credential-owning host implements these bounded, read-only provider ports. */
+export type GitHubGraphQLOperation = "repository-board-inventory" | "repository-board-details";
+
+export interface GitHubGraphQLRequest {
+  readonly operation: GitHubGraphQLOperation;
+  readonly variables: Readonly<Record<string, unknown>>;
+  readonly signal?: AbortSignal;
+}
+
 export interface GitHubRequest {
   readonly path: string;
   readonly headers: Readonly<Record<string, string>>;
@@ -11,10 +19,17 @@ export interface GitHubResponse {
   readonly body: unknown;
 }
 
-export type GitHubTransport = (request: GitHubRequest) => Promise<GitHubResponse>;
+export type GitHubGraphQLTransport = (request: GitHubGraphQLRequest) => Promise<GitHubResponse>;
+
+/** Existing GET transport with a separate allowlisted GraphQL read operation. */
+export interface GitHubTransport {
+  (request: GitHubRequest): Promise<GitHubResponse>;
+  readonly graphql?: GitHubGraphQLTransport;
+}
 
 export interface GitHubReaderOptions {
   readonly transport: GitHubTransport;
+  readonly graphql?: GitHubGraphQLTransport;
   readonly now?: () => string;
   /** Bounded pagination per source; omitted pages are reported as partial. Default 3, maximum 10. */
   readonly maxPages?: number;
@@ -22,4 +37,8 @@ export interface GitHubReaderOptions {
   readonly maxRuns?: number;
   /** Most recent attempts per run, including current. Default 2, maximum 3. */
   readonly maxAttempts?: number;
+  /** Repository inventory pages. Open PR inventory and recent closed history are paged independently. */
+  readonly maxBoardPages?: number;
+  /** Maximum PRs whose review/queue/timeline details are expanded per refresh. Default 900. */
+  readonly maxBoardDetails?: number;
 }

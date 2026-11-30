@@ -118,7 +118,7 @@ export interface ReaderError {
 }
 
 export interface SnapshotIssue {
-  readonly section: "checks" | "workflows" | "jobs" | "reviews" | "head";
+  readonly section: "checks" | "workflows" | "jobs" | "reviews" | "head" | "repository" | "timeline" | "merge_queue";
   readonly code: ReaderErrorKind | "truncated" | "head_changed";
   readonly message: string;
   readonly retryAt: string | null;

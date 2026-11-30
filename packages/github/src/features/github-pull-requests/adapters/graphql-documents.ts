@@ -1,0 +1,102 @@
+import type { GitHubGraphQLOperation } from "./transport.js";
+
+/** Fixed query documents: renderer inputs can select neither a query nor an arbitrary GraphQL operation. */
+export const GRAPHQL_DOCUMENTS: Readonly<Record<GitHubGraphQLOperation, string>> = {
+  "repository-board-inventory": `
+    query RepositoryBoardInventory(
+      $owner: String!
+      $name: String!
+      $states: [PullRequestState!]!
+      $first: Int!
+      $after: String
+    ) {
+      repository(owner: $owner, name: $name) {
+        id
+        defaultBranchRef { name }
+        pullRequests(
+          first: $first
+          after: $after
+          states: $states
+          orderBy: { field: UPDATED_AT, direction: DESC }
+        ) {
+          nodes {
+            id
+            number
+            title
+            url
+            state
+            isDraft
+            createdAt
+            updatedAt
+            closedAt
+            mergedAt
+            headRefName
+            baseRefName
+            headRefOid
+            baseRefOid
+            headRepository { id nameWithOwner }
+            author { login }
+            additions
+            deletions
+            changedFiles
+            mergeCommit { oid }
+            mergeable
+            mergeStateStatus
+          }
+          pageInfo { hasNextPage endCursor }
+        }
+      }
+    }
+  `,
+  "repository-board-details": `
+    query RepositoryBoardPullRequestDetails($ids: [ID!]!) {
+      nodes(ids: $ids) {
+        ... on PullRequest {
+          id
+          number
+          mergeQueueEntry {
+            id
+            position
+            state
+            estimatedTimeToMerge
+          }
+          reviewThreads(first: 100) {
+            totalCount
+            pageInfo { hasNextPage }
+            nodes {
+              id
+              isResolved
+              isOutdated
+              path
+              line
+              comments(first: 10) {
+                pageInfo { hasNextPage }
+                nodes {
+                  id
+                  author { login }
+                  body
+                  createdAt
+                  url
+                }
+              }
+            }
+          }
+          timelineItems(last: 60) {
+            pageInfo { hasPreviousPage }
+            nodes {
+              __typename
+              ... on AddedToMergeQueueEvent { id createdAt actor { login } }
+              ... on RemovedFromMergeQueueEvent { id createdAt actor { login } reason }
+              ... on MergedEvent { id createdAt actor { login } }
+              ... on ClosedEvent { id createdAt actor { login } }
+              ... on HeadRefForcePushedEvent { id createdAt actor { login } beforeCommit { oid } afterCommit { oid } }
+              ... on HeadRefDeletedEvent { id createdAt actor { login } headRefName }
+              ... on ReadyForReviewEvent { id createdAt actor { login } }
+              ... on ConvertToDraftEvent { id createdAt actor { login } }
+            }
+          }
+        }
+      }
+    }
+  `,
+};
