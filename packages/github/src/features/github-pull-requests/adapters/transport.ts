@@ -1,5 +1,5 @@
 /** A credential-owning host implements these bounded, read-only provider ports. */
-export type GitHubGraphQLOperation = "repository-board-inventory" | "repository-board-details";
+export type GitHubGraphQLOperation = "repository-board-inventory" | "repository-board-details" | "repository-board-continuation";
 
 export interface GitHubGraphQLRequest {
   readonly operation: GitHubGraphQLOperation;
@@ -41,4 +41,8 @@ export interface GitHubReaderOptions {
   readonly maxBoardPages?: number;
   /** Maximum PRs whose review/queue/timeline details are expanded per refresh. Default 900. */
   readonly maxBoardDetails?: number;
+  /** Additional review-thread pages per PR. Default 10, maximum 20. */
+  readonly maxReviewPages?: number;
+  /** Additional timeline pages per PR. Default 5, maximum 20. */
+  readonly maxTimelinePages?: number;
 }
