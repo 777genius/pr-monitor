@@ -324,12 +324,24 @@ async function readBoardCi(
         return run;
       },
     }, context);
-    const applicable = runs.items.filter((run) => mergeBuild
-      ? run.event === "push" && run.headBranch === board.defaultBranch &&
-        pr.mergedAt !== null && Date.parse(run.createdAt) >= Date.parse(pr.mergedAt)
-      : run.event === "pull_request" &&
-        (run.pullRequestNumbers?.length ? run.pullRequestNumbers.includes(pr.number) : !ambiguousHead)
-    );
+    const applicable = runs.items.filter((run) => {
+      if (run.repositoryId !== board.repositoryId) return false;
+      if (mergeBuild) return run.event === "push" && run.headBranch === board.defaultBranch &&
+        run.headRepositoryId === board.repositoryId &&
+        pr.mergedAt !== null && Date.parse(run.createdAt) >= Date.parse(pr.mergedAt);
+      if (run.event !== "pull_request" || !pr.headRepositoryId ||
+          run.headRepositoryId !== pr.headRepositoryId ||
+          (run.headBranch !== undefined && run.headBranch !== pr.headBranch)) return false;
+      if (run.pullRequestNumbers?.length) return !!run.repositoryDatabaseId && !!run.headRepositoryDatabaseId &&
+        run.pullRequestRefs?.some((relation) => relation.number === pr.number &&
+          relation.headSha === targetSha.toLowerCase() &&
+          relation.baseRepositoryDatabaseId === run.repositoryDatabaseId &&
+          relation.headRepositoryDatabaseId === run.headRepositoryDatabaseId) === true;
+      // Missing relation is common for fork runs. Require exact repository/head,
+      // branch corroboration and a complete inventory before using this fallback.
+      return !ambiguousHead && board.coverage.openPullRequests === "complete" &&
+        run.headBranch === pr.headBranch;
+    });
     const expanded = await expandWorkflows(
       { ...runs, items: applicable },
       { prefix, repository: request.repository, maxRuns: context.maxRuns, maxAttempts: context.maxAttempts },

@@ -6,6 +6,10 @@ import { fixture, pull, run } from "./fixture.js";
 const repository = { provider: "github" as const, owner: "example", repo: "project" };
 const windowStart = "2026-11-29T00:00:00.000Z";
 const now = "2026-11-30T12:00:00.000Z";
+const targetRepo = { id: 1, node_id: "repository-node-1" };
+const headRepo = { id: 2, node_id: "head-repo-1" };
+const boardRun = { ...run, repository: targetRepo, head_repository: headRepo, head_branch: "feature" };
+const relation = (number: number) => ({ number, head: { sha: run.head_sha, repo: { id: headRepo.id } }, base: { repo: { id: targetRepo.id } } });
 
 function pr(id: string, number: number, state: "OPEN" | "CLOSED" | "MERGED", updatedAt: string) {
   return {
@@ -272,9 +276,9 @@ await test("host reader joins inventory to exact PR-head workflow attempts throu
   const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
   const api = fixture((request) => {
     if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
-      { ...run, event: "pull_request", pull_requests: [{ number: 3 }] },
+      { ...boardRun, event: "pull_request", pull_requests: [relation(3)] },
       { ...run, id: 41, event: "push" },
-      { ...run, id: 42, event: "pull_request", pull_requests: [{ number: 7 }] },
+      { ...boardRun, id: 42, event: "pull_request", pull_requests: [relation(7)] },
     ] });
     return undefined;
   });
@@ -296,7 +300,7 @@ await test("a head change during CI enrichment withholds the old attempt evidenc
   const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
   const api = fixture((request) => {
     if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
-      { ...run, event: "pull_request", pull_requests: [{ number: 3 }] },
+      { ...boardRun, event: "pull_request", pull_requests: [relation(3)] },
     ] });
     if (request.path.endsWith("/pulls/3")) return ok({ ...pull, head: { ...pull.head, sha: "c".repeat(40) } });
     return undefined;
@@ -378,7 +382,7 @@ await test("merged inventory correlates only exact default-branch push builds", 
   const { graphql } = createReader({ closed: [merged] });
   const api = fixture((request) => {
     if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
-      { ...run, head_sha: mergeSha, run_attempt: 1, event: "push", head_branch: "main" },
+      { ...boardRun, head_repository: targetRepo, head_sha: mergeSha, run_attempt: 1, event: "push", head_branch: "main" },
       { ...run, id: 41, head_sha: mergeSha, run_attempt: 1, event: "push", head_branch: "other" },
       { ...run, id: 42, head_sha: mergeSha, run_attempt: 1, event: "pull_request", head_branch: "main" },
     ] });
@@ -461,4 +465,24 @@ await test("deployment reports require both host capability and explicit request
   const again = await reader.repositoryBoard(request);
   assert.ok(again.ok);
   assert.equal(again.value.pullRequests[0]?.ci?.deployments, undefined);
+});
+
+await test("workflow association rejects wrong repository and incomplete explicit PR relations", async () => {
+  const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
+  const api = fixture((request) => {
+    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
+      { ...boardRun, event: "pull_request", run_attempt: 1, pull_requests: [relation(3)] },
+      { ...boardRun, id: 41, run_attempt: 1, event: "pull_request", head_repository: { id: 99, node_id: "other-fork" }, pull_requests: [relation(3)] },
+      { ...boardRun, id: 42, run_attempt: 1, event: "pull_request", repository: { id: 99, node_id: "other-base" }, pull_requests: [relation(3)] },
+      { ...boardRun, id: 43, run_attempt: 1, event: "pull_request", pull_requests: [{ number: 3 }] },
+      { ...boardRun, id: 44, run_attempt: 1, event: "pull_request", pull_requests: [relation(7)] },
+    ] });
+    return undefined;
+  });
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
+  assert.ok(reader.repositoryBoard);
+  const result = await reader.repositoryBoard({ repository, windowStart });
+  assert.ok(result.ok);
+  assert.deepEqual(result.value.pullRequests[0]?.ci?.runs.map((item) => item.id), [40]);
+  assert.equal(result.value.pullRequests[0]?.ci?.coverage, "partial");
 });

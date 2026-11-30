@@ -44,7 +44,9 @@ async function expandRun(
         run = mapRun(historical.body, input.repository);
         if (run.id !== current.id || run.workflowId !== current.workflowId || run.attempt !== attempt || run.headSha !== current.headSha ||
             (run.event !== undefined && current.event !== undefined && run.event !== current.event) ||
-            (run.headBranch !== undefined && current.headBranch !== undefined && run.headBranch !== current.headBranch)) {
+            (run.headBranch !== undefined && current.headBranch !== undefined && run.headBranch !== current.headBranch) ||
+            (run.repositoryId !== undefined && current.repositoryId !== undefined && run.repositoryId !== current.repositoryId) ||
+            (run.headRepositoryId !== undefined && current.headRepositoryId !== undefined && run.headRepositoryId !== current.headRepositoryId)) {
           throw new InvalidResponse();
         }
       }

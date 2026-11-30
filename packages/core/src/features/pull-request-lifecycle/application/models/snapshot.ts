@@ -75,6 +75,11 @@ export interface WorkflowRun {
   readonly event?: string;
   readonly headBranch?: string;
   readonly pullRequestNumbers?: readonly number[];
+  readonly repositoryId?: string;
+  readonly headRepositoryId?: string;
+  readonly repositoryDatabaseId?: number;
+  readonly headRepositoryDatabaseId?: number;
+  readonly pullRequestRefs?: readonly { number: number; headSha: string; headRepositoryDatabaseId: number; baseRepositoryDatabaseId: number }[];
   readonly definitionPath?: string;
   readonly definition?: {
     readonly commitSha: string;
