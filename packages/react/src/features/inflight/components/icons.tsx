@@ -48,7 +48,7 @@ const STATUS_ICON: Record<StatusKind, ComponentType<IconProps>> = {
 
 export function StatusIcon({ kind, size = 16 }: { kind: StatusKind; size?: number }) {
   const Icon = STATUS_ICON[kind];
-  return <Icon size={size} className={kind === "checks" ? "spin" : undefined} />;
+  return <Icon size={size} {...(kind === "checks" ? { className: "spin" } : {})} />;
 }
 
 /** GitHub's own vocabulary: the icon says open, draft, merged or closed before any text does. */

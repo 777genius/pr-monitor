@@ -1,6 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "types": ["node"],
@@ -8,7 +10,8 @@
       "@pr-monitor/core": ["./packages/core/src/index.ts"],
       "@pr-monitor/github": ["./packages/github/src/index.ts"],
       "@pr-monitor/github/module": ["./packages/github/src/module.ts"],
-      "@pr-monitor/react": ["./packages/react/src/index.ts"]
+      "@pr-monitor/react": ["./packages/react/src/index.ts"],
+      "@pr-monitor/react/inflight": ["./packages/react/src/features/inflight/InflightBoard.tsx"]
     }
   },
   "include": ["packages/**/*.ts", "packages/**/*.tsx", "tools/**/*.ts", "tests/**/*.ts"],
