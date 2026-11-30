@@ -193,3 +193,21 @@ await test("cyclic and default-branch stack links are withheld", () => {
   const defaultChild = pr({ number: 4, baseBranch: "main", baseSha: main.headSha });
   assert.equal(projectRepositoryBoardToInflight(board([main, defaultChild])).prs[1]?.stackParent, null);
 });
+
+await test("exact merge commit CI appears as build evidence, never as deployment", () => {
+  const mergeCommitSha = "c".repeat(40);
+  const merged = pr({ state: "merged", mergedAt: "2026-11-30T10:00:00Z", mergeCommitSha,
+    ci: { coverage: "complete", runs: [
+      workflowRun({ headSha: mergeCommitSha, event: "push", headBranch: "main", status: "in_progress", conclusion: null,
+        createdAt: "2026-11-30T10:01:00Z", startedAt: "2026-11-30T10:02:00Z", jobs: [] }),
+      workflowRun({ id: 101, headSha: "d".repeat(40), event: "push", headBranch: "main" }),
+    ] },
+  });
+  const projected = projectRepositoryBoardToInflight(board([merged]));
+  const row = buildInflightRows(projected, Date.parse(generatedAt))[0]!;
+  assert.deepEqual(row.pr.spans.map((span) => span.kind), ["verify"]);
+  assert.equal(row.status.kind, "building");
+  assert.equal(row.pr.shippedBy, null);
+  assert.equal(row.forecast.landsAt, null);
+  assert.match(statusMeaning(row.status, row.pr), /Deployment has not been established/);
+});

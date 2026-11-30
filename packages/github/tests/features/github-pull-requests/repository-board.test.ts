@@ -371,3 +371,24 @@ await test("bounded CI refresh rotates across open PRs and never treats retained
   assert.ok(third.ok);
   assert.equal(third.value.pullRequests.find((item) => item.number === 3)?.ci?.stale, undefined);
 });
+
+await test("merged inventory correlates only exact default-branch push builds", async () => {
+  const merged = pr("merged-3", 3, "MERGED", "2026-11-28T11:59:00Z");
+  const mergeSha = merged.mergeCommit!.oid;
+  const { graphql } = createReader({ closed: [merged] });
+  const api = fixture((request) => {
+    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
+      { ...run, head_sha: mergeSha, run_attempt: 1, event: "push", head_branch: "main" },
+      { ...run, id: 41, head_sha: mergeSha, run_attempt: 1, event: "push", head_branch: "other" },
+      { ...run, id: 42, head_sha: mergeSha, run_attempt: 1, event: "pull_request", head_branch: "main" },
+    ] });
+    if (request.path.endsWith("/pulls/3")) return ok({ ...pull, state: "closed", merged_at: merged.mergedAt, merge_commit_sha: mergeSha });
+    return undefined;
+  });
+  const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
+  assert.ok(reader.repositoryBoard);
+  const result = await reader.repositoryBoard({ repository, windowStart: "2026-11-27T00:00:00Z" });
+  assert.ok(result.ok);
+  assert.deepEqual(result.value.pullRequests[0]?.ci?.runs.map((item) => item.id), [40]);
+  assert.ok(api.calls.some((call) => call.path.includes(`head_sha=${mergeSha}`)));
+});

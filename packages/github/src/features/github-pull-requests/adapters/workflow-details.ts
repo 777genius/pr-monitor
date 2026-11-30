@@ -42,7 +42,9 @@ async function expandRun(
           `${input.prefix}/actions/runs/${current.id}/attempts/${attempt}`,
         );
         run = mapRun(historical.body, input.repository);
-        if (run.id !== current.id || run.attempt !== attempt || run.headSha !== current.headSha) {
+        if (run.id !== current.id || run.workflowId !== current.workflowId || run.attempt !== attempt || run.headSha !== current.headSha ||
+            (run.event !== undefined && current.event !== undefined && run.event !== current.event) ||
+            (run.headBranch !== undefined && current.headBranch !== undefined && run.headBranch !== current.headBranch)) {
           throw new InvalidResponse();
         }
       }

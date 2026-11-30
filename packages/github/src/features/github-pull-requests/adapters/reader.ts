@@ -27,7 +27,7 @@ import { readPages, truncated, type ReadContext, type SourceItems } from "./pagi
 import { createRequestClient, type Read } from "./request-client.js";
 import { isRepositoryKey } from "./remote.js";
 import type { GitHubReaderOptions } from "./transport.js";
-import { InvalidResponse, timestamp } from "./validation.js";
+import { InvalidResponse, record, timestamp } from "./validation.js";
 import { expandWorkflows } from "./workflow-details.js";
 import { createRepositoryBoardReader } from "./repository-board-reader.js";
 
@@ -259,7 +259,7 @@ interface BoardCiState {
   visited: Map<string, number>;
 }
 const boardCiKey = (pr: RepositoryBoardPullRequest): string =>
-  JSON.stringify([pr.nodeId, pr.number, pr.headRepositoryId, pr.headSha]);
+  JSON.stringify([pr.nodeId, pr.number, pr.state, pr.headRepositoryId, pr.headSha, pr.baseBranch, pr.mergeCommitSha]);
 
 /** Bounded fair slices within one grant. Retained terminal attempts are history only. */
 async function readBoardCi(
@@ -274,7 +274,8 @@ async function readBoardCi(
   if (!result.ok) return result;
   const board = result.value;
   const prefix = `/repos/${request.repository.owner}/${request.repository.repo}`;
-  const candidates = board.pullRequests.filter((pr) => pr.state === "open");
+  const candidates = board.pullRequests.filter((pr) => pr.state === "open" ||
+    (pr.state === "merged" && pr.mergeCommitSha !== null && pr.baseBranch === board.defaultBranch));
   const observed = new Map<string, BoardCi>();
   const visited = new Map<string, number>();
   if (previous?.repositoryId === board.repositoryId) {
@@ -296,24 +297,28 @@ async function readBoardCi(
   if (targets.length < candidates.length) issues.push(truncated("workflows"));
   for (const pr of targets) {
     request.signal?.throwIfAborted();
-    if (!/^[a-f0-9]{40,64}$/i.test(pr.headSha)) {
+    const mergeBuild = pr.state === "merged";
+    const targetSha = mergeBuild ? pr.mergeCommitSha : pr.headSha;
+    if (!targetSha || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(targetSha)) {
       issues.push({ section: "head", code: "invalid_response", message: "The PR head could not be verified.", retryAt: null });
       continue;
     }
     const ambiguousHead = board.pullRequests.some((other) => other.number !== pr.number && other.headSha === pr.headSha);
     const runs = await readPages({
       section: "workflows",
-      path: `${prefix}/actions/runs?head_sha=${pr.headSha}`,
+      path: `${prefix}/actions/runs?head_sha=${targetSha}`,
       key: "workflow_runs",
       map: (value) => {
         const run = mapRun(value, request.repository);
-        if (run.headSha !== pr.headSha.toLowerCase()) throw new InvalidResponse();
+        if (run.headSha !== targetSha.toLowerCase()) throw new InvalidResponse();
         return run;
       },
     }, context);
-    const applicable = runs.items.filter((run) =>
-      run.event === "pull_request" &&
-      (run.pullRequestNumbers?.length ? run.pullRequestNumbers.includes(pr.number) : !ambiguousHead)
+    const applicable = runs.items.filter((run) => mergeBuild
+      ? run.event === "push" && run.headBranch === board.defaultBranch &&
+        pr.mergedAt !== null && Date.parse(run.createdAt) >= Date.parse(pr.mergedAt)
+      : run.event === "pull_request" &&
+        (run.pullRequestNumbers?.length ? run.pullRequestNumbers.includes(pr.number) : !ambiguousHead)
     );
     const expanded = await expandWorkflows(
       { ...runs, items: applicable },
@@ -329,7 +334,18 @@ async function readBoardCi(
       return { ok: false, error: { kind: stop.code, message: stop.message, retryAt: stop.retryAt } };
     issues.push(...sourceIssues);
     // Recheck the current head using the same bounded client before publishing associated evidence.
-    const headIssues = await verifyHead(prefix, pr, verifyRead);
+    let headIssues: readonly SnapshotIssue[];
+    if (mergeBuild) {
+      const response = await verifyRead(`${prefix}/pulls/${pr.number}`);
+      const current = mapPullRequest(response.body, request.repository);
+      const raw = record(response.body);
+      if (current.number !== pr.number) throw new InvalidResponse();
+      headIssues = current.state === "merged" && current.baseBranch === board.defaultBranch &&
+        typeof raw.merge_commit_sha === "string" && raw.merge_commit_sha.toLowerCase() === targetSha.toLowerCase()
+        ? [] : [{ section: "head", code: "head_changed", message: "Merge commit evidence changed during the read.", retryAt: null }];
+    } else {
+      headIssues = await verifyHead(prefix, pr, verifyRead);
+    }
     issues.push(...headIssues);
     if (headIssues.length) {
       observed.delete(boardCiKey(pr));

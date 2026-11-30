@@ -47,6 +47,7 @@ export function statusMeaning(status: Status, pr: Pr): string {
     case "deploying":
       return "Merged and built; the deploy job is putting it live now.";
     case "building":
+      if (pr.evidenceCoverage?.production === "unavailable") return "A verified default-branch CI run is active. Deployment has not been established.";
       return status.text === "Merged"
         ? "Merged, but master's build for the merge commit has not started yet."
         : "Merged. Master is building the merge commit; the deploy follows.";

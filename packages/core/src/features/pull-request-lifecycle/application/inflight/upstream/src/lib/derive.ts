@@ -222,8 +222,13 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
   const eta = f.landsAt ? `live ${formatIn(f.landsAt, now)}` : null;
   if (pr.state === "closed") return { kind: "closed", text: "Closed", fact: null, next: null, tone: "muted" };
   if (pr.state === "merged") {
-    if (pr.evidenceCoverage?.production === "unavailable")
-      return { kind: "merged", text: "Merged", fact: "production evidence unavailable", next: null, tone: "muted" };
+    if (pr.evidenceCoverage?.production === "unavailable") {
+      const failed = pr.spans.findLast((span) => span.kind === "verify" && span.current === true && span.outcome === "failure");
+      if (failed) return { kind: "failed", text: "Default-branch CI failed", fact: failed.label, next: "fix default-branch CI", tone: "danger" };
+      if (live?.kind === "verify") return { kind: "building", text: "Building", fact: "default-branch CI; deployment unknown", next: null, tone: "ship" };
+      const built = pr.spans.some((span) => span.kind === "verify" && span.current === true && span.outcome === "success");
+      return { kind: "merged", text: "Merged", fact: built ? "build observed; production evidence unavailable" : "production evidence unavailable", next: null, tone: "muted" };
+    }
     const deploy = lastSpanOf(pr, ["deploy"]);
     if (deploy?.outcome === "success" && deploy.end)
       return { kind: "live", text: "Live", fact: formatClock(ms(deploy.end)), next: null, tone: "ship" };

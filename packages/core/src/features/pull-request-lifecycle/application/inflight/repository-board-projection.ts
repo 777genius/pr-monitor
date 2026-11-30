@@ -26,7 +26,11 @@ function outcome(status: ExecutionStatus, conclusion: Conclusion | null): Outcom
 }
 
 function runSpan(run: WorkflowRun, pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot, current: boolean): Span | null {
-  if (run.headSha.toLowerCase() !== pr.headSha.toLowerCase()) return null;
+  const kind = pr.state === "merged" ? "verify" : "checks";
+  const expected = kind === "verify" ? pr.mergeCommitSha : pr.headSha;
+  if (!expected || run.headSha.toLowerCase() !== expected.toLowerCase()) return null;
+  if (kind === "verify" && (pr.baseBranch !== board.defaultBranch || !pr.mergedAt ||
+      Date.parse(run.createdAt) < Date.parse(pr.mergedAt))) return null;
   const result = outcome(run.status, run.conclusion);
   if (!result) return null;
   // A later rerun may have the original run's createdAt. Do not use it as its queue timestamp.
@@ -53,10 +57,10 @@ function runSpan(run: WorkflowRun, pr: RepositoryBoardPullRequest, board: Reposi
     return [{ id: String(job.id), name: job.name, start: jobStart, end: jobEnd, outcome: state, url: job.url ?? "" }];
   });
   return {
-    id: JSON.stringify([board.repositoryId, run.workflowId, run.id, run.attempt, run.headSha, "checks"]),
+    id: JSON.stringify([board.repositoryId, run.workflowId, run.id, run.attempt, run.headSha, kind]),
     current,
     workflow: null,
-    kind: "checks",
+    kind,
     start,
     end,
     outcome: result,
@@ -68,7 +72,8 @@ function runSpan(run: WorkflowRun, pr: RepositoryBoardPullRequest, board: Reposi
 }
 
 function ciSpans(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): Span[] {
-  const runs = (pr.ci?.runs ?? []).filter((run) => run.headSha.toLowerCase() === pr.headSha.toLowerCase());
+  const expected = pr.state === "merged" ? pr.mergeCommitSha : pr.headSha;
+  const runs = (pr.ci?.runs ?? []).filter((run) => expected !== null && run.headSha.toLowerCase() === expected.toLowerCase());
   const latest = new Map<number, number>();
   for (const run of runs) latest.set(run.id, Math.max(latest.get(run.id) ?? 0, run.attempt));
   const unique = new Map<string, Span>();

@@ -160,6 +160,7 @@ export function mapRun(
     id,
     workflowId: integer(row.workflow_id),
     ...(typeof row.event === "string" ? { event: string(row.event, 128) } : {}),
+    ...(typeof row.head_branch === "string" ? { headBranch: string(row.head_branch, 512) } : {}),
     ...(typeof row.path === "string" ? { definitionPath: string(row.path, 2048) } : {}),
     ...(Array.isArray(row.pull_requests)
       ? { pullRequestNumbers: array(row.pull_requests).map((item) => integer(record(item).number)) }

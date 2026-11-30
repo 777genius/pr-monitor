@@ -66,7 +66,7 @@ export interface RepositoryBoardPullRequest extends PullRequestSummary {
   readonly reviewThreadsComplete: boolean;
   readonly timeline: readonly RepositoryBoardTimelineEvent[];
   readonly timelineComplete: boolean;
-  /** Bounded workflow evidence for this exact PR head. Missing means not read. */
+  /** Bounded workflow evidence for the exact open PR head or verified default-branch merge commit. */
   readonly ci?: {
     readonly runs: readonly WorkflowRun[];
     readonly coverage: Coverage;
