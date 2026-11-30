@@ -32,6 +32,7 @@ export type {
 export type {
   Forecast as InflightForecast,
   ForecastSegment as InflightForecastSegment,
+  Deploy as InflightDeploy,
   Group as InflightGroup,
   GroupBy as InflightGroupBy,
   OrderBy as InflightOrderBy,
@@ -114,7 +115,7 @@ export {
   remainingFor,
   typicalOf,
 } from "./upstream/src/lib/flow.js";
-export type { Flow, FlowEdge, FlowNode, NodeStatus, Progress } from "./upstream/src/lib/flow.js";
+export type { Estimate, Flow, FlowEdge, FlowNode, NodeStatus, Progress } from "./upstream/src/lib/flow.js";
 export { TOOL_NAME, agentOnBranch, leadSession, workingOn } from "./upstream/src/lib/tools.js";
 export { BACKTEST_CUTS } from "./upstream/src/lib/backtest.js";
 export { BUCKET_FILL, BUCKET_LABEL, BUCKET_SHORT, SPLIT_WINDOW_MS, timeSplit } from "./upstream/src/lib/time-split.js";
