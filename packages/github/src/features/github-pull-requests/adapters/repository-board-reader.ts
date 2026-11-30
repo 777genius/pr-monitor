@@ -167,7 +167,7 @@ function mapTimeline(value: unknown): {
     const event = record(eventValue);
     const type = string(event.__typename, 128);
     const actor = event.actor === null || event.actor === undefined ? null : record(event.actor);
-    const kind =
+    const kind: RepositoryBoardPullRequest["timeline"][number]["kind"] =
       type === "AddedToMergeQueueEvent" ? "enqueued" :
       type === "RemovedFromMergeQueueEvent" ? "ejected" :
       type === "MergedEvent" ? "merged" :
