@@ -49,7 +49,7 @@ export function InflightBoard({ snapshot: sourceSnapshot, refresh, loadError = n
     const timer = setInterval(() => setClock(Date.now()), 5_000);
     return () => clearInterval(timer);
   }, []);
-  const snap = useMemo(() => expireProductionObservation(sourceSnapshot, clock), [sourceSnapshot, clock]);
+  const snap = useMemo(() => expireProductionObservation(sourceSnapshot, Math.max(clock, now)), [sourceSnapshot, clock, now]);
   const fresh = freshness(snap, null, clock, loadError);
   const SAVED_VIEW = useMemo(() => loadViewPrefs(projectKey), [projectKey]);
   const split = useMemo(() => timeSplit(snap.prs, now), [snap, now]);

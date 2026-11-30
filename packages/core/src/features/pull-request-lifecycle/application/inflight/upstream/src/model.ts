@@ -272,6 +272,7 @@ export interface LiveImage {
   label: string;
   source: "health" | "registry";
   observationOnly?: boolean;
+  observedAt?: string;
   /** The commit it runs, as the health endpoint reports it; null where it has none. */
   commit: string | null;
   /** The health endpoint's own word ("online", "ok"), or why it could not be read. */

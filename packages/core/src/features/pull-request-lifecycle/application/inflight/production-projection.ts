@@ -29,6 +29,7 @@ export function projectProduction(board: RepositoryBoardSnapshot, prs: Pr[]): Re
   if (health || image) registry.live.push({
     repo: image ? "ghcr.io/" + image.image : "environment:" + source.environment,
     kind: "generic", label, source: health ? "health" : "registry", observationOnly: true,
+    observedAt: health?.observedAt ?? source.observedAt,
     commit,
     healthy: health && fresh(health.observedAt, wall) ? health.healthy : null,
     status: health ? (commit ? health.healthy === true ? "healthy" : health.healthy === false ? "unhealthy" : "health unknown" : "health identity unavailable")
@@ -94,12 +95,8 @@ export function expireProductionObservation(snapshot: Snapshot, wall: number): S
       return { ...image, live: false, observationState: "unknown" };
     }),
   ]));
-  const healthExpired = prs.some((pr) => {
-    const evidence = pr.productionEvidence;
-    return !!evidence && !fresh(evidence.observedAt, wall);
-  });
   const live = snapshot.registry.live.map((item) => {
-    if (!item.observationOnly || (!registryExpired && !(item.source === "health" && healthExpired)) ||
+    if (!item.observationOnly || fresh(item.observedAt ?? snapshot.registry.readAt, wall) ||
         item.status === "last observation expired") return item;
     changed = true;
     return { ...item, healthy: null, status: "last observation expired" };

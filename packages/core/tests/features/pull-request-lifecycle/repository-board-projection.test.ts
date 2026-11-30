@@ -435,3 +435,15 @@ await test("native production observations expire against wall clock without mut
   assert.equal(snapshot.registry.builds[mergeSha]?.[0]?.live, true);
   assert.equal(expireProductionObservation(expired, at + 130_000), expired);
 });
+
+await test("a target health observation expires at its own timestamp even without a matching merged row", () => {
+  const healthAt = "2026-11-30T11:59:50Z";
+  const snapshot = projectRepositoryBoardToInflight(board([], { production: {
+    environment: "production", observedAt: generatedAt,
+    health: { commit: "c".repeat(40), healthy: true, observedAt: healthAt }, registry: null,
+  } }));
+  assert.equal(snapshot.registry.live[0]?.observedAt, healthAt);
+  const expired = expireProductionObservation(snapshot, Date.parse(healthAt) + 120_001);
+  assert.equal(expired.registry.live[0]?.healthy, null);
+  assert.equal(expired.registry.live[0]?.status, "last observation expired");
+});
