@@ -224,7 +224,8 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
   if (pr.state === "merged") {
     if (pr.evidenceCoverage?.production === "unavailable") {
       const failed = pr.spans.findLast((span) => span.kind === "verify" && span.current === true && span.outcome === "failure");
-      if (failed) return { kind: "failed", text: "Default-branch CI failed", fact: failed.label, next: "fix default-branch CI", tone: "danger" };
+      const reportedFailure = pr.workflowReports?.find((run) => run.kind === "verify" && run.status === "completed" && ["failure", "timed_out", "startup_failure"].includes(run.conclusion ?? ""));
+      if (failed || reportedFailure) return { kind: "failed", text: "Default-branch CI failed", fact: failed?.label ?? reportedFailure?.label ?? null, next: "fix default-branch CI", tone: "danger" };
       if (live?.kind === "verify") return { kind: "building", text: "Building", fact: "default-branch CI; deployment unknown", next: null, tone: "ship" };
       const built = pr.spans.some((span) => span.kind === "verify" && span.current === true && span.outcome === "success");
       return { kind: "merged", text: "Merged", fact: built ? "build observed; production evidence unavailable" : "production evidence unavailable", next: null, tone: "muted" };

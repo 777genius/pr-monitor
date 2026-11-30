@@ -161,6 +161,23 @@ export function DetailPanel({ row, snap, now, onClose, onOpenRun }: Props) {
         </ol>
       </section>
 
+      {!!pr.workflowReports?.length && (
+        <section>
+          <h3>Current workflow outcomes</h3>
+          <dl className="facts">
+            {pr.workflowReports.map((run) => (
+              <div className="fact-row" key={run.key}>
+                <dt>{run.label}</dt>
+                <dd>
+                  <a href={run.url} target="_blank" rel="noreferrer" onClick={(event) => { event.preventDefault(); openUrl(run.url); }}>
+                    {run.status === "completed" ? run.conclusion ?? "unknown" : run.status}
+                  </a>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {!!pr.deploymentReports?.length && (
         <section>
           <h3>Reported GitHub deployments</h3>

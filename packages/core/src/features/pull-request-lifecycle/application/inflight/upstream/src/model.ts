@@ -144,6 +144,8 @@ export interface Pr {
   /** Commit status facts that may have no authoritative timing interval. */
   checkFailureNames?: string[];
   checkPending?: boolean;
+  /** Current execution outcomes survive missing timing geometry. */
+  workflowReports?: { key: string; label: string; status: string; conclusion: string | null; url: string; kind: "checks" | "verify" }[];
   /** Reported provider states only, not live-environment identity. */
   deploymentReports?: { id: number; environment: string; state: string; at: string | null }[];
   queue: { position: number; state: string; etaSeconds: number | null } | null;

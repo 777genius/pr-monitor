@@ -35,7 +35,7 @@ function runSpan(run: WorkflowRun, pr: RepositoryBoardPullRequest, board: Reposi
   const result = outcome(run.status, run.conclusion);
   if (!result) return null;
   // A later rerun may have the original run's createdAt. Do not use it as its queue timestamp.
-  const start = run.startedAt ?? (run.attempt === 1 && result === "queued" ? run.createdAt : null);
+  const start = result === "queued" ? (run.attempt === 1 ? run.createdAt : null) : run.startedAt;
   if (!start || !Number.isFinite(Date.parse(start))) return null;
   const startMs = Date.parse(start);
   const wall = Date.parse(board.generatedAt);
@@ -195,15 +195,34 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
   return sessions;
 }
 
+function workflowReports(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): NonNullable<InflightPr["workflowReports"]> {
+  if (pr.ci?.stale || (pr.state !== "open" && pr.state !== "merged")) return [];
+  const expected = pr.state === "merged" ? pr.mergeCommitSha : pr.headSha;
+  if (!expected || (pr.state === "merged" && pr.baseBranch !== board.defaultBranch)) return [];
+  const latest = new Map<number, WorkflowRun>();
+  for (const run of pr.ci?.runs ?? []) {
+    if (run.headSha.toLowerCase() !== expected.toLowerCase()) continue;
+    if (pr.state === "merged" && (!pr.mergedAt || Date.parse(run.createdAt) < Date.parse(pr.mergedAt))) continue;
+    const old = latest.get(run.id);
+    if (!old || old.attempt < run.attempt) latest.set(run.id, run);
+  }
+  return [...latest.values()].map((run) => ({
+    key: JSON.stringify([board.repositoryId, run.workflowId, run.id, run.attempt, run.headSha]),
+    label: run.name, status: run.status, conclusion: run.conclusion, url: run.url,
+    kind: pr.state === "merged" ? "verify" : "checks",
+  }));
+}
+
 function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr {
   const unresolvedThreads = pr.reviewThreads.filter((thread) => !thread.isResolved && !thread.isOutdated).length;
   const checks = pr.state === "open" && !pr.ci?.stale
     ? (pr.ci?.checks ?? []).filter((check) => check.headSha.toLowerCase() === pr.headSha.toLowerCase())
     : [];
-  const checkFailureNames = [...new Set(checks.filter((check) =>
+  const reports = workflowReports(pr, board);
+  const checkFailureNames = [...new Set([...checks.filter((check) =>
     check.status === "completed" && ["failure", "timed_out", "startup_failure"].includes(check.conclusion ?? "")
-  ).map((check) => check.name))];
-  const checkPending = checks.some((check) => ["queued", "pending", "waiting", "requested", "in_progress"].includes(check.status));
+  ).map((check) => check.name), ...reports.filter((run) => run.kind === "checks" && run.status === "completed" && ["failure", "timed_out", "startup_failure"].includes(run.conclusion ?? "")).map((run) => run.label)])];
+  const checkPending = [...checks, ...reports.filter((run) => run.kind === "checks")].some((check) => ["queued", "pending", "waiting", "requested", "in_progress"].includes(check.status));
   const reviews = pr.reviewThreadsComplete ? "complete" : board.coverage.reviewThreads;
   const spans = ciSpans(pr, board);
   const readiness = readyEvidence(pr, board, spans);
@@ -239,6 +258,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     },
     checkFailureNames,
     checkPending,
+    workflowReports: reports,
     deploymentReports: pr.state === "merged" && !pr.ci?.stale
       ? (pr.ci?.deployments?.items ?? []).filter((item) => item.sha.toLowerCase() === pr.mergeCommitSha?.toLowerCase())
         .map((item) => {

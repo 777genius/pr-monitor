@@ -339,3 +339,20 @@ await test("local session activity is scoped to a unique tracked PR and does not
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [other] })).sessions.length, 0);
   assert.equal(projectRepositoryBoardToInflight(board([item, { ...item, number: 8 }], { localWorktree, localSessions: [activity] })).sessions.length, 0);
 });
+
+await test("current failure remains visible when job completion geometry is unavailable", () => {
+  const item = pr({ ci: { coverage: "partial", runs: [workflowRun({ jobsCoverage: "partial", jobs: [] })] } });
+  const row = buildInflightRows(projectRepositoryBoardToInflight(board([item])), Date.parse(generatedAt))[0]!;
+  assert.equal(row.status.kind, "failed");
+  assert.equal(row.pr.spans.length, 0);
+  assert.equal(row.pr.workflowReports?.[0]?.conclusion, "failure");
+  const retry = pr({ ci: { coverage: "partial", runs: [
+    workflowRun({ jobsCoverage: "partial", jobs: [] }),
+    workflowRun({ attempt: 2, status: "queued", conclusion: null, jobs: [], jobsCoverage: "unavailable" }),
+  ] } });
+  const pending = buildInflightRows(projectRepositoryBoardToInflight(board([retry])), Date.parse(generatedAt))[0]!;
+  assert.equal(pending.status.kind, "checks");
+  assert.equal(pending.pr.spans.length, 0);
+  assert.equal(pending.pr.workflowReports?.[0]?.status, "queued");
+  assert.equal(pending.forecast.landsAt, null);
+});
