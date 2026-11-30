@@ -40,9 +40,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/pr-monitor-consumer-artifacts
-          npm pack ./packages/core --pack-destination /tmp/pr-monitor-consumer-artifacts
-          npm pack ./packages/github --pack-destination /tmp/pr-monitor-consumer-artifacts
-          npm pack ./packages/react --pack-destination /tmp/pr-monitor-consumer-artifacts
+          pnpm --dir packages/core pack --pack-destination /tmp/pr-monitor-consumer-artifacts
+          pnpm --dir packages/github pack --pack-destination /tmp/pr-monitor-consumer-artifacts
+          pnpm --dir packages/react pack --pack-destination /tmp/pr-monitor-consumer-artifacts
           cd /tmp/pr-monitor-consumer-artifacts
           sha256sum *.tgz > SHA256SUMS
           printf '{\n  "sourceRepository": "https://github.com/%s",\n  "sourceSha": "%s",\n  "packages": [\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > manifest.json
