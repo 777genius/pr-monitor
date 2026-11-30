@@ -526,11 +526,11 @@ function conversationGroups(rows: Row[], order: OrderBy): Group[] {
     const session = list[0].lead;
     return {
       key,
-      title: session?.title ?? "No session found on this Mac",
-      summary: session ? (session.state === "running" ? "working now" : `idle since ${formatClock(ms(session.end))}`) : null,
+      title: session?.title ?? "No linked session",
+      summary: session ? (session.state === "running" ? "working now" : session.state === "unknown" ? "live state unknown" : `idle since ${formatClock(ms(session.end))}`) : null,
       explain: session
         ? `PRs this ${TOOL_NAME[session.tool]} session worked on, by the branches it had checked out.`
-        : "PRs whose branches no agent session on this Mac has worked on.",
+        : "PRs whose branches no linked session was observed for.",
       summaryExplain: null,
       tone: session?.state === "running" ? "live" : "muted",
       icon: "working",

@@ -25,6 +25,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 function agentState(s: Session, branch: string, now: number): { text: string; tone: string } {
   if (workingOn(s, branch)) return { text: s.activity_state === "tool" ? "running a tool" : "working now", tone: "live" };
   if (s.state === "running") return { text: "working on another branch", tone: "neutral" };
+  if (s.state === "unknown") return { text: "live state unknown", tone: "muted" };
   return { text: `idle ${formatDuration(now - ms(s.end))}`, tone: "muted" };
 }
 

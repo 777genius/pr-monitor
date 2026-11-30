@@ -5,6 +5,7 @@ export const TOOL_NAME: Record<Tool, string> = {
   "claude-code": "Claude Code",
   opencode: "OpenCode",
   bb: "bb",
+  "local-session": "Local session",
 };
 
 /** The one session that best answers "who is on this": a live one, else the latest. */

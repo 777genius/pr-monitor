@@ -152,6 +152,49 @@ function readyEvidence(pr: RepositoryBoardPullRequest, board: RepositoryBoardSna
   return { ready: true, start: null };
 }
 
+function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[]): InflightSnapshot["sessions"] {
+  const local = board.localWorktree;
+  if (!local || !local.upstream || !board.localSessions?.length) return [];
+  // A current registered worktree, exact repository and tracking commit establish the
+  // narrow admission boundary. Ambiguous PRs sharing a branch stay unlinked.
+  const matching = board.pullRequests.filter((pr) => pr.state === "open" &&
+    pr.headRepositoryId === board.repositoryId && pr.headBranch === local.branch &&
+    local.upstream!.ref === `origin/${pr.headBranch}` &&
+    local.upstream!.sha.toLowerCase() === pr.headSha.toLowerCase());
+  if (matching.length !== 1) return [];
+  const pr = matching[0]!;
+  const row = prs.find((item) => item.number === pr.number);
+  if (!row) return [];
+  const start = Math.max(Date.parse(pr.createdAt), Date.parse(board.windowStart));
+  const now = Date.parse(board.generatedAt);
+  const sessions: InflightSnapshot["sessions"] = [];
+  const seen = new Set<string>();
+  for (const source of board.localSessions.slice(0, 12)) {
+    if (source.worktreeId !== local.worktreeId || source.branch !== pr.headBranch ||
+        seen.has(source.id) || !source.id || !Number.isFinite(Date.parse(source.observedAt))) continue;
+    const activity: Array<[string, string]> = [];
+    for (const [first, last] of source.intervals.slice(0, 300)) {
+      const a = Date.parse(first), b = Date.parse(last);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || b < a || b < start || a > now) continue;
+      activity.push([new Date(Math.max(a, start)).toISOString(), new Date(Math.min(b, now)).toISOString()]);
+    }
+    if (!activity.length) continue;
+    activity.sort((a, b) => a[0].localeCompare(b[0]));
+    const end = activity.reduce((latest, interval) => interval[1] > latest ? interval[1] : latest, activity[0]![1]);
+    const id = JSON.stringify([local.worktreeId, source.id]);
+    seen.add(source.id);
+    sessions.push({
+      id, tool: "local-session", title: "Local session", folder: local.label, branch: pr.headBranch,
+      state: "unknown", model: null, start: activity[0]![0], end, activity,
+      branchActivity: { [pr.headBranch]: activity }, lastWords: null, recent: [], activity_state: null,
+      costUsd: null, tokens: null, contextPct: null,
+    });
+    row.sessionIds.push(id);
+  }
+  if (sessions.length && row.evidenceCoverage) row.evidenceCoverage.agents = "partial";
+  return sessions;
+}
+
 function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr {
   const unresolvedThreads = pr.reviewThreads.filter((thread) => !thread.isResolved && !thread.isOutdated).length;
   const checks = pr.state === "open" && !pr.ci?.stale
@@ -275,6 +318,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
     board.issues.length > 0;
   const prs = board.pullRequests.map((pr) => mapPullRequest(pr, board));
   projectStacks(board, prs);
+  const sessions = projectLocalSessions(board, prs);
   const history = comparableJobHistory(prs, Date.parse(board.generatedAt));
   for (const pr of prs) for (const span of pr.spans) {
     if (!span.end) span.jobHistory = historyForSpan(span, history);
@@ -284,7 +328,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
     windowStart: board.windowStart,
     repo: `${board.repository.owner}/${board.repository.repo}`,
     prs,
-    sessions: [],
+    sessions,
     medians: { checks: 0, queue: 0, verify: 0, deploy: 0 },
     p90: { checks: 0, queue: 0, verify: 0, deploy: 0 },
     workflow: [],
@@ -293,7 +337,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
     etaBand: { checks: 0, queue: 0 },
     sources: {
       githubAt: board.generatedAt,
-      localAt: "",
+      localAt: board.localWorktree?.observedAt ?? "",
       githubError: partial ? "Some repository evidence is partial." : null,
     },
     accuracy: { live: null, checks: null },
@@ -303,7 +347,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",
       production: "unavailable",
       reviews: board.coverage.reviewThreads,
-      agents: "unavailable",
+      agents: sessions.length ? "partial" : "unavailable",
     },
   };
 }

@@ -2,7 +2,7 @@ export type Outcome = "success" | "failure" | "cancelled" | "running" | "queued"
 
 export type StageKind = "local" | "checks" | "ready" | "queue" | "verify" | "deploy";
 
-export type Tool = "conductor" | "claude-code" | "opencode" | "bb";
+export type Tool = "conductor" | "claude-code" | "opencode" | "bb" | "local-session";
 
 export interface Lane {
   /** Stable job identity within the run attempt, when supplied by the host. */
@@ -64,7 +64,7 @@ export interface Session {
   title: string;
   folder: string;
   branch: string | null;
-  state: "running" | "idle" | "waiting";
+  state: "running" | "idle" | "waiting" | "unknown";
   model: string | null;
   start: string;
   end: string;

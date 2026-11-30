@@ -320,3 +320,22 @@ await test("conflict preview is native, bound to both exact commits and the prov
     assert.deepEqual(stale?.conflicts, []);
   }
 });
+
+await test("local session activity is scoped to a unique tracked PR and does not establish a running agent", () => {
+  const item = pr({ headRepositoryId: "repo-node" });
+  const localWorktree = {
+    worktreeId: "local-worktree", label: "worktree", branch: item.headBranch,
+    headSha: item.headSha, upstream: { ref: "origin/feature", sha: item.headSha, ahead: 0 },
+    uncommitted: 0, observedAt: generatedAt,
+  };
+  const activity = { id: "session-one", worktreeId: localWorktree.worktreeId, branch: item.headBranch,
+    observedAt: generatedAt, intervals: [["2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z"]] as const };
+  const projected = projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [activity] }));
+  assert.equal(projected.sessions[0]?.state, "unknown");
+  assert.equal(projected.prs[0]?.sessionIds.length, 1);
+  assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "partial");
+  assert.deepEqual(projected.sessions[0]?.recent, []);
+  const other = { ...activity, worktreeId: "other-worktree" };
+  assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [other] })).sessions.length, 0);
+  assert.equal(projectRepositoryBoardToInflight(board([item, { ...item, number: 8 }], { localWorktree, localSessions: [activity] })).sessions.length, 0);
+});

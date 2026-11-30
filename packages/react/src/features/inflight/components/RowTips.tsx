@@ -29,7 +29,7 @@ function AgentLine({ session, pr }: { session: Session; pr: Pr }) {
     <div className="tip-agent">
       <ToolIcon tool={session.tool} size={14} />
       <span className="truncate">{session.title}</span>
-      <span className="tip-dim num">{here ? "working now" : `idle since ${formatClock(ms(session.end))}`}</span>
+      <span className="tip-dim num">{here ? "working now" : session.state === "unknown" ? "live state unknown" : `idle since ${formatClock(ms(session.end))}`}</span>
     </div>
   );
 }
@@ -78,11 +78,11 @@ export function AgentTip({ session, pr, now }: { session: Session; pr: Pr; now: 
   return (
     <Tip
       title={session.title}
-      state={here ? "working now" : session.state === "running" ? "on another branch" : `idle since ${formatClock(ms(session.end))}`}
+      state={here ? "working now" : session.state === "running" ? "on another branch" : session.state === "unknown" ? "live state unknown" : `idle since ${formatClock(ms(session.end))}`}
       lead={
         here
           ? `A ${TOOL_NAME[session.tool]} session with this PR's branch checked out, working right now.`
-          : `A ${TOOL_NAME[session.tool]} session that worked on this branch earlier and is not on it now.`
+          : session.state === "unknown" ? "Historical activity on this branch; current agent state is not established." : `A ${TOOL_NAME[session.tool]} session that worked on this branch earlier and is not on it now.`
       }
       facts={facts}
       hint="Click the row for the conversation"

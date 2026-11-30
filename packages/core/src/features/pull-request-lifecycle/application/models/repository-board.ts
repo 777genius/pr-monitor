@@ -123,6 +123,15 @@ export interface RepositoryBoardWorktreeObservation {
   readonly observedAt: string;
 }
 
+/** Historical activity from a registered native session, with no transcript content or inferred live state. */
+export interface RepositoryBoardSessionActivity {
+  readonly id: string;
+  readonly worktreeId: string;
+  readonly branch: string;
+  readonly observedAt: string;
+  readonly intervals: readonly (readonly [string, string])[];
+}
+
 export interface RepositoryBoardSnapshot {
   readonly repository: RepositoryKey;
   readonly repositoryId: string;
@@ -132,6 +141,7 @@ export interface RepositoryBoardSnapshot {
   readonly pullRequests: readonly RepositoryBoardPullRequest[];
   /** Optional desktop-only local observation, never furnished by the GitHub reader. */
   readonly localWorktree?: RepositoryBoardWorktreeObservation;
+  readonly localSessions?: readonly RepositoryBoardSessionActivity[];
   readonly coverage: RepositoryBoardCoverage;
   readonly issues: readonly SnapshotIssue[];
 }

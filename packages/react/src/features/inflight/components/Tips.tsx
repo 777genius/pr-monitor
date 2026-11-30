@@ -247,7 +247,7 @@ export function ActivityTip({ session, burst, pr }: { session: Session; burst: [
     <Tip
       mark={{ kind: "activity" }}
       title={session.title}
-      state={now ? "working now" : session.state === "running" ? "on another branch now" : "idle now"}
+      state={now ? "working now" : session.state === "running" ? "on another branch now" : session.state === "unknown" ? "live state unknown" : "idle now"}
       lead={
         now
           ? `Working on this branch now, for ${formatDuration(to - from)} so far, since ${formatClock(from)}.`
