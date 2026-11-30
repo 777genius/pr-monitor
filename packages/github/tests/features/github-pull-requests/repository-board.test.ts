@@ -40,7 +40,7 @@ function ok(body: unknown): GitHubResponse {
 function details(id: string, threadPageHasNext = false): unknown {
   return {
     id,
-    mergeQueueEntry: { id: "queue-1", position: 2, state: "QUEUED", estimatedTimeToMerge: "PT4M" },
+    mergeQueueEntry: { id: "queue-1", position: 2, state: "QUEUED", estimatedTimeToMerge: 240 },
     reviewThreads: {
       totalCount: threadPageHasNext ? 101 : 1,
       pageInfo: { hasNextPage: threadPageHasNext },
@@ -125,6 +125,7 @@ await test("repository board keeps every open PR and only the recent closed/merg
   assert.equal(result.value.repositoryId, "repository-node-1");
   assert.equal(result.value.pullRequests[0]?.headRepositoryId, "head-repo-1");
   assert.equal(result.value.pullRequests[0]?.queue?.position, 2);
+  assert.equal(result.value.pullRequests[0]?.queue?.estimatedTimeToMerge, 240);
   assert.equal(result.value.pullRequests[0]?.reviewThreads[0]?.comments[0]?.author, "reviewer");
   assert.equal(result.value.pullRequests[0]?.timeline[0]?.kind, "enqueued");
   assert.equal(result.value.coverage.openPullRequests, "complete");
