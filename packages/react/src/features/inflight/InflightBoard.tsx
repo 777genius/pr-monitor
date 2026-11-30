@@ -184,7 +184,16 @@ export function InflightBoard({ snapshot: snap, refresh, loadError = null, onRef
   const runPr = run ? rows.find((r) => r.pr.number === run.pr)?.pr : undefined;
   const runSpan = runPr?.spans.find((s) => s.start === run?.spanStart);
   return (
-    <div className="inflight-board" ref={rootRef} tabIndex={-1}>
+    <div
+      className="inflight-board"
+      ref={rootRef}
+      tabIndex={-1}
+      onPointerDown={(event) => {
+        const target = event.target as HTMLElement;
+        if (!target.closest("button, a, input, textarea, select, [contenteditable=true]"))
+          rootRef.current?.focus({ preventScroll: true });
+      }}
+    >
     <ExternalLinkProvider value={onOpenUrl}>
     <SnapshotContext.Provider value={snap}>
       <TopBar
