@@ -474,7 +474,7 @@ await test("local sessions and worktree evidence project independently for multi
   assert.equal(projected.sessions.length, 2);
   assert.equal(projected.prs[0]?.sessionIds.length, 1);
   assert.equal(projected.prs[1]?.sessionIds.length, 2);
-  assert.equal(projected.evidenceCoverage.agents, "complete");
+  assert.equal(projected.evidenceCoverage?.agents, "complete");
   assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "complete");
   assert.equal(projected.prs[1]?.evidenceCoverage?.agents, "complete");
   assert.equal(projected.prs[0]?.local?.worktree, "feature-worktree");
