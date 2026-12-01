@@ -321,8 +321,11 @@ function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnap
   if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return [];
   const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
   const wall = Date.parse(board.generatedAt);
-  const start = Date.parse(pr.createdAt);
-  if (!Number.isFinite(wall) || !Number.isFinite(start)) return [];
+  const createdAt = Date.parse(pr.createdAt);
+  const windowStart = Date.parse(board.windowStart);
+  const start = Math.max(createdAt, windowStart);
+  if (!Number.isFinite(wall) || !Number.isFinite(createdAt) || !Number.isFinite(windowStart) ||
+      !Number.isFinite(start)) return [];
   const registeredWorktrees = new Set(worktrees.map((local) => local.worktreeId));
   const sessions = (board.localSessions ?? []).filter((session) => {
     const observedAt = Date.parse(session.observedAt);
