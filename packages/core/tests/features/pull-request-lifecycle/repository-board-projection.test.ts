@@ -354,6 +354,12 @@ await test("local session activity is scoped to a unique tracked PR and does not
     costUsd: 0.12,
     tokens: 12_345,
     contextPct: 42,
+    events: [
+      { kind: "commit" as const, branch: item.headBranch, at: "2026-11-30T10:01:00Z", label: "git commit", ok: true, durationMs: 2_000 },
+      { kind: "push" as const, branch: item.headBranch, at: "2026-11-30T10:02:00Z", label: "git push", ok: false, durationMs: 3_000 },
+      { kind: "gate" as const, branch: item.headBranch, at: "2026-11-30T10:03:00Z", label: "tests", ok: true, durationMs: 4_000 },
+    ],
+    commands: [{ command: "tests", branch: item.headBranch, startedAt: "2026-11-30T10:04:00Z" }],
     observedAt: generatedAt,
   };
   const projected = projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [activity] }));
@@ -372,6 +378,15 @@ await test("local session activity is scoped to a unique tracked PR and does not
   assert.equal(projected.sessions[0]?.contextPct, 42);
   assert.deepEqual(projected.sessions[0]?.branchActivity[item.headBranch], [
     ["2026-11-30T10:00:00.000Z", "2026-11-30T10:05:00.000Z"],
+  ]);
+  assert.deepEqual(projected.prs[0]?.markers.filter((marker) => ["commit", "push", "gate"].includes(marker.kind))
+    .map((marker) => [marker.kind, marker.label, marker.ok]), [
+      ["commit", "git commit", true],
+      ["push", "git push", false],
+      ["gate", "tests", true],
+    ]);
+  assert.deepEqual(projected.prs[0]?.local?.agentCommands, [
+    { command: "tests", startedAt: "2026-11-30T10:04:00Z" },
   ]);
   const other = { ...activity, worktreeId: "other-worktree" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [other] })).sessions.length, 0);
@@ -402,7 +417,7 @@ await test("local sessions and worktree evidence project independently for multi
     title: "Feature work", folder: "repo", branch: "feature", state: "unknown" as const, model: null,
     start: firstActivity[0]![0], end: firstActivity[0]![1], activity: firstActivity,
     branchActivity: { feature: firstActivity }, lastWords: null, recent: [], activityState: null,
-    costUsd: null, tokens: null, contextPct: null, observedAt: generatedAt,
+    costUsd: null, tokens: null, contextPct: null, linkedPullRequestNumbers: [7, 8], observedAt: generatedAt,
   };
   const secondSession = {
     id: "session-second", worktreeId: secondWorktree.worktreeId, tool: "opencode" as const,
@@ -412,13 +427,20 @@ await test("local sessions and worktree evidence project independently for multi
     costUsd: null, tokens: null, contextPct: null, observedAt: generatedAt,
   };
   const projected = projectRepositoryBoardToInflight(board([first, second], {
+    coverage: {
+      openPullRequests: "complete", historyPullRequests: "complete", metadata: "complete",
+      reviewThreads: "complete", timeline: "complete", localWorktrees: "complete", localSessions: "complete",
+    },
     localWorktree: firstWorktree,
     localWorktrees: [firstWorktree, secondWorktree],
     localSessions: [firstSession, secondSession],
   }));
   assert.equal(projected.sessions.length, 2);
   assert.equal(projected.prs[0]?.sessionIds.length, 1);
-  assert.equal(projected.prs[1]?.sessionIds.length, 1);
+  assert.equal(projected.prs[1]?.sessionIds.length, 2);
+  assert.equal(projected.evidenceCoverage.agents, "complete");
+  assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "complete");
+  assert.equal(projected.prs[1]?.evidenceCoverage?.agents, "complete");
   assert.equal(projected.prs[0]?.local?.worktree, "feature-worktree");
   assert.equal(projected.prs[1]?.local?.worktree, "second-worktree");
   assert.equal(projected.prs[1]?.local?.unpushed, 1);
