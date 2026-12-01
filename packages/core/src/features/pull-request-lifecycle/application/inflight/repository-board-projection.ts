@@ -295,11 +295,63 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
       });
       for (const { row } of linkedRows) {
         if (!row.sessionIds.includes(id)) row.sessionIds.push(id);
-        if (row.evidenceCoverage) row.evidenceCoverage.agents = "partial";
+        if (row.evidenceCoverage) row.evidenceCoverage.agents = board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial"
+        ? "partial"
+        : board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete"
+          ? "complete"
+          : "unavailable";
       }
     }
   }
   return sessions;
+}
+
+function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightMarker[] {
+  if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return [];
+  const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
+  const exactWorktrees = worktrees.filter((candidate) =>
+    candidate.branch === pr.headBranch &&
+    candidate.upstream?.ref === `origin/${pr.headBranch}` &&
+    candidate.upstream.sha.toLowerCase() === pr.headSha.toLowerCase());
+  const wall = Date.parse(board.generatedAt);
+  const start = Date.parse(pr.createdAt);
+  const sessions = (board.localSessions ?? []).filter((session) => {
+    const observedAt = Date.parse(session.observedAt);
+    if (!Number.isFinite(observedAt) || observedAt > wall + 5_000 || wall - observedAt > 2 * 60_000) return false;
+    const explicitlyLinked = session.linkedPullRequestNumbers?.includes(pr.number) === true;
+    const branchLinked = session.branch === pr.headBranch || Object.hasOwn(session.branchActivity, pr.headBranch);
+    return explicitlyLinked || branchLinked;
+  });
+  const allowedWorktrees = new Set([
+    ...exactWorktrees.map((local) => local.worktreeId),
+    ...sessions.filter((session) => session.linkedPullRequestNumbers?.includes(pr.number))
+      .map((session) => session.worktreeId),
+  ]);
+  if (!allowedWorktrees.size) return [];
+  const markers: InflightMarker[] = [];
+  const seen = new Set<string>();
+  for (const session of sessions) {
+    if (!allowedWorktrees.has(session.worktreeId)) continue;
+    const explicitlyLinked = session.linkedPullRequestNumbers?.includes(pr.number) === true;
+    for (const event of session.events ?? []) {
+      const at = Date.parse(event.at);
+      if ((!explicitlyLinked && event.branch !== pr.headBranch) ||
+          !Number.isFinite(at) || at < start || at > wall) continue;
+      const key = JSON.stringify([session.worktreeId, event.kind, event.at, event.label]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      markers.push({
+        kind: event.kind,
+        at: new Date(at).toISOString(),
+        label: event.label.slice(0, 80),
+        ok: event.ok,
+        ...(Number.isFinite(event.durationMs) && event.durationMs !== undefined && event.durationMs >= 0
+          ? { durationMs: Math.min(event.durationMs, 24 * 60 * 60 * 1_000) }
+          : {}),
+      });
+    }
+  }
+  return markers.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
 function workflowReports(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): NonNullable<InflightPr["workflowReports"]> {
@@ -361,7 +413,11 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
       queue: queueCoverage,
       production: "unavailable",
       reviews,
-      agents: "unavailable",
+      agents: board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial"
+        ? "partial"
+        : board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete"
+          ? "complete"
+          : "unavailable",
     },
     checkFailureNames,
     checkPending,
@@ -475,7 +531,11 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",
       production: board.production && registry.live.length ? "partial" : "unavailable",
       reviews: board.coverage.reviewThreads,
-      agents: sessions.length ? "partial" : "unavailable",
+      agents: board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial"
+        ? "partial"
+        : board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete"
+          ? "complete"
+          : "unavailable",
     },
   };
 }
