@@ -15,7 +15,9 @@ const topology = {
   ...projected,
   censusRoots: ["."],
   // Package-local asset preparation is executable build tooling, not production TS source.
-  toolingFiles: [...new Set([...projected.toolingFiles, "packages/react/scripts/copy-assets.mjs"])].sort(),
+  toolingFiles: [
+    ...new Set([...projected.toolingFiles, "packages/react/scripts/copy-assets.mjs"]),
+  ].toSorted(),
   derivedFrom: [
     { path: profilePath, sha256: createHash("sha256").update(profileBytes).digest("hex") },
   ],
