@@ -105,6 +105,8 @@ export interface RepositoryBoardCoverage {
   readonly localWorktrees?: Coverage;
   /** Native-only coverage of opt-in local session summaries. */
   readonly localSessions?: Coverage;
+  /** Native-only coverage of current-user agent process CWD observations. */
+  readonly localProcesses?: Coverage;
 }
 
 /** Native host observation of an admitted worktree; no filesystem paths or file names cross this boundary. */
@@ -162,6 +164,37 @@ export interface RepositoryBoardSessionCommand {
  * the admitted worktree; message previews are redacted. No absolute paths,
  * raw transcript, tool arguments, or process-liveness claims cross this boundary.
  */
+export type RepositoryBoardLocalProcessTool =
+  | "claude-code"
+  | "codex"
+  | "opencode"
+  | "cursor"
+  | "windsurf"
+  | "gemini"
+  | "kiro"
+  | "kimi"
+  | "pi"
+  | "copilot"
+  | "devin"
+  | "grok"
+  | "aider";
+
+export interface RepositoryBoardLocalProcessObservation {
+  readonly id: string;
+  readonly worktreeId: string;
+  readonly tool: RepositoryBoardLocalProcessTool;
+  readonly branch: string;
+  /** Relative to the admitted worktree; never an absolute path. */
+  readonly folder: string;
+  /** Redacted and capped at 200 characters; no raw command arguments are retained. */
+  readonly command: string;
+  /** Used only for PID/start-time validation inside the native boundary. */
+  readonly pid: number;
+  readonly startedAt: string;
+  readonly observedAt: string;
+  readonly source: "agent-teams" | "os";
+}
+
 export interface RepositoryBoardSessionActivity {
   readonly id: string;
   readonly worktreeId: string;
@@ -238,6 +271,8 @@ export interface RepositoryBoardSnapshot {
   /** All verified worktrees in the selected repository group; localWorktree remains the selected project. */
   readonly localWorktrees?: readonly RepositoryBoardWorktreeObservation[];
   readonly localSessions?: readonly RepositoryBoardSessionActivity[];
+  /** Opt-in current-user process CWD evidence, with PID/start-time identity kept host-side. */
+  readonly localProcesses?: readonly RepositoryBoardLocalProcessObservation[];
   readonly production?: RepositoryBoardProductionObservation;
   readonly coverage: RepositoryBoardCoverage;
   readonly issues: readonly SnapshotIssue[];
