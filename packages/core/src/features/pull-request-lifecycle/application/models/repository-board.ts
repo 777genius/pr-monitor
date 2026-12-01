@@ -166,6 +166,7 @@ export interface RepositoryBoardSessionActivity {
   readonly folder: string;
   readonly branch: string | null;
   /** Transcript-derived state, not a claim that the agent process is alive. */
+  /** Transcript-derived state, not process liveness. */
   readonly state: "running" | "idle" | "waiting" | "unknown";
   readonly model: string | null;
   readonly start: string;
