@@ -362,6 +362,11 @@ await test("local session activity is scoped to a unique tracked PR and does not
     observedAt: generatedAt,
   };
   const projected = projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [activity] }));
+  const legacyCollection = projectRepositoryBoardToInflight(board([item], {
+    localWorktree, localWorktrees: [], localSessions: [activity],
+  }));
+  assert.equal(legacyCollection.sessions.length, 1);
+  assert.equal(legacyCollection.prs[0]?.sessionIds.length, 1);
   assert.equal(projected.sessions[0]?.state, "unknown");
   assert.equal(projected.prs[0]?.sessionIds.length, 1);
   assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "partial");
