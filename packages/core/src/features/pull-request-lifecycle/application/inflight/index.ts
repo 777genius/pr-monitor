@@ -1,6 +1,25 @@
-import { CALIBRATED_STAGES, calibration, errorBand, type Sample } from "./upstream/src/lib/backtest.js";
-import { buildRows, deploys, fitWindow, groupRows, runningSpan, status, summarize } from "./upstream/src/lib/derive.js";
-import { buildFlow, estimateEnd, progressOf, remainingFor, typicalOf } from "./upstream/src/lib/flow.js";
+import {
+  CALIBRATED_STAGES,
+  calibration,
+  errorBand,
+  type Sample,
+} from "./upstream/src/lib/backtest.js";
+import {
+  buildRows,
+  deploys,
+  fitWindow,
+  groupRows,
+  runningSpan,
+  status,
+  summarize,
+} from "./upstream/src/lib/derive.js";
+import {
+  buildFlow,
+  estimateEnd,
+  progressOf,
+  remainingFor,
+  typicalOf,
+} from "./upstream/src/lib/flow.js";
 import { timeSplit } from "./upstream/src/lib/time-split.js";
 
 export type {
@@ -41,6 +60,7 @@ export type {
   SectionKey as InflightSectionKey,
   StackInfo as InflightStackInfo,
   Status as InflightStatus,
+  StatusContext as InflightStatusContext,
   StatusKind as InflightStatusKind,
   Summary as InflightSummary,
   SummaryPr as InflightSummaryPr,
@@ -54,8 +74,28 @@ export type {
   Progress as InflightProgress,
 } from "./upstream/src/lib/flow.js";
 export type { Sample as InflightCalibrationSample } from "./upstream/src/lib/backtest.js";
-export type { TimeSplit as InflightTimeSplit, Bucket as InflightTimeBucket } from "./upstream/src/lib/time-split.js";
-export { CALIBRATED_STAGES, calibration, errorBand, buildRows as buildInflightRows, deploys as inflightDeploys, fitWindow as fitInflightWindow, groupRows as groupInflightRows, runningSpan as inflightRunningSpan, status as inflightStatus, summarize as summarizeInflightRows, buildFlow as buildInflightFlow, estimateEnd as estimateInflightEnd, progressOf as inflightProgressOf, remainingFor as inflightRemainingFor, typicalOf as inflightTypicalOf, timeSplit as inflightTimeSplit };
+export type {
+  TimeSplit as InflightTimeSplit,
+  Bucket as InflightTimeBucket,
+} from "./upstream/src/lib/time-split.js";
+export {
+  CALIBRATED_STAGES,
+  calibration,
+  errorBand,
+  buildRows as buildInflightRows,
+  deploys as inflightDeploys,
+  fitWindow as fitInflightWindow,
+  groupRows as groupInflightRows,
+  runningSpan as inflightRunningSpan,
+  status as inflightStatus,
+  summarize as summarizeInflightRows,
+  buildFlow as buildInflightFlow,
+  estimateEnd as estimateInflightEnd,
+  progressOf as inflightProgressOf,
+  remainingFor as inflightRemainingFor,
+  typicalOf as inflightTypicalOf,
+  timeSplit as inflightTimeSplit,
+};
 
 export interface InflightStageCalibration {
   readonly factor: number;
@@ -68,19 +108,28 @@ export interface InflightStageCalibration {
  * Retains upstream fallback math while preventing an empty error-band sample
  * from being presented as a measured zero-second error.
  */
-export function inflightCalibrationEvidence(samples: readonly Sample[]): Readonly<Record<"checks" | "queue", InflightStageCalibration>> {
+export function inflightCalibrationEvidence(
+  samples: readonly Sample[],
+): Readonly<Record<"checks" | "queue", InflightStageCalibration>> {
   const values = [...samples];
   const factors = calibration(values);
   const bands = errorBand(values, factors);
-  return Object.fromEntries(CALIBRATED_STAGES.map((kind) => {
-    const count = values.filter((sample) => sample.kind === kind && sample.estimated - sample.at > 60_000).length;
-    return [kind, {
-      factor: factors[kind],
-      sampleCount: count,
-      errorBandSeconds: count > 0 ? bands[kind] : null,
-      confidence: count === 0 ? "uncalibrated" : count < 10 ? "low-sample" : "calibrated",
-    }];
-  })) as Readonly<Record<"checks" | "queue", InflightStageCalibration>>;
+  return Object.fromEntries(
+    CALIBRATED_STAGES.map((kind) => {
+      const count = values.filter(
+        (sample) => sample.kind === kind && sample.estimated - sample.at > 60_000,
+      ).length;
+      return [
+        kind,
+        {
+          factor: factors[kind],
+          sampleCount: count,
+          errorBandSeconds: count > 0 ? bands[kind] : null,
+          confidence: count === 0 ? "uncalibrated" : count < 10 ? "low-sample" : "calibrated",
+        },
+      ];
+    }),
+  ) as Readonly<Record<"checks" | "queue", InflightStageCalibration>>;
 }
 
 /** Original public Inflight names retained for the React presentation package. */
@@ -109,6 +158,7 @@ export type {
   SectionKey,
   StackInfo,
   Status,
+  StatusContext,
   StatusKind,
   Summary,
   SummaryPr,
@@ -121,10 +171,23 @@ export {
   remainingFor,
   typicalOf,
 } from "./upstream/src/lib/flow.js";
-export type { Estimate, Flow, FlowEdge, FlowNode, NodeStatus, Progress } from "./upstream/src/lib/flow.js";
+export type {
+  Estimate,
+  Flow,
+  FlowEdge,
+  FlowNode,
+  NodeStatus,
+  Progress,
+} from "./upstream/src/lib/flow.js";
 export { TOOL_NAME, agentOnBranch, leadSession, workingOn } from "./upstream/src/lib/tools.js";
 export { BACKTEST_CUTS } from "./upstream/src/lib/backtest.js";
-export { BUCKET_FILL, BUCKET_LABEL, BUCKET_SHORT, SPLIT_WINDOW_MS, timeSplit } from "./upstream/src/lib/time-split.js";
+export {
+  BUCKET_FILL,
+  BUCKET_LABEL,
+  BUCKET_SHORT,
+  SPLIT_WINDOW_MS,
+  timeSplit,
+} from "./upstream/src/lib/time-split.js";
 export type { Bucket, TimeSplit } from "./upstream/src/lib/time-split.js";
 
 export { projectRepositoryBoardToInflight } from "./repository-board-projection.js";
@@ -145,7 +208,15 @@ export function findInflightSpan(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-export { SECTION_MEANING, SUMMARY_MEANING, statusMeaning, waitingOn, STAGE_PHRASE, prStateLabel, agentAbsence } from "./upstream/src/lib/explain.js";
+export {
+  SECTION_MEANING,
+  SUMMARY_MEANING,
+  statusMeaning,
+  waitingOn,
+  STAGE_PHRASE,
+  prStateLabel,
+  agentAbsence,
+} from "./upstream/src/lib/explain.js";
 
 export { comparableJobHistory, historyForSpan } from "./upstream/src/lib/history.js";
 export { samples as inflightBacktestSamples } from "./upstream/src/lib/backtest.js";

@@ -1,4 +1,13 @@
-import type { Check, Coverage, PullRequestReader, PullRequestSummary, ReaderResult, RepositoryKey, SnapshotIssue, WorkflowRun } from "./snapshot.js";
+import type {
+  Check,
+  Coverage,
+  PullRequestReader,
+  PullRequestSummary,
+  ReaderResult,
+  RepositoryKey,
+  SnapshotIssue,
+  WorkflowRun,
+} from "./snapshot.js";
 
 export interface RepositoryBoardReviewComment {
   readonly id: string;
@@ -55,7 +64,15 @@ export interface RepositoryBoardDeployment {
   readonly createdAt: string;
   readonly statuses: readonly {
     readonly id: number;
-    readonly state: "error" | "failure" | "inactive" | "in_progress" | "queued" | "pending" | "success" | "unknown";
+    readonly state:
+      | "error"
+      | "failure"
+      | "inactive"
+      | "in_progress"
+      | "queued"
+      | "pending"
+      | "success"
+      | "unknown";
     readonly createdAt: string;
   }[];
   readonly coverage: Coverage;
@@ -87,7 +104,10 @@ export interface RepositoryBoardPullRequest extends PullRequestSummary {
     readonly checksCoverage?: Coverage;
     /** Fresh provider merge state confirmed after reading exact-head CI. Not a permission grant. */
     readonly mergeStateConfirmed?: boolean;
-    readonly deployments?: { readonly items: readonly RepositoryBoardDeployment[]; readonly coverage: Coverage };
+    readonly deployments?: {
+      readonly items: readonly RepositoryBoardDeployment[];
+      readonly coverage: Coverage;
+    };
     readonly coverage: Coverage;
     /** Source observation time; a retained older observation is history, not current CI. */
     readonly observedAt?: string;
@@ -117,7 +137,11 @@ export interface RepositoryBoardWorktreeObservation {
   readonly headSha: string;
   readonly upstream: { readonly ref: string; readonly sha: string; readonly ahead: number } | null;
   /** Optional local tracking evidence; projection verifies its SHA against GitHub. */
-  readonly defaultBase?: { readonly ref: string; readonly sha: string; readonly behind: number } | null;
+  readonly defaultBase?: {
+    readonly ref: string;
+    readonly sha: string;
+    readonly behind: number;
+  } | null;
   /** Native-only committed-tree preview. File names are local evidence, not GitHub data. */
   readonly conflictPreview?: {
     readonly headSha: string;
@@ -208,9 +232,7 @@ export interface RepositoryBoardSessionActivity {
   readonly start: string;
   readonly end: string;
   readonly activity: readonly (readonly [string, string])[];
-  readonly branchActivity: Readonly<
-    Record<string, readonly (readonly [string, string])[]>
-  >;
+  readonly branchActivity: Readonly<Record<string, readonly (readonly [string, string])[]>>;
   readonly lastWords: RepositoryBoardSessionMessage | null;
   readonly recent: readonly RepositoryBoardSessionMessage[];
   readonly activityState: "talking" | "tool" | "waiting" | null;
@@ -287,7 +309,9 @@ export interface RepositoryBoardReadRequest {
 }
 
 export interface RepositoryBoardReader {
-  readonly read: (request: RepositoryBoardReadRequest) => Promise<ReaderResult<RepositoryBoardSnapshot>>;
+  readonly read: (
+    request: RepositoryBoardReadRequest,
+  ) => Promise<ReaderResult<RepositoryBoardSnapshot>>;
 }
 
 /** The legacy list/get reader remains intact; repository-level evidence is an additive optional capability. */

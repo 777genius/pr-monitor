@@ -145,11 +145,24 @@ export interface Pr {
   checkFailureNames?: string[];
   checkPending?: boolean;
   /** Current execution outcomes survive missing timing geometry. */
-  workflowReports?: { key: string; label: string; status: string; conclusion: string | null; url: string; kind: "checks" | "verify" }[];
+  workflowReports?: {
+    key: string;
+    label: string;
+    status: string;
+    conclusion: string | null;
+    url: string;
+    kind: "checks" | "verify";
+  }[];
   /** Reported provider states only, not live-environment identity. */
   deploymentReports?: { id: number; environment: string; state: string; at: string | null }[];
   /** A selected target observation, never an inferred deployment timestamp. */
-  productionEvidence?: { environment: string; commit: string | null; observedAt: string; state: "observed-live" | "different-commit" | "unhealthy" | "unknown"; buildKey: string | null };
+  productionEvidence?: {
+    environment: string;
+    commit: string | null;
+    observedAt: string;
+    state: "observed-live" | "different-commit" | "unhealthy" | "unknown";
+    buildKey: string | null;
+  };
   queue: { position: number; state: string; etaSeconds: number | null } | null;
   spans: Span[];
   markers: Marker[];
@@ -158,7 +171,13 @@ export interface Pr {
   /** Present when an agent worktree on this machine has the branch checked out. */
   local: LocalBranch | null;
   /** The master run that shipped this PR, and the other PRs it shipped with. */
-  shippedBy: { runId: number; sha: string; url: string; withPrs: number[]; outcome: Outcome } | null;
+  shippedBy: {
+    runId: number;
+    sha: string;
+    url: string;
+    withPrs: number[];
+    outcome: Outcome;
+  } | null;
 }
 
 export interface StageMedians {
@@ -245,7 +264,16 @@ export interface RefreshState {
 }
 
 /** The production images, named the way the board shows them. */
-export type ImageKind = "api" | "voice" | "discord" | "slack" | "telegram" | "whatsapp" | "imessage" | "grafana" | "generic";
+export type ImageKind =
+  | "api"
+  | "voice"
+  | "discord"
+  | "slack"
+  | "telegram"
+  | "whatsapp"
+  | "imessage"
+  | "grafana"
+  | "generic";
 
 /** One image a master commit built, as the registry holds it. */
 export interface ImageBuild {

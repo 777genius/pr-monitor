@@ -31,7 +31,13 @@ export const BUCKET_FILL: Record<Bucket, string> = {
   shipping: "var(--ship)",
 };
 
-const BUCKET_OF: Partial<Record<Span["kind"], Bucket>> = { ready: "ready", checks: "checks", queue: "queue", verify: "shipping", deploy: "shipping" };
+const BUCKET_OF: Partial<Record<Span["kind"], Bucket>> = {
+  ready: "ready",
+  checks: "checks",
+  queue: "queue",
+  verify: "shipping",
+  deploy: "shipping",
+};
 
 export interface TimeSplit {
   totalMs: number;
@@ -54,33 +60,47 @@ export function timeSplit(prs: Pr[], now: number): TimeSplit {
     const add = (bucket: Bucket, start: number, end: number) => {
       const left = Math.max(start, from);
       const right = Math.min(end, now);
-      if (!Number.isFinite(left) || !Number.isFinite(right) || right <= left) {return;}
+      if (!Number.isFinite(left) || !Number.isFinite(right) || right <= left) {
+        return;
+      }
       events.push({ at: left, bucket, delta: 1 }, { at: right, bucket, delta: -1 });
     };
-    const timeline = pr.spans.filter((s) => s.kind !== "local").sort((a, b) => ms(a.start) - ms(b.start));
+    const timeline = pr.spans
+      .filter((s) => s.kind !== "local")
+      .toSorted((a, b) => ms(a.start) - ms(b.start));
     for (const s of timeline) {
       const bucket = BUCKET_OF[s.kind];
-      if (bucket && (hasText(s.end) || s.current !== false)) {add(bucket, ms(s.start), hasText(s.end) ? ms(s.end) : now);}
+      if (bucket && (hasText(s.end) || s.current !== false)) {
+        add(bucket, ms(s.start), hasText(s.end) ? ms(s.end) : now);
+      }
     }
     timeline.forEach((s, i) => {
-      if (s.outcome !== "failure" || !hasText(s.end)) {return;}
+      if (s.outcome !== "failure" || !hasText(s.end)) {
+        return;
+      }
       const next = timeline[i + 1];
-      if (next) {add("red", ms(s.end), ms(next.start));}
-      else if (pr.state === "open" && s.current !== false) {add("red", ms(s.end), now);}
+      if (next) {
+        add("red", ms(s.end), ms(next.start));
+      } else if (pr.state === "open" && s.current !== false) {
+        add("red", ms(s.end), now);
+      }
     });
     const active: Record<Bucket, number> = { ready: 0, checks: 0, queue: 0, red: 0, shipping: 0 };
-    events.sort((a, b) => a.at - b.at);
     let previous = from;
-    for (const event of events) {
+    for (const event of events.toSorted((a, b) => a.at - b.at)) {
       const bucket = precedence.find((candidate) => active[candidate] > 0);
-      if (bucket) {sums[bucket] += event.at - previous;}
+      if (bucket) {
+        sums[bucket] += event.at - previous;
+      }
       active[event.bucket] += event.delta;
       previous = event.at;
     }
   }
   const totalMs = Object.values(sums).reduce((a, b) => a + b, 0);
   const parts = (Object.keys(sums) as Bucket[])
-    .flatMap((bucket) => (sums[bucket] > 0 ? [{ bucket, ms: sums[bucket], share: sums[bucket] / totalMs }] : []))
-    .sort((a, b) => b.ms - a.ms);
+    .flatMap((bucket) =>
+      sums[bucket] > 0 ? [{ bucket, ms: sums[bucket], share: sums[bucket] / totalMs }] : [],
+    )
+    .toSorted((a, b) => b.ms - a.ms);
   return { totalMs, parts };
 }

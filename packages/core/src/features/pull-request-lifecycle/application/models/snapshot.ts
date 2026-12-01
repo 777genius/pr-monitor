@@ -79,7 +79,12 @@ export interface WorkflowRun {
   readonly headRepositoryId?: string;
   readonly repositoryDatabaseId?: number;
   readonly headRepositoryDatabaseId?: number;
-  readonly pullRequestRefs?: readonly { number: number; headSha: string; headRepositoryDatabaseId: number; baseRepositoryDatabaseId: number }[];
+  readonly pullRequestRefs?: readonly {
+    number: number;
+    headSha: string;
+    headRepositoryDatabaseId: number;
+    baseRepositoryDatabaseId: number;
+  }[];
   readonly definitionPath?: string;
   readonly definition?: {
     readonly commitSha: string;
@@ -142,7 +147,16 @@ export interface ReaderError {
 }
 
 export interface SnapshotIssue {
-  readonly section: "checks" | "workflows" | "jobs" | "reviews" | "head" | "repository" | "timeline" | "merge_queue" | "deployments";
+  readonly section:
+    | "checks"
+    | "workflows"
+    | "jobs"
+    | "reviews"
+    | "head"
+    | "repository"
+    | "timeline"
+    | "merge_queue"
+    | "deployments";
   readonly code: ReaderErrorKind | "truncated" | "head_changed" | "source_permission_missing";
   readonly message: string;
   readonly retryAt: string | null;

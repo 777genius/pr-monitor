@@ -46,7 +46,7 @@
     }
   ],
   "transforms": [
-    "Only relative TypeScript import suffixes were rewritten from .ts to .js for the producer's NodeNext build; algorithm bodies are otherwise unchanged.",
+    "Relative TypeScript imports use NodeNext .js specifiers. Imported functions were split into focused projection, status, grouping, forecast, flow-graph and timing modules to meet the existing maintained-source gates. Formatting, explicit null/boolean checks and non-mutating sorted copies preserve established behavior; evidence-aware changes are listed below. The new 0.2 status API accepts a named context object, and original source blob SHAs remain immutable provenance.",
     "The original React presentation was imported into @pr-monitor/react with relative .ts/.tsx imports rewritten to NodeNext .js specifiers, CSS selectors scoped under .inflight-board, per-project view preferences, and external links delegated to the host callback. Pure derive/flow/tools/time-split code is re-exported from Core rather than duplicated.",
     "The integration extends the imported model with explicit per-source evidence coverage and changes the projection only to suppress unsupported ETA or false 'nothing to deploy' claims while source evidence is unavailable.",
     "Run-specific graph evidence overrides legacy fixture definitions. Duplicate IDs and cyclic graphs fall back to observed jobs; ambiguous labels remain separate and missing duration history never marks a run overdue.",

@@ -1,3 +1,21 @@
+const historySpan = (
+  id: string,
+  cohort: string,
+  start: string,
+  end: string,
+  outcome: "success" | "failure" = "success",
+): InflightSpan => ({
+  id,
+  historyKey: cohort,
+  trainingEligible: true,
+  kind: "checks",
+  start,
+  end,
+  outcome,
+  label: "CI",
+  lanes: [{ id: "job-1", name: "test", start, end, outcome, url: "" }],
+});
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -57,23 +75,51 @@ await test("calibration confidence is metadata and never suppresses the upstream
 
 const graphAt = "2026-11-30T12:00:00.000Z";
 const graphNow = Date.parse(graphAt) + 120_000;
-const lane = (id: string, name: string) => ({ id, name, start: graphAt, end: null, outcome: "running" as const, url: "" });
-const definition = (id: string, label: string, needs: string[] = []): InflightWorkflowJob =>
-  ({ id, label, bases: [label], needs, gated: false, reusable: false });
-const span = (lanes: InflightSpan["lanes"], workflow?: InflightSpan["workflow"]): InflightSpan =>
-  ({ kind: "checks", start: graphAt, end: null, outcome: "running", label: "CI", ...(lanes === undefined ? {} : { lanes }), ...(workflow === undefined ? {} : { workflow }) });
+const lane = (id: string, name: string) => ({
+  id,
+  name,
+  start: graphAt,
+  end: null,
+  outcome: "running" as const,
+  url: "",
+});
+const definition = (id: string, label: string, needs: string[] = []): InflightWorkflowJob => ({
+  id,
+  label,
+  bases: [label],
+  needs,
+  gated: false,
+  reusable: false,
+});
+const span = (lanes: InflightSpan["lanes"], workflow?: InflightSpan["workflow"]): InflightSpan => ({
+  kind: "checks",
+  start: graphAt,
+  end: null,
+  outcome: "running",
+  label: "CI",
+  ...(lanes === undefined ? {} : { lanes }),
+  ...(workflow === undefined ? {} : { workflow }),
+});
 
 await test("run-specific unknown graph cannot inherit a different workflow definition", () => {
-  const graph = buildInflightFlow(span([lane("1", "build"), lane("2", "test")], null),
-    [definition("build", "build"), definition("test", "test", ["build"])], {}, graphNow);
+  const graph = buildInflightFlow(
+    span([lane("1", "build"), lane("2", "test")], null),
+    [definition("build", "build"), definition("test", "test", ["build"])],
+    {},
+    graphNow,
+  );
   assert.equal(graph.nodes.length, 2);
   assert.deepEqual(graph.edges, []);
   assert.deepEqual(estimateInflightEnd(graph, graphNow).overrunning, []);
 });
 
 await test("ambiguous duplicate labels keep distinct runtime jobs without fabricated edges", () => {
-  const graph = buildInflightFlow(span([lane("1", "test"), lane("2", "test")]),
-    [definition("a", "test"), definition("b", "test", ["a"])], {}, graphNow);
+  const graph = buildInflightFlow(
+    span([lane("1", "test"), lane("2", "test")]),
+    [definition("a", "test"), definition("b", "test", ["a"])],
+    {},
+    graphNow,
+  );
   assert.equal(graph.nodes.length, 2);
   assert.equal(new Set(graph.nodes.map((node) => node.id)).size, 2);
   assert.deepEqual(graph.edges, []);
@@ -84,7 +130,12 @@ await test("cyclic or duplicate-ID graphs fall back to observed jobs", () => {
     [definition("a", "build", ["b"]), definition("b", "test", ["a"])],
     [definition("a", "build"), definition("a", "test")],
   ]) {
-    const graph = buildInflightFlow(span([lane("1", "build"), lane("2", "test")], workflow), [], {}, graphNow);
+    const graph = buildInflightFlow(
+      span([lane("1", "build"), lane("2", "test")], workflow),
+      [],
+      {},
+      graphNow,
+    );
     assert.equal(graph.nodes.length, 2);
     assert.deepEqual(graph.edges, []);
     assert.equal(graph.layers, 1);
@@ -92,8 +143,27 @@ await test("cyclic or duplicate-ID graphs fall back to observed jobs", () => {
 });
 
 await test("valid run-specific diamond retains dependency edges and matrix grouping", () => {
-  const workflow = [definition("a", "build"), definition("b", "test", ["a"]), definition("c", "lint", ["a"]), definition("d", "finish", ["b", "c"])];
-  const graph = buildInflightFlow(span([lane("1", "build"), lane("2", "test (linux)"), lane("3", "test (windows)"), lane("4", "lint"), lane("5", "finish")], workflow), [], {}, graphNow);
+  const workflow = [
+    definition("a", "build"),
+    definition("b", "test", ["a"]),
+    definition("c", "lint", ["a"]),
+    definition("d", "finish", ["b", "c"]),
+  ];
+  const graph = buildInflightFlow(
+    span(
+      [
+        lane("1", "build"),
+        lane("2", "test (linux)"),
+        lane("3", "test (windows)"),
+        lane("4", "lint"),
+        lane("5", "finish"),
+      ],
+      workflow,
+    ),
+    [],
+    {},
+    graphNow,
+  );
   assert.equal(graph.nodes.length, 4);
   assert.equal(graph.edges.length, 4);
   assert.equal(graph.nodes.find((node) => node.id === "b")?.jobs.length, 2);
@@ -112,16 +182,25 @@ await test("run selection stays on the exact attempt when workflows share a star
 await test("source-backed job history excludes future runs, the target execution and unrelated workflows", async () => {
   const { comparableJobHistory, historyForSpan } = await import("../../../src/index.js");
   const at = Date.parse("2026-11-30T12:00:00Z");
-  const item = (id: string, cohort: string, start: string, end: string, outcome: "success" | "failure" = "success"): InflightSpan => ({
-    id, historyKey: cohort, trainingEligible: true, kind: "checks", start, end, outcome, label: "CI",
-    lanes: [{ id: "job-1", name: "test", start, end, outcome, url: "" }],
-  });
-  const prior = item("old", "cohort-a", "2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z");
-  const target = item("target", "cohort-a", "2026-11-30T11:00:00Z", "2026-11-30T11:05:00Z");
-  const future = item("future", "cohort-a", "2026-11-30T11:59:00Z", "2026-11-30T12:05:00Z");
-  const foreign = item("foreign", "cohort-b", "2026-11-30T09:00:00Z", "2026-11-30T09:10:00Z");
-  const failure = item("failed", "cohort-a", "2026-11-30T09:00:00Z", "2026-11-30T09:10:00Z", "failure");
-  const prs = [{ spans: [prior, target, future, foreign, failure, prior] }] as unknown as import("../../../src/index.js").InflightPullRequest[];
+  const prior = historySpan("old", "cohort-a", "2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z");
+  const target = historySpan("target", "cohort-a", "2026-11-30T11:00:00Z", "2026-11-30T11:05:00Z");
+  const future = historySpan("future", "cohort-a", "2026-11-30T11:59:00Z", "2026-11-30T12:05:00Z");
+  const foreign = historySpan(
+    "foreign",
+    "cohort-b",
+    "2026-11-30T09:00:00Z",
+    "2026-11-30T09:10:00Z",
+  );
+  const failure = historySpan(
+    "failed",
+    "cohort-a",
+    "2026-11-30T09:00:00Z",
+    "2026-11-30T09:10:00Z",
+    "failure",
+  );
+  const prs = [
+    { spans: [prior, target, future, foreign, failure, prior] },
+  ] as unknown as import("../../../src/index.js").InflightPullRequest[];
   const history = comparableJobHistory(prs, at, target.id);
   assert.deepEqual(historyForSpan(target, history)["checks:test"], [300]);
   assert.deepEqual(historyForSpan(foreign, history)["checks:test"], [600]);
