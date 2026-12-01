@@ -172,6 +172,12 @@ function readyEvidence(pr: RepositoryBoardPullRequest, board: RepositoryBoardSna
   return { ready: true, start: null };
 }
 
+function localAgentCoverage(board: RepositoryBoardSnapshot, hasSessions: boolean): "complete" | "partial" | "unavailable" {
+  if (board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete") return "complete";
+  if (board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial" || hasSessions) return "partial";
+  return "unavailable";
+}
+
 function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[]): InflightSnapshot["sessions"] {
   const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
   if (!worktrees.length || !board.localSessions?.length) return [];
@@ -295,11 +301,7 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
       });
       for (const { row } of linkedRows) {
         if (!row.sessionIds.includes(id)) row.sessionIds.push(id);
-        if (row.evidenceCoverage) row.evidenceCoverage.agents = board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial"
-        ? "partial"
-        : board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete"
-          ? "complete"
-          : "unavailable";
+        if (row.evidenceCoverage) row.evidenceCoverage.agents = localAgentCoverage(board, true);
       }
     }
   }
@@ -413,11 +415,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
       queue: queueCoverage,
       production: "unavailable",
       reviews,
-      agents: board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial"
-        ? "partial"
-        : board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete"
-          ? "complete"
-          : "unavailable",
+      agents: localAgentCoverage(board, board.localSessions?.length > 0),
     },
     checkFailureNames,
     checkPending,
@@ -531,11 +529,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",
       production: board.production && registry.live.length ? "partial" : "unavailable",
       reviews: board.coverage.reviewThreads,
-      agents: board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial"
-        ? "partial"
-        : board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete"
-          ? "complete"
-          : "unavailable",
+      agents: localAgentCoverage(board, board.localSessions?.length > 0),
     },
   };
 }
