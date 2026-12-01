@@ -384,6 +384,11 @@ await test("local session activity is scoped to a unique tracked PR and does not
       ["push", "git push", false],
       ["gate", "tests", true],
     ]);
+  const windowed = projectRepositoryBoardToInflight(board([item], {
+    windowStart: "2026-11-30T10:02:30.000Z", localWorktree, localSessions: [activity],
+  }));
+  assert.deepEqual(windowed.prs[0]?.markers.filter((marker) => ["commit", "push", "gate"].includes(marker.kind))
+    .map((marker) => marker.kind), ["gate"]);
   const other = { ...activity, worktreeId: "other-worktree" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [other] })).sessions.length, 0);
   assert.equal(projectRepositoryBoardToInflight(board([item, { ...item, number: 8 }], { localWorktree, localSessions: [activity] })).sessions.length, 0);
