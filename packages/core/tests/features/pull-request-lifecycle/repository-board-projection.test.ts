@@ -447,15 +447,20 @@ await test("local sessions and worktree evidence project independently for multi
     id: "session-feature", worktreeId: firstWorktree.worktreeId, tool: "claude-code" as const,
     title: "Feature work", folder: "repo", branch: "feature", state: "unknown" as const, model: null,
     start: firstActivity[0]![0], end: firstActivity[0]![1], activity: firstActivity,
-    branchActivity: { feature: firstActivity }, lastWords: null, recent: [], activityState: null,
-    costUsd: null, tokens: null, contextPct: null, linkedPullRequestNumbers: [7, 8], observedAt: generatedAt,
+    branchActivity: { feature: firstActivity, second: firstActivity }, lastWords: null, recent: [], activityState: null,
+    costUsd: null, tokens: null, contextPct: null, linkedPullRequestNumbers: [7],
+    events: [{
+      kind: "gate" as const, branch: "second", at: "2026-11-30T11:02:00Z",
+      label: "tests", ok: true, durationMs: 2_000,
+    }],
+    observedAt: generatedAt,
   };
   const secondSession = {
     id: "session-second", worktreeId: secondWorktree.worktreeId, tool: "opencode" as const,
     title: "Second work", folder: "repo", branch: "second", state: "unknown" as const, model: null,
     start: secondActivity[0]![0], end: secondActivity[0]![1], activity: secondActivity,
     branchActivity: { second: secondActivity }, lastWords: null, recent: [], activityState: null,
-    costUsd: null, tokens: null, contextPct: null, observedAt: generatedAt,
+    costUsd: null, tokens: null, contextPct: null, linkedPullRequestNumbers: [8], observedAt: generatedAt,
   };
   const projected = projectRepositoryBoardToInflight(board([first, second], {
     coverage: {
@@ -475,6 +480,8 @@ await test("local sessions and worktree evidence project independently for multi
   assert.equal(projected.prs[0]?.local?.worktree, "feature-worktree");
   assert.equal(projected.prs[1]?.local?.worktree, "second-worktree");
   assert.equal(projected.prs[1]?.local?.unpushed, 1);
+  assert.deepEqual(projected.prs[1]?.markers.filter((marker) => marker.kind === "gate")
+    .map((marker) => [marker.label, marker.ok]), [["tests", true]]);
 });
 
 await test("current failure remains visible when job completion geometry is unavailable", () => {
