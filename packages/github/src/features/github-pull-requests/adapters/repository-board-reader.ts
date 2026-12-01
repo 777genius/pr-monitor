@@ -150,7 +150,7 @@ function mapReviewThreads(value: unknown): {
   });
   const count = nullableNumber(connection.totalCount);
   const hasNextPage = page.hasNextPage === true;
-  const complete = !hasNextPage && count !== null && count === items.length;
+  const complete = !hasNextPage && count !== null && count === items.length && items.every((thread) => thread.commentsComplete);
   return { items, count, complete, hasNextPage, endCursor: nullableString(page.endCursor, 512) };
 }
 
@@ -224,7 +224,7 @@ export function createRepositoryBoardReader(options: GitHubReaderOptions): Repos
 /** Internal composition entrypoint for the REST/GraphQL shared grant coordinator. */
 export function createRepositoryBoardReaderFromSources(options: GitHubReaderOptions): RepositoryBoardReader {
   const now = options.now ?? (() => new Date().toISOString());
-  const maxPages = boundedLimit(options.maxBoardPages, 5, 40);
+  const maxPages = boundedLimit(options.maxBoardPages, 20, 40);
   const maxCalls = boundedLimit(options.maxBoardGraphQLCalls, 40, 40);
   const maxDetails = boundedLimit(options.maxBoardDetails, 900, 900);
   const maxReviewPages = boundedLimit(options.maxReviewPages, 10, 20);
