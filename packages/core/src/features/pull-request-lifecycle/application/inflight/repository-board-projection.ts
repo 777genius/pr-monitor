@@ -344,11 +344,9 @@ function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnap
   const seen = new Set<string>();
   for (const session of sessions) {
     if (!allowedWorktrees.has(session.worktreeId)) continue;
-    const explicitlyLinked = session.linkedPullRequestNumbers?.includes(pr.number) === true;
     for (const event of session.events ?? []) {
       const at = Date.parse(event.at);
-      if ((!explicitlyLinked && event.branch !== pr.headBranch) ||
-          !Number.isFinite(at) || at < start || at > wall) continue;
+      if (event.branch !== pr.headBranch || !Number.isFinite(at) || at < start || at > wall) continue;
       const key = JSON.stringify([session.worktreeId, event.kind, event.at, event.label]);
       if (seen.has(key)) continue;
       seen.add(key);
