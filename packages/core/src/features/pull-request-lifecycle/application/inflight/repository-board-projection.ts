@@ -233,7 +233,9 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
       .split("/")
       .filter((part) => part && part !== "." && part !== "..")
       .slice(-3)
-      .join("/") || local.label;
+      .join("/")
+      .replace(/[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]/g, "")
+      .slice(0, 120) || local.label;
     sessions.push({
       id,
       tool: source.tool,
