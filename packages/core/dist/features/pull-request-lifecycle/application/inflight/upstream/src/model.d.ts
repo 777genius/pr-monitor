@@ -1,0 +1,308 @@
+import type { ForecastCalibration, StageHistoryCohort, StageHistoryEvidence } from "./lib/history-evidence.js";
+export type Outcome = "success" | "failure" | "cancelled" | "running" | "queued";
+export type StageKind = "local" | "checks" | "ready" | "queue" | "verify" | "deploy";
+export type Tool = "conductor" | "claude-code" | "opencode" | "bb" | "local-session";
+export interface Lane {
+    /** Stable job identity within the run attempt, when supplied by the host. */
+    id?: string;
+    name: string;
+    start: string;
+    end: string | null;
+    outcome: Outcome;
+    url: string;
+}
+export interface Span {
+    /** Stable source identity; legacy upstream fixture spans may omit it. */
+    id?: string;
+    /** False for an earlier attempt; it remains in history but cannot decide the current status. */
+    current?: boolean;
+    /** Exact run-specific graph; null means definition evidence is unavailable. */
+    workflow?: WorkflowJob[] | null;
+    /** Comparable cohort: repository, workflow, definition blob, event and attempt class. */
+    historyKey?: string | null;
+    /** Source-backed histories are isolated from the legacy stage-name map. */
+    jobHistory?: Record<string, number[]>;
+    trainingEligible?: boolean;
+    calibration?: ForecastCalibration;
+    stageHistory?: StageHistoryCohort;
+    kind: StageKind;
+    start: string;
+    end: string | null;
+    outcome: Outcome;
+    label: string;
+    url?: string;
+    lanes?: Lane[];
+    /** Merge-queue span only: the PR whose group commit this run was built on. */
+    behindPr?: number;
+    /** Jobs this run skipped (nx affected, event conditions); they will never run, so they are not "left". */
+    skipped?: string[];
+}
+export type MarkerKind = "opened" | "commit" | "push" | "gate" | "enqueued" | "ejected" | "merged" | "deployed";
+export interface Marker {
+    kind: MarkerKind;
+    at: string;
+    label: string;
+    ok: boolean;
+    /** Local commands: how long the command (hooks included) ran. */
+    durationMs?: number;
+}
+export interface Session {
+    id: string;
+    tool: Tool;
+    title: string;
+    folder: string;
+    branch: string | null;
+    state: "running" | "idle" | "waiting" | "unknown";
+    model: string | null;
+    start: string;
+    end: string;
+    /** Contiguous bursts of agent activity (gaps over 10 minutes split them). */
+    activity: Array<[string, string]>;
+    /** The same bursts, split by the branch the session was on at the time. */
+    branchActivity: Record<string, Array<[string, string]>>;
+    url?: string;
+    /** The last thing the agent said in the chat, and when. */
+    lastWords: {
+        text: string;
+        at: string;
+    } | null;
+    /** The last few messages each way, oldest first. */
+    recent: Array<{
+        role: "user" | "agent";
+        text: string;
+        at: string;
+    }>;
+    /** What the agent is doing at the end of its transcript: talking, mid-tool, or waiting for a reply. */
+    activity_state: "talking" | "tool" | "waiting" | null;
+    costUsd: number | null;
+    tokens: number | null;
+    /** Share of the model's context window in use; near 100 means it is about to compact. */
+    contextPct: number | null;
+}
+/** The PR's branch on this machine, against what CI and master have seen. */
+/** A command an agent started that is still running, such as a test stack booting. */
+export interface AgentCommand {
+    command: string;
+    startedAt: string;
+}
+export interface LocalBranch {
+    worktree: string;
+    /**
+     * Agent commands running in this worktree now. A background agent's transcript goes quiet while a long command runs
+     * and its parent session reads idle, so a live process is the one sign that it is still working.
+     */
+    agentCommands: AgentCommand[];
+    /** Commits on this machine CI has not seen; null when the branch was never pushed. */
+    unpushed: number | null;
+    uncommitted: number;
+    behindMaster: number | null;
+    /** False when the upstream reference is missing or differs from the provider head. */
+    trackingVerified?: boolean;
+    /** Local status deliberately excludes nested submodule contents. */
+    submodulesExcluded?: boolean;
+    /** Files that would conflict merging into origin/master; empty when it merges cleanly. */
+    conflicts: string[];
+    mergeChecked: boolean;
+}
+export type NeedsYou = "ready-to-merge" | "failed-unattended" | "review-threads";
+export interface EvidenceCoverage {
+    checks: "complete" | "partial" | "unavailable";
+    queue: "complete" | "partial" | "unavailable";
+    production: "complete" | "partial" | "unavailable";
+    reviews: "complete" | "partial" | "unavailable";
+    agents: "complete" | "partial" | "unavailable";
+}
+export interface Pr {
+    number: number;
+    title: string;
+    url: string;
+    branch: string;
+    base: string;
+    state: "open" | "merged" | "closed";
+    isDraft: boolean;
+    createdAt: string;
+    mergedAt: string | null;
+    additions: number;
+    deletions: number;
+    changedFiles: number;
+    stackParent: number | null;
+    stackChildren: number[];
+    mergeState: string;
+    unresolvedThreads: number;
+    reviewThreadsComplete?: boolean;
+    evidenceCoverage?: EvidenceCoverage;
+    /** Commit status facts that may have no authoritative timing interval. */
+    checkFailureNames?: string[];
+    checkPending?: boolean;
+    /** Current execution outcomes survive missing timing geometry. */
+    workflowReports?: {
+        key: string;
+        label: string;
+        status: string;
+        conclusion: string | null;
+        url: string;
+        kind: "checks" | "verify";
+    }[];
+    /** Reported provider states only, not live-environment identity. */
+    deploymentReports?: {
+        id: number;
+        environment: string;
+        state: string;
+        at: string | null;
+    }[];
+    /** A selected target observation, never an inferred deployment timestamp. */
+    productionEvidence?: {
+        environment: string;
+        commit: string | null;
+        observedAt: string;
+        state: "observed-live" | "different-commit" | "unhealthy" | "unknown";
+        buildKey: string | null;
+    };
+    queue: {
+        position: number;
+        state: string;
+        etaSeconds: number | null;
+    } | null;
+    spans: Span[];
+    markers: Marker[];
+    sessionIds: string[];
+    needsYou: NeedsYou[];
+    /** Present when an agent worktree on this machine has the branch checked out. */
+    local: LocalBranch | null;
+    /** The master run that shipped this PR, and the other PRs it shipped with. */
+    shippedBy: {
+        runId: number;
+        sha: string;
+        url: string;
+        withPrs: number[];
+        outcome: Outcome;
+    } | null;
+}
+export interface StageMedians {
+    checks: number;
+    queue: number;
+    verify: number;
+    deploy: number;
+}
+/** One job as ci.yml declares it, enough to draw a run as its real dependency graph. */
+export interface WorkflowJob {
+    id: string;
+    /** The name a run shows for it, before any matrix or reusable-workflow suffix. */
+    label: string;
+    /** Every prefix a run's job name can start with to belong to this job. */
+    bases: string[];
+    needs: string[];
+    /** Runs only on some events or refs (master-only, PR-only), so absence is not "pending". */
+    gated: boolean;
+    reusable: boolean;
+}
+export interface Snapshot {
+    generatedAt: string;
+    windowStart: string;
+    repo: string;
+    prs: Pr[];
+    sessions: Session[];
+    /** Median seconds per stage over the last seven days of green runs. */
+    medians: StageMedians;
+    p90: StageMedians;
+    workflow: WorkflowJob[];
+    /** Seconds each green job took in the window, keyed "stage:job name", shortest first. */
+    jobDurations: Record<string, number[]>;
+    /** Multiplier on estimated time left that made last window's estimates unbiased, per stage. */
+    etaFactor: {
+        checks: number;
+        queue: number;
+    };
+    /** Seconds nine in ten calibrated estimates landed within. */
+    etaBand: {
+        checks: number;
+        queue: number;
+    };
+    /** When each source last reported, so the board can say when it is behind. */
+    sources: {
+        githubAt: string;
+        localAt: string;
+        githubError: string | null;
+    };
+    /** The board's own estimates from the last day, scored against what happened. */
+    accuracy: Accuracy;
+    registry: Registry;
+    evidenceCoverage?: EvidenceCoverage;
+    stageHistory?: StageHistoryEvidence;
+}
+/** How far the estimates the board showed were from what happened; positive bias means things landed later than shown. */
+export interface AccuracyScore {
+    estimates: number;
+    prs: number;
+    medianAbsSec: number;
+    p90AbsSec: number;
+    biasSec: number;
+}
+export interface Accuracy {
+    /** "Live in" times, scored when the PR went live. */
+    live: AccuracyScore | null;
+    /** When a PR's checks would finish, scored when they passed. */
+    checks: AccuracyScore | null;
+}
+/** One step of a GitHub refresh, as the server reports it while it runs. */
+export interface RefreshStep {
+    name: string;
+    /** A count or note: "42 PRs", "31 of 40 runs". */
+    detail: string | null;
+    start: string;
+    end: string | null;
+    /** Answered from the server's cache, without asking GitHub. */
+    cached: boolean;
+    failed: boolean;
+}
+export type RefreshTrigger = "startup" | "poll" | "webhook" | "button";
+/** The latest GitHub refresh, running or finished. */
+export interface RefreshState {
+    trigger: RefreshTrigger;
+    startedAt: string;
+    endedAt: string | null;
+    error: string | null;
+    steps: RefreshStep[];
+}
+/** The production images, named the way the board shows them. */
+export type ImageKind = "api" | "voice" | "discord" | "slack" | "telegram" | "whatsapp" | "imessage" | "grafana" | "generic";
+/** One image a master commit built, as the registry holds it. */
+export interface ImageBuild {
+    repo: string;
+    kind: ImageKind;
+    label: string;
+    tag: string;
+    digest: string;
+    createdAt: string | null;
+    sizeBytes: number | null;
+    platforms: string[];
+    /** Production runs this image now, by its health endpoint's commit where it has one, else the registry's :latest. */
+    live: boolean;
+    observationState?: "live" | "registry-latest" | "registry-other" | "not-current" | "unknown";
+}
+/**
+ * What production runs for one image. "health" is the service itself reporting the commit it runs; "registry" is the
+ * image :latest names, which the deploy moves only once it succeeds, so it lags a deploy in progress.
+ */
+export interface LiveImage {
+    repo: string;
+    kind: ImageKind;
+    label: string;
+    source: "health" | "registry";
+    observationOnly?: boolean;
+    observedAt?: string;
+    /** The commit it runs, as the health endpoint reports it; null where it has none. */
+    commit: string | null;
+    /** The health endpoint's own word ("online", "ok"), or why it could not be read. */
+    status: string | null;
+    healthy: boolean | null;
+    /** The release tag it was built as, when that build is in the window. */
+    tag: string | null;
+}
+export interface Registry {
+    /** Images each master commit built, keyed by the commit's full sha. */
+    builds: Record<string, ImageBuild[]>;
+    live: LiveImage[];
+    readAt: string;
+}
+//# sourceMappingURL=model.d.ts.map

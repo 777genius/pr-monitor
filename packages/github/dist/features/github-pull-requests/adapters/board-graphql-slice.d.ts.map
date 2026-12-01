@@ -1,0 +1,1 @@
+{"version":3,"file":"board-graphql-slice.d.ts","sourceRoot":"","sources":["../../../../src/features/github-pull-requests/adapters/board-graphql-slice.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,sBAAsB,EAAE,mBAAmB,EAAE,MAAM,gBAAgB,CAAC;AAKlF,sFAAsF;AACtF,wBAAgB,uBAAuB,CAAC,OAAO,EAAE,mBAAmB;;;EA6BnE"}
