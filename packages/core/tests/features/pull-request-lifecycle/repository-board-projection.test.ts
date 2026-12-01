@@ -359,7 +359,6 @@ await test("local session activity is scoped to a unique tracked PR and does not
       { kind: "push" as const, branch: item.headBranch, at: "2026-11-30T10:02:00Z", label: "git push", ok: false, durationMs: 3_000 },
       { kind: "gate" as const, branch: item.headBranch, at: "2026-11-30T10:03:00Z", label: "tests", ok: true, durationMs: 4_000 },
     ],
-    commands: [{ command: "tests", branch: item.headBranch, startedAt: "2026-11-30T10:04:00Z" }],
     observedAt: generatedAt,
   };
   const projected = projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [activity] }));
@@ -385,9 +384,6 @@ await test("local session activity is scoped to a unique tracked PR and does not
       ["push", "git push", false],
       ["gate", "tests", true],
     ]);
-  assert.deepEqual(projected.prs[0]?.local?.agentCommands, [
-    { command: "tests", startedAt: "2026-11-30T10:04:00Z" },
-  ]);
   const other = { ...activity, worktreeId: "other-worktree" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [other] })).sessions.length, 0);
   assert.equal(projectRepositoryBoardToInflight(board([item, { ...item, number: 8 }], { localWorktree, localSessions: [activity] })).sessions.length, 0);
@@ -395,6 +391,41 @@ await test("local session activity is scoped to a unique tracked PR and does not
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [stale] })).sessions.length, 0);
   const future = { ...activity, observedAt: "2026-11-30T12:00:06Z" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [future] })).sessions.length, 0);
+});
+
+await test("only fresh running sessions contribute transcript-backed pending commands", () => {
+  const item = pr({ headRepositoryId: "repo-node" });
+  const localWorktree = {
+    worktreeId: "local-worktree", label: "worktree", branch: item.headBranch,
+    headSha: item.headSha, upstream: { ref: `origin/${item.headBranch}`, sha: item.headSha, ahead: 0 },
+    uncommitted: 0, observedAt: generatedAt,
+  };
+  const activity = [["2026-11-30T11:50:00Z", "2026-11-30T11:59:00Z"]] as const;
+  const commandSession = {
+    id: "session-command", worktreeId: localWorktree.worktreeId, tool: "claude-code" as const,
+    title: "Local session", folder: "worktree", branch: item.headBranch, state: "running" as const, model: null,
+    start: activity[0]![0], end: activity[0]![1], activity,
+    branchActivity: { [item.headBranch]: activity }, lastWords: null, recent: [], activityState: "tool" as const,
+    costUsd: null, tokens: null, contextPct: null, observedAt: generatedAt,
+    commands: [{ command: "quality check", branch: item.headBranch, startedAt: "2026-11-30T11:58:00Z" }],
+  };
+  const coverage = {
+    openPullRequests: "complete" as const, historyPullRequests: "complete" as const,
+    metadata: "complete" as const, reviewThreads: "complete" as const, timeline: "complete" as const,
+    localWorktrees: "complete" as const, localSessions: "complete" as const,
+  };
+  const running = projectRepositoryBoardToInflight(board([item], {
+    coverage, localWorktree, localWorktrees: [localWorktree], localSessions: [commandSession],
+  }));
+  assert.deepEqual(running.prs[0]?.local?.agentCommands, [
+    { command: "quality check", startedAt: "2026-11-30T11:58:00Z" },
+  ]);
+  assert.equal(running.prs[0]?.evidenceCoverage?.agents, "complete");
+  const stale = projectRepositoryBoardToInflight(board([item], {
+    coverage, localWorktree, localWorktrees: [localWorktree],
+    localSessions: [{ ...commandSession, state: "unknown" as const }],
+  }));
+  assert.deepEqual(stale.prs[0]?.local?.agentCommands, []);
 });
 
 await test("local sessions and worktree evidence project independently for multiple PR branches", () => {
