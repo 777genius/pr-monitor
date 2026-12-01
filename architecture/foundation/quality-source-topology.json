@@ -1,11 +1,31 @@
 {
   "schemaVersion": 1,
-  "censusRoots": ["."],
-  "packageRoots": [".", "packages/core", "packages/github", "packages/react"],
-  "sourceRoots": ["packages/core/src", "packages/github/src", "packages/react/src"],
-  "testRoots": ["packages/core/tests", "packages/github/tests", "packages/react/tests"],
-  "excludedRoots": [".test-build", "artifacts"],
-  "toolingFiles": [],
+  "censusRoots": [
+    "."
+  ],
+  "packageRoots": [
+    ".",
+    "packages/core",
+    "packages/github",
+    "packages/react"
+  ],
+  "sourceRoots": [
+    "packages/core/src",
+    "packages/github/src",
+    "packages/react/src"
+  ],
+  "testRoots": [
+    "packages/core/tests",
+    "packages/github/tests",
+    "packages/react/tests"
+  ],
+  "excludedRoots": [
+    ".test-build",
+    "artifacts"
+  ],
+  "toolingFiles": [
+    "packages/react/scripts/copy-assets.mjs"
+  ],
   "derivedFrom": [
     {
       "path": "architecture/foundation/feature-modules.json",

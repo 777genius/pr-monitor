@@ -448,6 +448,94 @@ await test("only fresh running sessions contribute transcript-backed pending com
   assert.deepEqual(stale.prs[0]?.local?.agentCommands, []);
 });
 
+await test("fresh native process observations are scoped to the exact worktree and keep host identity private", () => {
+  const item = pr({ headRepositoryId: "repo-node" });
+  const localWorktree = {
+    worktreeId: "local-worktree", label: "worktree", branch: item.headBranch,
+    headSha: item.headSha, upstream: { ref: `origin/${item.headBranch}`, sha: item.headSha, ahead: 0 },
+    uncommitted: 0, observedAt: "2026-11-30T11:58:00Z",
+  };
+  const valid = {
+    id: "pid-12345-start", worktreeId: localWorktree.worktreeId,
+    tool: "claude-code" as const, branch: item.headBranch, folder: "src/features",
+    command: "pnpm test --filter pr-monitor", pid: 12345,
+    startedAt: "2026-11-30T11:58:30Z", observedAt: "2026-11-30T11:59:30Z", source: "os" as const,
+  };
+  const rejected = [
+    { ...valid, id: "wrong-worktree", worktreeId: "other-worktree" },
+    { ...valid, id: "wrong-branch", branch: "another-branch" },
+    { ...valid, id: "invalid-pid", pid: 0 },
+    { ...valid, id: "stale", observedAt: "2026-11-30T11:57:59Z" },
+    { ...valid, id: "future-observation", observedAt: "2026-11-30T12:00:06Z" },
+    { ...valid, id: "before-pr", startedAt: "2026-11-29T09:59:59Z" },
+    { ...valid, id: "future-start", startedAt: "2026-11-30T12:00:01Z" },
+    { ...valid, id: "empty-command", command: "  " },
+  ];
+  const coverage = {
+    openPullRequests: "complete" as const, historyPullRequests: "complete" as const,
+    metadata: "complete" as const, reviewThreads: "complete" as const, timeline: "complete" as const,
+    localWorktrees: "complete" as const, localSessions: "unavailable" as const, localProcesses: "complete" as const,
+  };
+  const projected = projectRepositoryBoardToInflight(board([item], {
+    coverage, localWorktree, localWorktrees: [localWorktree], localProcesses: [valid, ...rejected],
+  }));
+  assert.deepEqual(projected.prs[0]?.local?.agentCommands, [
+    { command: "claude-code: pnpm test --filter pr-monitor", startedAt: valid.startedAt },
+  ]);
+  assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "complete");
+  assert.equal(projected.sources.localAt, valid.observedAt);
+  const serialized = JSON.stringify(projected);
+  assert.equal(serialized.includes('"pid":12345'), false);
+  assert.equal(serialized.includes(valid.id), false);
+  assert.equal(serialized.includes(valid.folder), false);
+});
+
+await test("native process commands are deduplicated, bounded, and contribute partial evidence when coverage is incomplete", () => {
+  const item = pr({ headRepositoryId: "repo-node" });
+  const localWorktree = {
+    worktreeId: "local-worktree", label: "worktree", branch: item.headBranch,
+    headSha: item.headSha, upstream: { ref: `origin/${item.headBranch}`, sha: item.headSha, ahead: 0 },
+    uncommitted: 0, observedAt: generatedAt,
+  };
+  const base = {
+    worktreeId: localWorktree.worktreeId, tool: "claude-code" as const,
+    branch: item.headBranch, folder: "worktree", pid: 100,
+    observedAt: generatedAt, source: "os" as const,
+  };
+  const first = {
+    ...base, id: "process-0", command: "command-0", startedAt: "2026-11-30T11:40:00Z",
+  };
+  const duplicate = { ...first, id: "process-duplicate", pid: 999 };
+  const deduped = projectRepositoryBoardToInflight(board([item], {
+    localWorktree, localWorktrees: [localWorktree], localProcesses: [first, duplicate],
+  }));
+  assert.deepEqual(deduped.prs[0]?.local?.agentCommands, [
+    { command: "claude-code: command-0", startedAt: first.startedAt },
+  ]);
+  const many = Array.from({ length: 12 }, (_, index) => ({
+    ...base,
+    id: `process-${index}`,
+    pid: 100 + index,
+    command: `command-${index}-${"x".repeat(100)}`,
+    startedAt: new Date(Date.parse("2026-11-30T11:40:00Z") + index * 1_000).toISOString(),
+  }));
+  const limited = projectRepositoryBoardToInflight(board([item], {
+    localWorktree, localWorktrees: [localWorktree], localProcesses: many,
+  }));
+  const commands = limited.prs[0]?.local?.agentCommands ?? [];
+  assert.equal(commands.length, 10);
+  assert.ok(commands.every((command) => command.command.length <= 80));
+  const partial = projectRepositoryBoardToInflight(board([item], {
+    coverage: {
+      openPullRequests: "complete", historyPullRequests: "complete", metadata: "complete",
+      reviewThreads: "complete", timeline: "complete", localWorktrees: "complete",
+      localSessions: "unavailable", localProcesses: "unavailable",
+    },
+    localWorktree, localWorktrees: [localWorktree], localProcesses: [first],
+  }));
+  assert.equal(partial.prs[0]?.evidenceCoverage?.agents, "partial");
+});
+
 await test("local sessions and worktree evidence project independently for multiple PR branches", () => {
   const first = pr({ number: 7, headRepositoryId: "repo-node", headBranch: "feature", headSha: "a".repeat(40) });
   const second = pr({ number: 8, headRepositoryId: "repo-node", headBranch: "second", headSha: "d".repeat(40) });

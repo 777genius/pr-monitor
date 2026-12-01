@@ -201,6 +201,23 @@ function observedWorktrees(board: RepositoryBoardSnapshot): NonNullable<Reposito
     : board.localWorktree ? [board.localWorktree] : [];
 }
 
+function hasLocalAgentEvidence(board: RepositoryBoardSnapshot): boolean {
+  return (board.localSessions?.length ?? 0) > 0 || (board.localProcesses?.length ?? 0) > 0;
+}
+
+function latestLocalObservationAt(board: RepositoryBoardSnapshot): string {
+  const generated = Date.parse(board.generatedAt);
+  const observations = [
+    board.localWorktree?.observedAt,
+    ...(board.localWorktrees ?? []).map((worktree) => worktree.observedAt),
+    ...(board.localSessions ?? []).map((session) => session.observedAt),
+    ...(board.localProcesses ?? []).map((process) => process.observedAt),
+  ].filter((value): value is string =>
+    typeof value === "string" && Number.isFinite(Date.parse(value)) && Date.parse(value) <= generated + 5_000,
+  );
+  return observations.sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? "";
+}
+
 function localAgentCoverage(board: RepositoryBoardSnapshot, hasEvidence: boolean): "complete" | "partial" | "unavailable" {
   if (board.coverage.localSessions === "partial" ||
       board.coverage.localWorktrees === "partial" ||
@@ -461,7 +478,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
       queue: queueCoverage,
       production: "unavailable",
       reviews,
-      agents: localAgentCoverage(board, (board.localSessions?.length ?? 0) > 0),
+      agents: localAgentCoverage(board, hasLocalAgentEvidence(board)),
     },
     checkFailureNames,
     checkPending,
@@ -565,7 +582,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
     etaBand: { checks: 0, queue: 0 },
     sources: {
       githubAt: board.githubObservedAt ?? board.generatedAt,
-      localAt: board.localWorktree?.observedAt ?? "",
+      localAt: latestLocalObservationAt(board),
       githubError: partial ? "Some repository evidence is partial." : null,
     },
     accuracy: { live: null, checks: null },
@@ -575,7 +592,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",
       production: board.production && registry.live.length ? "partial" : "unavailable",
       reviews: board.coverage.reviewThreads,
-      agents: localAgentCoverage(board, (board.localSessions?.length ?? 0) > 0),
+      agents: localAgentCoverage(board, hasLocalAgentEvidence(board)),
     },
   };
 }

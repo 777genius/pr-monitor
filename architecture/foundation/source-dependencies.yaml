@@ -12,6 +12,7 @@ governedRoots:
   - packages/github/tests
   - packages/react/src
   - packages/react/tests
+  - packages/react/scripts
   - tools
 boundaries:
   - id: core.module
@@ -270,6 +271,7 @@ boundaries:
   - id: tooling
     roots:
       - tools
+      - packages/react/scripts
     dependencyMode: development
     allow:
       boundaries: []
@@ -284,6 +286,7 @@ boundaries:
         - "@pr-monitor/core"
         - "@pr-monitor/github"
         - "@pr-monitor/react"
+        - simple-icons
         - react
         - react-dom
       builtins:
@@ -297,5 +300,6 @@ boundaries:
         - node:module
         - node:test
         - node:url
-      runtimeReferences: []
+      runtimeReferences:
+        - ../dist/features/inflight/lib/claude-code-mark.js
     entrypoints: []
