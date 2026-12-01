@@ -97,7 +97,7 @@ function ciSpans(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot)
 
 function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr["local"] {
   if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return null;
-  const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
+  const worktrees = observedWorktrees(board);
   const branchMatches = worktrees.filter((candidate) => candidate.branch === pr.headBranch);
   const exactMatches = branchMatches.filter((candidate) =>
     candidate.upstream?.ref === `origin/${pr.headBranch}` &&
@@ -172,6 +172,12 @@ function readyEvidence(pr: RepositoryBoardPullRequest, board: RepositoryBoardSna
   return { ready: true, start: null };
 }
 
+function observedWorktrees(board: RepositoryBoardSnapshot): NonNullable<RepositoryBoardSnapshot["localWorktrees"]> {
+  return board.localWorktrees?.length
+    ? board.localWorktrees
+    : board.localWorktree ? [board.localWorktree] : [];
+}
+
 function localAgentCoverage(board: RepositoryBoardSnapshot, hasSessions: boolean): "complete" | "partial" | "unavailable" {
   if (board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete") return "complete";
   if (board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial" || hasSessions) return "partial";
@@ -179,7 +185,7 @@ function localAgentCoverage(board: RepositoryBoardSnapshot, hasSessions: boolean
 }
 
 function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[]): InflightSnapshot["sessions"] {
-  const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
+  const worktrees = observedWorktrees(board);
   if (!worktrees.length || !board.localSessions?.length) return [];
   const now = Date.parse(board.generatedAt);
   const sessions: InflightSnapshot["sessions"] = [];
@@ -319,7 +325,7 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
 
 function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightMarker[] {
   if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return [];
-  const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
+  const worktrees = observedWorktrees(board);
   const wall = Date.parse(board.generatedAt);
   const createdAt = Date.parse(pr.createdAt);
   const windowStart = Date.parse(board.windowStart);
