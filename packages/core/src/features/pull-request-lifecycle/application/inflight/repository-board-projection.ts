@@ -129,7 +129,7 @@ function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnaps
     trackingVerified,
     submodulesExcluded: true,
     agentCommands: (board.localSessions ?? [])
-      .filter((session) => session.worktreeId === local.worktreeId &&
+      .filter((session) => session.worktreeId === local.worktreeId && session.state === "running" &&
         Number.isFinite(Date.parse(session.observedAt)) &&
         Date.parse(session.observedAt) <= Date.parse(board.generatedAt) + 5_000 &&
         Date.parse(board.generatedAt) - Date.parse(session.observedAt) <= 2 * 60_000)
