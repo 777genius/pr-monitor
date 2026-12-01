@@ -1,3 +1,4 @@
+import { hasText } from "../lib/values.js";
 import { Hint } from "./Text.js";
 import { Tip } from "./Tips.js";
 import type { SummaryPr } from "../lib/derive.js";
@@ -11,7 +12,9 @@ const pct = (share: number) => `${Math.round(share * 100)}%`;
 /** Where the last day's PR time went, as one thin bar and its biggest share. */
 export function TimeSplitChip({ split }: { split: TimeSplit }) {
   const top = split.parts[0];
-  if (!top) return null;
+  if (!top) {
+    return null;
+  }
   return (
     <Hint
       className="tb-block tb-split"
@@ -45,8 +48,12 @@ export function TimeSplitChip({ split }: { split: TimeSplit }) {
 
 const bias = (s: AccuracyScore) => {
   const b = Math.round(s.biasSec / 60);
-  if (b === 0) return "on time, on balance";
-  return b > 0 ? `lands ${formatDuration(s.biasSec * 1000)} later than shown, on balance` : `lands ${formatDuration(-s.biasSec * 1000)} earlier than shown, on balance`;
+  if (b === 0) {
+    return "on time, on balance";
+  }
+  return b > 0
+    ? `lands ${formatDuration(s.biasSec * 1000)} later than shown, on balance`
+    : `lands ${formatDuration(-s.biasSec * 1000)} earlier than shown, on balance`;
 };
 
 function ScoreBlock({ title, score }: { title: string; score: AccuracyScore }) {
@@ -82,7 +89,9 @@ export function AccuracyChip({ accuracy }: { accuracy: Accuracy }) {
           title="How good the estimates were, last 24 hours"
           list={[
             accuracy.live && <ScoreBlock key="live" title="Live in" score={accuracy.live} />,
-            accuracy.checks && <ScoreBlock key="checks" title="Checks done in" score={accuracy.checks} />,
+            accuracy.checks && (
+              <ScoreBlock key="checks" title="Checks done in" score={accuracy.checks} />
+            ),
           ].filter(Boolean)}
           hint={
             head
@@ -92,7 +101,9 @@ export function AccuracyChip({ accuracy }: { accuracy: Accuracy }) {
         />
       }
     >
-      <span className="tb-sub num">{head ? `±${formatDuration(head.medianAbsSec * 1000)}` : "unscored"}</span>
+      <span className="tb-sub num">
+        {head ? `±${formatDuration(head.medianAbsSec * 1000)}` : "unscored"}
+      </span>
     </Hint>
   );
 }
@@ -102,8 +113,16 @@ export function FreshnessStamp({ fresh, now }: { fresh: Freshness; now: number }
   const problem = fresh.problems[0];
   return (
     <Hint
-      className={`tb-stamp num${problem ? " tb-behind" : ""}`}
-      content={<Tip title={problem ? "Some data is behind" : "Everything is current"} list={fresh.problems.map((p) => <div key={p}>{p}</div>)} facts={fresh.sources} />}
+      className={`tb-stamp num${hasText(problem) ? " tb-behind" : ""}`}
+      content={
+        <Tip
+          title={hasText(problem) ? "Some data is behind" : "Everything is current"}
+          list={fresh.problems.map((p) => (
+            <div key={p}>{p}</div>
+          ))}
+          facts={fresh.sources}
+        />
+      }
     >
       {problem ?? `as of ${formatClock(now)}`}
     </Hint>

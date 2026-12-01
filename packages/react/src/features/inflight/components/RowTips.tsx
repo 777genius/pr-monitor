@@ -1,3 +1,4 @@
+import { hasNonZeroNumber, hasText } from "../lib/values.js";
 import { Loading03Icon } from "@theexperiencecompany/gaia-icons/solid-rounded";
 import type { ReactNode } from "react";
 import { useSnapshot } from "../lib/context.js";
@@ -29,7 +30,13 @@ function AgentLine({ session, pr }: { session: Session; pr: Pr }) {
     <div className="tip-agent">
       <ToolIcon tool={session.tool} size={14} />
       <span className="truncate">{session.title}</span>
-      <span className="tip-dim num">{here ? "working now" : session.state === "unknown" ? "live state unknown" : `idle since ${formatClock(ms(session.end))}`}</span>
+      <span className="tip-dim num">
+        {here
+          ? "working now"
+          : session.state === "unknown"
+            ? "live state unknown"
+            : `idle since ${formatClock(ms(session.end))}`}
+      </span>
     </div>
   );
 }
@@ -43,20 +50,32 @@ export function StatusTip({ row, withTitle = false }: { row: Row; withTitle?: bo
   const agentOn = agentOnBranch(row.sessions, pr.branch, pr.local);
   const now = ms(useSnapshot().generatedAt);
   const facts: Array<[string, ReactNode]> = [];
-  if (status.fact) facts.push([status.kind === "live" ? "Live since" : "Now", status.fact]);
-  if (status.next && status.next !== status.fact) facts.push(["Next", status.next]);
+  if (hasText(status.fact)) {
+    facts.push([status.kind === "live" ? "Live since" : "Now", status.fact]);
+  }
+  if (hasText(status.next) && status.next !== status.fact) {
+    facts.push(["Next", status.next]);
+  }
   const who = waitingOn(status, agentOn, pr);
-  if (who) facts.push(["Waiting on", who]);
+  if (hasText(who)) {
+    facts.push(["Waiting on", who]);
+  }
   return (
     <Tip
       title={withTitle ? pr.title : <span className={`tone-${status.tone}`}>{status.text}</span>}
       state={withTitle ? status.text : undefined}
       lead={statusMeaning(status, pr)}
       facts={facts}
-      listTitle={row.sessions.length || pr.local?.agentCommands.length ? "Agents on it" : undefined}
+      listTitle={
+        row.sessions.length || hasNonZeroNumber(pr.local?.agentCommands.length)
+          ? "Agents on it"
+          : undefined
+      }
       list={[
         ...row.sessions.map((s) => <AgentLine key={s.id} session={s} pr={pr} />),
-        ...(pr.local?.agentCommands ?? []).map((c) => <CommandLine key={c.startedAt + c.command} command={c} now={now} />),
+        ...(pr.local?.agentCommands ?? []).map((c) => (
+          <CommandLine key={c.startedAt + c.command} command={c} now={now} />
+        )),
       ]}
       hint="Click the row for its full path to production and the conversation"
     />
@@ -67,22 +86,39 @@ export function StatusTip({ row, withTitle = false }: { row: Row; withTitle?: bo
 export function AgentTip({ session, pr, now }: { session: Session; pr: Pr; now: number }) {
   const here = workingOn(session, pr.branch);
   const facts: Array<[string, ReactNode]> = [["Folder", session.folder]];
-  if (session.model) facts.push(["Model", session.model]);
-  if (session.lastWords)
+  if (hasText(session.model)) {
+    facts.push(["Model", session.model]);
+  }
+  if (session.lastWords) {
     facts.push([
       "Last said",
       `${formatDuration(now - ms(session.lastWords.at))} ago: ${session.lastWords.text.slice(0, LAST_WORDS_CHARS)}${session.lastWords.text.length > LAST_WORDS_CHARS ? "…" : ""}`,
     ]);
-  if (session.costUsd !== null) facts.push(["Spent", `$${session.costUsd.toFixed(2)}`]);
-  if (session.contextPct !== null) facts.push(["Context", `${Math.round(session.contextPct)}% full`]);
+  }
+  if (session.costUsd !== null) {
+    facts.push(["Spent", `$${session.costUsd.toFixed(2)}`]);
+  }
+  if (session.contextPct !== null) {
+    facts.push(["Context", `${Math.round(session.contextPct)}% full`]);
+  }
   return (
     <Tip
       title={session.title}
-      state={here ? "working now" : session.state === "running" ? "on another branch" : session.state === "unknown" ? "live state unknown" : `idle since ${formatClock(ms(session.end))}`}
+      state={
+        here
+          ? "working now"
+          : session.state === "running"
+            ? "on another branch"
+            : session.state === "unknown"
+              ? "live state unknown"
+              : `idle since ${formatClock(ms(session.end))}`
+      }
       lead={
         here
           ? `A ${TOOL_NAME[session.tool]} session with this PR's branch checked out, working right now.`
-          : session.state === "unknown" ? "Historical activity on this branch; current agent state is not established." : `A ${TOOL_NAME[session.tool]} session that worked on this branch earlier and is not on it now.`
+          : session.state === "unknown"
+            ? "Historical activity on this branch; current agent state is not established."
+            : `A ${TOOL_NAME[session.tool]} session that worked on this branch earlier and is not on it now.`
       }
       facts={facts}
       hint="Click the row for the conversation"
@@ -96,7 +132,12 @@ export function NoAgentTip({ row }: { row: Row }) {
 }
 
 export function AgentFixingTip() {
-  return <Tip title="Agent fixing" lead="An agent on this device has the branch checked out and is working, so the failure is being handled." />;
+  return (
+    <Tip
+      title="Agent fixing"
+      lead="An agent on this device has the branch checked out and is working, so the failure is being handled."
+    />
+  );
 }
 
 export function EjectedTip({ pr }: { pr: Pr }) {
@@ -108,7 +149,8 @@ export function EjectedTip({ pr }: { pr: Pr }) {
       lead="The merge queue tested this PR on top of master and the entries ahead, the run failed, and GitHub took it out of the queue."
       list={ejections.map((m) => (
         <div key={m.at}>
-          <span className="num">{formatClock(ms(m.at))}</span> <span className="tip-dim">{m.label}</span>
+          <span className="num">{formatClock(ms(m.at))}</span>{" "}
+          <span className="tip-dim">{m.label}</span>
         </div>
       ))}
       listTitle="When"
@@ -123,7 +165,9 @@ function stackMembers(root: Pr, byNumber: Map<number, Pr>): Pr[] {
     out.push(p);
     for (const c of p.stackChildren) {
       const child = byNumber.get(c);
-      if (child) walk(child);
+      if (child) {
+        walk(child);
+      }
     }
   };
   walk(root);
@@ -152,7 +196,12 @@ export function StackTip({ row, prs }: { row: Row; prs: Pr[] }) {
 }
 
 export function ThreadsTip({ n }: { n: number }) {
-  return <Tip title={`${n} unresolved review ${n === 1 ? "thread" : "threads"}`} lead="Comments on the PR nobody has resolved yet. Resolve them on GitHub before it merges." />;
+  return (
+    <Tip
+      title={`${n} unresolved review ${n === 1 ? "thread" : "threads"}`}
+      lead="Comments on the PR nobody has resolved yet. Resolve them on GitHub before it merges."
+    />
+  );
 }
 
 /** For a landed PR: what the note after its bar is measuring. */

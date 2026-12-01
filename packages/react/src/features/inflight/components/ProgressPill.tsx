@@ -1,3 +1,4 @@
+import { hasText } from "../lib/values.js";
 import { DitherGradient } from "./dither-kit/gradient.js";
 
 /** The dither starts this share of the done part before now, so solid runs into dither instead of stopping at a seam. */
@@ -8,7 +9,15 @@ const LEAD_IN_MAX_PX = 40;
  * The inside of a stage still in progress: its fill, solid for the part done so far, dissolving in a dither from just
  * before now to where it should end. One pill, one colour, so elapsed and remaining read as one thing.
  */
-export function ProgressPill({ doneWidth, doneLabel, restLabel }: { doneWidth: number; doneLabel: string | null; restLabel: string | null }) {
+export function ProgressPill({
+  doneWidth,
+  doneLabel,
+  restLabel,
+}: {
+  doneWidth: number;
+  doneLabel: string | null;
+  restLabel: string | null;
+}) {
   const leadIn = Math.min(LEAD_IN_MAX_PX, doneWidth * LEAD_IN_SHARE);
   const solid = doneWidth - leadIn;
   return (
@@ -19,8 +28,8 @@ export function ProgressPill({ doneWidth, doneLabel, restLabel }: { doneWidth: n
       </span>
       {/* The dither's outline, open on the left where it joins the solid, so the part still to come reads as a shape. */}
       <span className="pill-outline" style={{ left: doneWidth }} />
-      {doneLabel && <span className="pill-label seg-label num">{doneLabel}</span>}
-      {restLabel && <span className="pill-label pill-rest-label num">{restLabel}</span>}
+      {hasText(doneLabel) && <span className="pill-label seg-label num">{doneLabel}</span>}
+      {hasText(restLabel) && <span className="pill-label pill-rest-label num">{restLabel}</span>}
     </>
   );
 }

@@ -1,4 +1,4 @@
-.inflight-board .row-label{
+.inflight-board .row-label {
   position: relative;
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto;
@@ -8,45 +8,52 @@
   padding: 0 20px 0 30px;
 }
 
-.inflight-board .main{
+.inflight-board .main {
   display: flex;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
 }
-.inflight-board .title{
+.inflight-board .title {
   display: block;
   font-size: 14.5px;
   font-weight: 560;
   letter-spacing: -0.005em;
   color: var(--text);
 }
-.inflight-board .meta{
+.inflight-board .meta {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
   font-size: 13px;
 }
-.inflight-board .pr-number{
+.inflight-board .pr-number {
   flex: none;
   color: var(--text-4);
   font-size: 12.5px;
   font-weight: 500;
 }
-.inflight-board .agent{
+.inflight-board .agent {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
   color: var(--text-3);
 }
-.inflight-board .agent.live{
+.inflight-board .agent.live {
   color: var(--text-2);
 }
 /* Light sweeping across the title while the agent works; still and bright for anyone who turns motion off. */
-.inflight-board .shimmer{
-  background: linear-gradient(90deg, var(--text-3) 0%, var(--text-3) 35%, var(--text) 50%, var(--text-3) 65%, var(--text-3) 100%);
+.inflight-board .shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--text-3) 0%,
+    var(--text-3) 35%,
+    var(--text) 50%,
+    var(--text-3) 65%,
+    var(--text-3) 100%
+  );
   background-size: 250% 100%;
   background-clip: text;
   -webkit-background-clip: text;
@@ -62,21 +69,21 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .inflight-board .shimmer{
+  .inflight-board .shimmer {
     animation: none;
     background: none;
     color: var(--text);
   }
 }
-.inflight-board .agent.none{
+.inflight-board .agent.none {
   color: var(--text-4);
 }
-.inflight-board .more{
+.inflight-board .more {
   flex: none;
   color: var(--text-4);
 }
 
-.inflight-board .side{
+.inflight-board .side {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -84,11 +91,11 @@
   min-width: 0;
   max-width: 190px;
 }
-.inflight-board .side .truncate{
+.inflight-board .side .truncate {
   display: block;
   max-width: 100%;
 }
-.inflight-board .state{
+.inflight-board .state {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -96,7 +103,7 @@
   font-weight: 620;
   white-space: nowrap;
 }
-.inflight-board .detail-line{
+.inflight-board .detail-line {
   max-width: 100%;
   overflow: hidden;
   color: var(--text-3);
@@ -104,10 +111,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.inflight-board .detail-line.danger{
+.inflight-board .detail-line.danger {
   color: #e48a8d;
 }
-.inflight-board .chip{
+.inflight-board .chip {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -121,11 +128,11 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.inflight-board .chip.danger{
+.inflight-board .chip.danger {
   background: rgba(239, 91, 96, 0.14);
   color: var(--danger);
 }
-.inflight-board .chip.stack{
+.inflight-board .chip.stack {
   background: color-mix(in srgb, var(--stack) 14%, transparent);
   color: var(--stack);
 }
@@ -133,7 +140,7 @@
 /* Stacked PRs are joined by one continuous line, like a branch in a git graph. */
 /* A stack is one rounded bracket on the left of its PRs' icons: it leaves the top PR's icon, runs down, and turns into
    the last one's, with a tick into each PR between. Each row draws its own piece; together they read as one line. */
-.inflight-board .stack-line{
+.inflight-board .stack-line {
   --bracket-x: 16px;
   --bracket-to: 28px;
   --bracket-w: 1.5px;
@@ -145,26 +152,26 @@
   border-width: 0;
   pointer-events: none;
 }
-.inflight-board .stack-start{
+.inflight-board .stack-start {
   top: 50%;
   bottom: 0;
   border-top-width: var(--bracket-w);
   border-left-width: var(--bracket-w);
   border-top-left-radius: 9px;
 }
-.inflight-board .stack-end{
+.inflight-board .stack-end {
   top: 0;
   height: calc(50% + var(--bracket-w) / 2);
   border-bottom-width: var(--bracket-w);
   border-left-width: var(--bracket-w);
   border-bottom-left-radius: 9px;
 }
-.inflight-board .stack-through{
+.inflight-board .stack-through {
   top: 0;
   bottom: 0;
   border-left-width: var(--bracket-w);
 }
-.inflight-board .stack-through::after{
+.inflight-board .stack-through::after {
   content: "";
   position: absolute;
   top: calc(50% - var(--bracket-w) / 2);
@@ -174,7 +181,7 @@
   background: color-mix(in srgb, var(--stack) 80%, transparent);
 }
 
-.inflight-board .row-label.history{
+.inflight-board .row-label.history {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -182,14 +189,14 @@
   overflow: hidden;
 }
 /* The title gives up its width first, so the PR number and the fact after it always fit inside the column. */
-.inflight-board .history .title{
+.inflight-board .history .title {
   flex: 1 1 0;
   min-width: 0;
   font-size: 13.5px;
   font-weight: 480;
   color: var(--text-2);
 }
-.inflight-board .history-fact{
+.inflight-board .history-fact {
   flex: none;
   white-space: nowrap;
   min-width: 64px;
@@ -199,12 +206,12 @@
 }
 
 /* One quiet bar for the run: green as job groups finish, red for any that failed. */
-.inflight-board .runbar{
+.inflight-board .runbar {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
-.inflight-board .runbar-track{
+.inflight-board .runbar-track {
   position: relative;
   display: flex;
   width: 64px;
@@ -213,19 +220,19 @@
   background: var(--surface-3);
   overflow: hidden;
 }
-.inflight-board .runbar-fill{
+.inflight-board .runbar-fill {
   background: #4e8a6c;
 }
-.inflight-board .runbar-failed{
+.inflight-board .runbar-failed {
   background: var(--danger);
 }
-.inflight-board .runbar-text{
+.inflight-board .runbar-text {
   color: var(--text-3);
   font-size: 12.5px;
   white-space: nowrap;
 }
 
-.inflight-board .pr-icon-hint{
+.inflight-board .pr-icon-hint {
   display: inline-grid;
   flex: none;
 }

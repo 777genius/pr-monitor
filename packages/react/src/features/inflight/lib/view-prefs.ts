@@ -15,12 +15,20 @@ const GROUPS: GroupBy[] = ["stage", "conversation", "none"];
 const ORDERS: OrderBy[] = ["merge", "activity", "created", "number"];
 
 const isPrefs = (v: unknown): v is ViewPrefs => {
-  if (typeof v !== "object" || v === null) return false;
+  if (typeof v !== "object" || v === null) {
+    return false;
+  }
   const p = v as Record<string, unknown>;
   return (
-    typeof p.pxPerMin === "number" && Number.isFinite(p.pxPerMin) && p.pxPerMin >= 0.3 && p.pxPerMin <= 24 &&
-    typeof p.leftBeforeNowMs === "number" && Number.isFinite(p.leftBeforeNowMs) &&
-    typeof p.scrollTop === "number" && Number.isFinite(p.scrollTop) && p.scrollTop >= 0 &&
+    typeof p.pxPerMin === "number" &&
+    Number.isFinite(p.pxPerMin) &&
+    p.pxPerMin >= 0.3 &&
+    p.pxPerMin <= 24 &&
+    typeof p.leftBeforeNowMs === "number" &&
+    Number.isFinite(p.leftBeforeNowMs) &&
+    typeof p.scrollTop === "number" &&
+    Number.isFinite(p.scrollTop) &&
+    p.scrollTop >= 0 &&
     GROUPS.includes(p.group as GroupBy) &&
     ORDERS.includes(p.order as OrderBy)
   );
@@ -30,7 +38,9 @@ const isPrefs = (v: unknown): v is ViewPrefs => {
 export function loadViewPrefs(projectKey: string): ViewPrefs | null {
   try {
     const raw = localStorage.getItem(KEY_PREFIX + encodeURIComponent(projectKey));
-    if (raw === null) return null;
+    if (raw === null) {
+      return null;
+    }
     const parsed: unknown = JSON.parse(raw);
     return isPrefs(parsed) ? parsed : null;
   } catch {
@@ -39,5 +49,9 @@ export function loadViewPrefs(projectKey: string): ViewPrefs | null {
 }
 
 export function saveViewPrefs(projectKey: string, prefs: ViewPrefs): void {
-  try { localStorage.setItem(KEY_PREFIX + encodeURIComponent(projectKey), JSON.stringify(prefs)); } catch { /* Preferences are optional. */ }
+  try {
+    localStorage.setItem(KEY_PREFIX + encodeURIComponent(projectKey), JSON.stringify(prefs));
+  } catch {
+    /* Preferences are optional. */
+  }
 }

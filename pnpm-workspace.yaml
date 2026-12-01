@@ -11,6 +11,8 @@ catalog:
   react: 19.2.5
   react-dom: 19.2.5
   eslint: 10.3.0
+  postcss: 8.5.28
+  react-aria: 3.53.1
   yaml: 2.9.1
   "@heroui/react": 3.2.8
   "@heroui/styles": 3.2.8

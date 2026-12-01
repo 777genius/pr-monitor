@@ -1,17 +1,11 @@
+import { hasText } from "../lib/values.js";
 import { Button, ScrollShadow } from "@heroui/react";
-import {
-  AlertCircleIcon,
-  ArrowUpRight01Icon,
-  CheckmarkCircle02Icon,
-  CloudUploadIcon,
-  GitBranchIcon,
-  PencilEdit02Icon,
-} from "@theexperiencecompany/gaia-icons/solid-rounded";
-import { type ReactNode, useEffect, useRef } from "react";
+import { ArrowUpRight01Icon } from "@theexperiencecompany/gaia-icons/solid-rounded";
+import { useEffect, useRef } from "react";
 import { formatDuration, ms } from "../lib/time.js";
-import { useOpenUrl } from "../lib/context.js";
+import { useOpenUrl, useSessionActions } from "../lib/context.js";
 import { TOOL_NAME, workingOn } from "../lib/tools.js";
-import type { LocalBranch, Session } from "../model.js";
+import type { Session } from "../model.js";
 import { ToolIcon } from "./icons.js";
 import { tokens } from "../lib/text.js";
 import { Hint, Truncate } from "./Text.js";
@@ -19,20 +13,34 @@ import { TextTip } from "./Tips.js";
 
 /** Above this share of its context window an agent is close to compacting and losing detail. */
 const CONTEXT_WARN_PCT = 80;
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function agentState(s: Session, branch: string, now: number): { text: string; tone: string } {
-  if (workingOn(s, branch)) return { text: s.activity_state === "tool" ? "running a tool" : "working now", tone: "live" };
-  if (s.state === "running") return { text: "working on another branch", tone: "neutral" };
-  if (s.state === "unknown") return { text: "live state unknown", tone: "muted" };
+  if (workingOn(s, branch)) {
+    return { text: s.activity_state === "tool" ? "running a tool" : "working now", tone: "live" };
+  }
+  if (s.state === "running") {
+    return { text: "working on another branch", tone: "neutral" };
+  }
+  if (s.state === "unknown") {
+    return { text: "live state unknown", tone: "muted" };
+  }
+  if (s.state === "waiting" || s.activity_state === "waiting") {
+    return { text: "waiting for you", tone: "attention" };
+  }
   return { text: `idle ${formatDuration(now - ms(s.end))}`, tone: "muted" };
 }
 
 /** Who is on this PR, what it last said, and what it costs to keep it there. */
-export function AgentCard({ session, branch, now }: { session: Session; branch: string; now: number }) {
-  const openUrl = useOpenUrl();
+export function AgentCard({
+  session,
+  branch,
+  now,
+}: {
+  session: Session;
+  branch: string;
+  now: number;
+}) {
   const state = agentState(session, branch, now);
-  const ctx = session.contextPct;
   return (
     <div className="card">
       <div className="card-head">
@@ -49,29 +57,14 @@ export function AgentCard({ session, branch, now }: { session: Session; branch: 
         session.lastWords && (
           <Hint content={<TextTip text={session.lastWords.text} />} className="quote">
             <span className="quote-text">{session.lastWords.text}</span>
-            <span className="quote-at num">said {formatDuration(now - ms(session.lastWords.at))} ago</span>
+            <span className="quote-at num">
+              said {formatDuration(now - ms(session.lastWords.at))} ago
+            </span>
           </Hint>
         )
       )}
-      <div className="card-meta num">
-        <span>{TOOL_NAME[session.tool]}</span>
-        <span>{session.folder}</span>
-        {session.model && <span>{session.model}</span>}
-        {session.costUsd !== null && <span>${session.costUsd.toFixed(2)}</span>}
-        {ctx !== null && (
-          <Hint content={<TextTip text="Share of the model's context window in use; near 100% it compacts." />} className={`ctx${ctx >= CONTEXT_WARN_PCT ? " warn" : ""}`}>
-            <span className="ctx-track">
-              <span className="ctx-fill" style={{ width: `${Math.min(100, ctx)}%` }} />
-            </span>
-            {Math.round(ctx)}% context
-          </Hint>
-        )}
-      </div>
-      {session.url && (
-        <Button size="sm" variant="tertiary" className="card-action" onPress={() => openUrl(session.url!)}>
-          Open in {TOOL_NAME[session.tool]} <ArrowUpRight01Icon size={12} />
-        </Button>
-      )}
+      <AgentMetadata session={session} />
+      <AgentAction session={session} />
     </div>
   );
 }
@@ -100,7 +93,9 @@ function Conversation({ session, now }: { session: Session; now: number }) {
   const list = useRef<HTMLDivElement>(null);
   // Start at the newest message, scrolling only the conversation, never the panel around it.
   useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+    if (list.current) {
+      list.current.scrollTop = list.current.scrollHeight;
+    }
   }, [session.recent]);
   return (
     <ScrollShadow ref={list} className="convo" hideScrollBar={false}>
@@ -120,89 +115,61 @@ function Conversation({ session, now }: { session: Session; now: number }) {
   );
 }
 
-function Fact({ icon, tone, children, sub }: { icon: ReactNode; tone: string; children: ReactNode; sub?: ReactNode }) {
+function AgentMetadata({ session }: { session: Session }) {
+  const ctx = session.contextPct;
   return (
-    <div className={`local-fact tone-${tone}`}>
-      <span className="local-fact-icon">{icon}</span>
-      <span className="local-fact-body">
-        <span className="local-fact-main">{children}</span>
-        {sub && <span className="local-fact-sub">{sub}</span>}
-      </span>
+    <div className="card-meta num">
+      <span>{TOOL_NAME[session.tool]}</span>
+      <span>{session.folder}</span>
+      {hasText(session.model) && <span>{session.model}</span>}
+      {session.costUsd !== null && <span>${session.costUsd.toFixed(2)}</span>}
+      {session.tokens !== null && <span>{session.tokens.toLocaleString()} tokens</span>}
+      {ctx !== null && (
+        <Hint
+          content={
+            <TextTip text="Share of the model's context window in use; near 100% it compacts." />
+          }
+          className={`ctx${ctx >= CONTEXT_WARN_PCT ? " warn" : ""}`}
+        >
+          <span className="ctx-track">
+            <span className="ctx-fill" style={{ width: `${Math.min(100, ctx)}%` }} />
+          </span>
+          {Math.round(ctx)}% context
+        </Hint>
+      )}
     </div>
   );
 }
 
-/** The branch on this machine against what CI and master have seen: the things that make a green check stale. */
-export function LocalCard({ local, now }: { local: LocalBranch; now: number }) {
-  const name = local.worktree.split("/").at(-1) ?? "";
-  // Claude Code's isolated subagent worktrees are named agent-<id>; the id means nothing to a person.
-  const folder = name.startsWith("agent-") ? "subagent worktree" : name;
-  return (
-    <div className="card">
-      <div className="card-head">
-        <span className="card-title">On this device</span>
-        <span className="pill tone-muted">{folder}</span>
-      </div>
-      <div className="local-facts">
-        {local.agentCommands.slice(0, 5).map((command, index) => (
-          <Fact
-            key={`${command.startedAt}-${index}`}
-            icon={<AlertCircleIcon size={16} />}
-            tone="attention"
-            sub={`Started ${formatDuration(Math.max(0, now - ms(command.startedAt)))} ago`}
-          >
-            {command.command} running
-          </Fact>
-        ))}
-        {local.unpushed === null ? (
-          <Fact icon={<CloudUploadIcon size={16} />} tone="attention">
-            {local.trackingVerified === false ? "Upstream not verified" : "Never pushed"}
-          </Fact>
-        ) : local.unpushed > 0 ? (
-          <Fact icon={<CloudUploadIcon size={16} />} tone="attention" sub="Commits ahead of the verified upstream reference">
-            {plural(local.unpushed, "commit")} not pushed
-          </Fact>
-        ) : (
-          <Fact icon={<CheckmarkCircle02Icon size={16} />} tone="muted">
-            Everything committed is pushed
-          </Fact>
-        )}
-        {local.uncommitted > 0 ? (
-          <Fact icon={<PencilEdit02Icon size={16} />} tone="attention" sub={local.submodulesExcluded ? "Excludes nested submodule contents" : "Changes in the worktree that no commit holds yet"}>
-            {plural(local.uncommitted, "file")} changed, not committed
-          </Fact>
-        ) : (
-          <Fact icon={<CheckmarkCircle02Icon size={16} />} tone="muted">
-            {local.submodulesExcluded ? "No changed files observed (submodules excluded)" : "Worktree clean"}
-          </Fact>
-        )}
-        {local.behindMaster !== null && !local.mergeChecked && (
-          <Fact icon={<GitBranchIcon size={16} />} tone={local.behindMaster > 0 ? "attention" : "muted"}>
-            {local.behindMaster > 0 ? `${plural(local.behindMaster, "commit")} behind verified default branch` : "No commits behind verified default branch"}
-          </Fact>
-        )}
-        {!local.mergeChecked ? (
-          <Fact icon={<GitBranchIcon size={16} />} tone="muted">Conflict preview unavailable</Fact>
-        ) : local.conflicts.length > 0 ? (
-          <Fact
-            icon={<AlertCircleIcon size={16} />}
-            tone="danger"
-            sub={
-              <span className="conflicts">
-                {local.conflicts.map((f) => (
-                  <span key={f}>{f}</span>
-                ))}
-              </span>
-            }
-          >
-            Committed-tree conflicts with default branch in {plural(local.conflicts.length, "file")}
-          </Fact>
-        ) : (
-          <Fact icon={<GitBranchIcon size={16} />} tone="ready" sub={local.behindMaster === null ? "Base distance unknown" : local.behindMaster ? `${plural(local.behindMaster, "commit")} behind base` : "Up to date with base"}>
-            Committed-tree preview: no conflicts
-          </Fact>
-        )}
-      </div>
-    </div>
+function AgentAction({ session }: { session: Session }) {
+  const openUrl = useOpenUrl();
+  const sessionActions = useSessionActions();
+  const canOpenSession = sessionActions?.canOpen(session.id) === true;
+  return canOpenSession ? (
+    <Button
+      size="sm"
+      variant="tertiary"
+      className="card-action"
+      onPress={() => {
+        sessionActions.open(session.id);
+      }}
+    >
+      Open session <ArrowUpRight01Icon size={12} />
+    </Button>
+  ) : (
+    hasText(session.url) && (
+      <Button
+        size="sm"
+        variant="tertiary"
+        className="card-action"
+        onPress={() => {
+          openUrl(session.url!);
+        }}
+      >
+        Open in {TOOL_NAME[session.tool]} <ArrowUpRight01Icon size={12} />
+      </Button>
+    )
   );
 }
+
+export { LocalCard } from "./LocalCard.js";

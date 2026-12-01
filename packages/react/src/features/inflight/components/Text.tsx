@@ -7,7 +7,12 @@ import { TextTip } from "./Tips.js";
 type TriggerProps = Omit<ComponentProps<typeof Tooltip.Trigger>, "children">;
 
 /** A HeroUI tooltip whose trigger is the element itself, so absolutely placed marks keep their position. */
-export function Hint({ content, children, disabled = false, ...trigger }: TriggerProps & { content: ReactNode; children?: ReactNode; disabled?: boolean }) {
+export function Hint({
+  content,
+  children,
+  disabled = false,
+  ...trigger
+}: TriggerProps & { content: ReactNode; children?: ReactNode; disabled?: boolean }) {
   return (
     <Tooltip delay={200} closeDelay={0} isDisabled={disabled}>
       <Tooltip.Trigger {...trigger}>{children}</Tooltip.Trigger>
@@ -26,7 +31,9 @@ export function Truncate({ text, className = "" }: { text: string; className?: s
       content={<TextTip text={text} />}
       disabled={!cut}
       className={`truncate ${className}`}
-      onPointerEnter={(e: PointerEvent<HTMLDivElement>) => setCut(e.currentTarget.scrollWidth > e.currentTarget.clientWidth)}
+      onPointerEnter={(e: PointerEvent<HTMLDivElement>) => {
+        setCut(e.currentTarget.scrollWidth > e.currentTarget.clientWidth);
+      }}
     >
       {text}
     </Hint>
@@ -50,7 +57,17 @@ export function PrLink({ n, className = "" }: { n: number; className?: string })
   const url = usePrUrl();
   const openUrl = useOpenUrl();
   return (
-    <a className={`pr-link num ${className}`} href={url(n)} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openUrl(url(n)); }}>
+    <a
+      className={`pr-link num ${className}`}
+      href={url(n)}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openUrl(url(n));
+      }}
+    >
       #{n}
     </a>
   );

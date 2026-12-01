@@ -32,14 +32,31 @@ const boardCssEntry = new URL(import.meta.resolve("@pr-monitor/react/inflight.cs
 const boardCssInfo = await stat(boardCssEntry);
 assert.ok(boardCssInfo.isFile() && boardCssInfo.size > 0, "Missing exported Inflight stylesheet.");
 const boardCss = await readFile(boardCssEntry, "utf8");
-assert.match(boardCss, /^@import "@heroui\/styles";/);
+assert.match(boardCss, /^@import "\.\/heroui-scoped\.css";/);
+const scopedHeroCss = await readFile(new URL("./heroui-scoped.css", boardEntry), "utf8");
+assert.match(scopedHeroCss, /@scope\s*\(\.inflight-board\)/);
+assert.doesNotMatch(
+  scopedHeroCss,
+  /@(import|apply|theme|utility|variant)\b/,
+  "Consumer CSS must not require a Tailwind build.",
+);
+assert.doesNotMatch(
+  scopedHeroCss,
+  /--tw-/,
+  "The board must not change the host's Tailwind property registrations.",
+);
 assert.match(boardCss, /@import "\.\/components\/Timeline\.css";/);
 const boardModule = await readFile(boardEntry, "utf8");
-assert.doesNotMatch(boardModule, /inflight\.css/, "The host must own the Inflight stylesheet import.");
+assert.doesNotMatch(
+  boardModule,
+  /inflight\.css/,
+  "The host must own the Inflight stylesheet import.",
+);
 for (const file of [
   "./InflightBoard.js",
   "./InflightBoard.d.ts",
   "./inflight.css",
+  "./heroui-scoped.css",
   "./components/Timeline.css",
   "./components/RunSheet.css",
   "./lib/claude-code-mark.js",
@@ -53,11 +70,20 @@ for (const file of [
 }
 
 const iconModule = await readFile(new URL("./components/icons.js", boardEntry), "utf8");
-assert.doesNotMatch(iconModule, /\?raw|simple-icons\/icons\//, "Packed icons must not require a consumer-specific raw loader.");
+assert.doesNotMatch(
+  iconModule,
+  /\?raw|simple-icons\/icons\//,
+  "Packed icons must not require a consumer-specific raw loader.",
+);
 assert.match(iconModule, /new URL\("\.\.\/assets\/conductor\.png", import\.meta\.url\)\.href/);
 assert.match(iconModule, /new URL\("\.\.\/assets\/opencode\.png", import\.meta\.url\)\.href/);
-const mark = await import(new URL("./lib/claude-code-mark.js", boardEntry).href) as { CLAUDE_CODE_PATH: string };
-assert.equal(mark.CLAUDE_CODE_PATH, "M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z");
+const mark = (await import(new URL("./lib/claude-code-mark.js", boardEntry).href)) as {
+  CLAUDE_CODE_PATH: string;
+};
+assert.equal(
+  mark.CLAUDE_CODE_PATH,
+  "M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z",
+);
 
 console.log(
   "Packed core, GitHub, Get Modular and React public entrypoints passed in an isolated consumer.",

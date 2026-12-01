@@ -1,4 +1,4 @@
-.inflight-board .panel{
+.inflight-board .panel {
   position: fixed;
   top: calc(var(--header) + 0px);
   right: 24px;
@@ -20,28 +20,28 @@
 }
 
 /* Number, title, state and links stay on screen while the path and context scroll beneath. */
-.inflight-board .panel-head{
+.inflight-board .panel-head {
   position: sticky;
   top: 0;
   z-index: 2;
   padding: 18px 22px 18px;
   background: var(--surface-2);
 }
-.inflight-board .panel-meta{
+.inflight-board .panel-meta {
   display: flex;
   align-items: center;
   gap: 10px;
   color: var(--text-3);
 }
-.inflight-board .panel-number{
+.inflight-board .panel-number {
   color: var(--text-2);
   font-weight: 600;
 }
-.inflight-board .panel-branch{
+.inflight-board .panel-branch {
   flex: 1;
   color: var(--text-3);
 }
-.inflight-board .panel h2{
+.inflight-board .panel h2 {
   margin: 12px 0 14px;
   font-size: 18px;
   font-weight: 640;
@@ -49,7 +49,7 @@
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-.inflight-board .callout{
+.inflight-board .callout {
   display: flex;
   gap: 10px;
   padding: 12px 14px;
@@ -57,25 +57,25 @@
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .callout.tone-neutral,
-.inflight-board .callout.tone-muted{
+.inflight-board .callout.tone-muted {
   background: var(--surface-3);
 }
-.inflight-board .callout-text{
+.inflight-board .callout-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-.inflight-board .callout-main{
+.inflight-board .callout-main {
   font-weight: 640;
 }
-.inflight-board .callout-fact{
+.inflight-board .callout-fact {
   font-weight: 500;
 }
-.inflight-board .callout-next{
+.inflight-board .callout-next {
   color: var(--text-2);
   font-size: 13px;
 }
-.inflight-board .panel-links{
+.inflight-board .panel-links {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -83,24 +83,24 @@
   font-size: 13px;
   color: var(--text-2);
 }
-.inflight-board .panel-links a{
+.inflight-board .panel-links a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.inflight-board .panel-links a:hover{
+.inflight-board .panel-links a:hover {
   color: var(--text);
 }
-.inflight-board .diffstat{
+.inflight-board .diffstat {
   margin-left: auto;
   color: var(--text-3);
 }
 
-.inflight-board .panel section{
+.inflight-board .panel section {
   padding: 18px 22px;
   box-shadow: 0 -1px 0 var(--hairline);
 }
-.inflight-board .panel h3{
+.inflight-board .panel h3 {
   margin: 0 0 12px;
   font-size: 13px;
   font-weight: 650;
@@ -108,15 +108,15 @@
 }
 
 /* A stepper: newest at the top, one rail through every dot's centre, expected steps hollow and dashed. */
-.inflight-board .path{
+.inflight-board .path {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.inflight-board .path li{
+.inflight-board .path li {
   position: relative;
 }
-.inflight-board .path li::before{
+.inflight-board .path li::before {
   content: "";
   position: absolute;
   left: 5px;
@@ -126,13 +126,17 @@
   margin-left: -1px;
   background: var(--hairline-strong);
 }
-.inflight-board .path li:last-child::before{
+.inflight-board .path li:last-child::before {
   display: none;
 }
-.inflight-board .path li.forecast::before{
-  background: repeating-linear-gradient(to bottom, var(--hairline-strong) 0 3px, transparent 3px 6px);
+.inflight-board .path li.forecast::before {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--hairline-strong) 0 3px,
+    transparent 3px 6px
+  );
 }
-.inflight-board .path-item{
+.inflight-board .path-item {
   position: relative;
   display: flex;
   gap: 14px;
@@ -144,16 +148,16 @@
   background: transparent;
   text-align: left;
 }
-.inflight-board button.path-item{
+.inflight-board button.path-item {
   cursor: pointer;
 }
-.inflight-board button.path-item:hover{
+.inflight-board button.path-item:hover {
   background: var(--surface-3);
 }
-.inflight-board button.path-item:hover .path-open{
+.inflight-board button.path-item:hover .path-open {
   color: var(--text);
 }
-.inflight-board .path-dot{
+.inflight-board .path-dot {
   position: relative;
   z-index: 1;
   flex: none;
@@ -163,45 +167,45 @@
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--surface-2);
 }
-.inflight-board .path-dot.hollow{
+.inflight-board .path-dot.hollow {
   background: var(--surface-2);
   border: 1.5px dashed;
 }
-.inflight-board .path-main{
+.inflight-board .path-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.inflight-board .path-line{
+.inflight-board .path-line {
   display: flex;
   justify-content: space-between;
   gap: 12px;
 }
-.inflight-board .path-label{
+.inflight-board .path-label {
   font-weight: 580;
 }
-.inflight-board .muted{
+.inflight-board .muted {
   color: var(--text-3);
 }
-.inflight-board .path-time{
+.inflight-board .path-time {
   color: var(--text-3);
   font-size: 13px;
 }
-.inflight-board .stage-bar{
+.inflight-board .stage-bar {
   position: relative;
   height: 4px;
   border-radius: 2px;
   background: var(--surface-3);
 }
-.inflight-board .stage-fill{
+.inflight-board .stage-fill {
   display: block;
   height: 100%;
   border-radius: 2px;
   opacity: 0.85;
 }
-.inflight-board .stage-usual{
+.inflight-board .stage-usual {
   position: absolute;
   top: -3px;
   width: 2px;
@@ -210,53 +214,53 @@
   border-radius: 1px;
   background: var(--text-2);
 }
-.inflight-board .path-sub{
+.inflight-board .path-sub {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
   font-size: 12.5px;
   color: var(--text-3);
 }
-.inflight-board .path-open{
+.inflight-board .path-open {
   margin-left: auto;
   color: var(--text-2);
   font-weight: 600;
 }
 
-.inflight-board .facts{
+.inflight-board .facts {
   margin: 0;
   display: grid;
   gap: 12px;
 }
-.inflight-board .fact-row{
+.inflight-board .fact-row {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
   font-size: 13.5px;
 }
-.inflight-board .fact-row dt{
+.inflight-board .fact-row dt {
   color: var(--text-3);
 }
-.inflight-board .fact-row dd{
+.inflight-board .fact-row dd {
   margin: 0;
   min-width: 0;
   color: var(--text-2);
 }
-.inflight-board .fact-agent{
+.inflight-board .fact-agent {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--text);
   font-weight: 580;
 }
-.inflight-board .pnl-fact-sub{
+.inflight-board .pnl-fact-sub {
   display: block;
   margin-top: 2px;
   padding-left: 24px;
   color: var(--text-3);
   font-size: 12.5px;
 }
-.inflight-board .local-list{
+.inflight-board .local-list {
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
@@ -264,11 +268,11 @@
   gap: 5px;
   font-size: 12.5px;
 }
-.inflight-board .local-list li{
+.inflight-board .local-list li {
   display: flex;
   justify-content: space-between;
   gap: 12px;
 }
-.inflight-board .local-list .num{
+.inflight-board .local-list .num {
   color: var(--text-3);
 }

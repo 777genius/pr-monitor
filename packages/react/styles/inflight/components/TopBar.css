@@ -1,4 +1,4 @@
-.inflight-board .topbar{
+.inflight-board .topbar {
   flex: none;
   display: flex;
   align-items: center;
@@ -8,7 +8,7 @@
 }
 
 /* Flat: each block is a tint of the board's surface, no outline. */
-.inflight-board .tb-block{
+.inflight-board .tb-block {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -18,30 +18,30 @@
   background: var(--surface);
   white-space: nowrap;
 }
-.inflight-board .tb-block > svg{
+.inflight-board .tb-block > svg {
   flex: none;
 }
-.inflight-board .tb-n{
+.inflight-board .tb-n {
   font-size: 17px;
   font-weight: 680;
 }
-.inflight-board .tb-label{
+.inflight-board .tb-label {
   font-weight: 620;
 }
-.inflight-board .tb-sub{
+.inflight-board .tb-sub {
   color: var(--text-3);
   font-size: 13px;
 }
-.inflight-board .tb-needs{
+.inflight-board .tb-needs {
   color: var(--attention);
 }
-.inflight-board .tb-needs .tb-label{
+.inflight-board .tb-needs .tb-label {
   color: var(--text);
 }
-.inflight-board .tb-needs.calm{
+.inflight-board .tb-needs.calm {
   color: var(--text-4);
 }
-.inflight-board .tb-next{
+.inflight-board .tb-next {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -49,87 +49,87 @@
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   color: var(--ship);
 }
-.inflight-board .tb-next .tb-label{
+.inflight-board .tb-next .tb-label {
   color: var(--text);
   margin-right: 4px;
 }
-.inflight-board .tb-next-item{
+.inflight-board .tb-next-item {
   gap: 6px;
   color: var(--text-2);
 }
-.inflight-board .tb-at{
+.inflight-board .tb-at {
   color: var(--text-3);
   font-weight: 500;
 }
-.inflight-board .tb-landed .tb-n{
+.inflight-board .tb-landed .tb-n {
   color: var(--ship);
 }
-.inflight-board .tb-controls{
+.inflight-board .tb-controls {
   display: flex;
   align-items: center;
   gap: 4px;
   margin-left: 6px;
 }
-.inflight-board .tb-stamp{
+.inflight-board .tb-stamp {
   padding: 0 6px;
   color: var(--text-3);
   font-size: 13px;
   white-space: nowrap;
 }
-.inflight-board .tb-behind{
+.inflight-board .tb-behind {
   color: var(--attention);
   font-weight: 560;
 }
-.inflight-board .tb-strong{
+.inflight-board .tb-strong {
   color: var(--text);
   font-weight: 620;
 }
 
 /* Last day's PR time as one thin bar, each stage its share. */
-.inflight-board .tb-split{
+.inflight-board .tb-split {
   gap: 10px;
 }
-.inflight-board .split-bar{
+.inflight-board .split-bar {
   display: flex;
   gap: 2px;
   width: 72px;
   height: 6px;
 }
-.inflight-board .split-bar > span{
+.inflight-board .split-bar > span {
   min-width: 3px;
   border-radius: 3px;
 }
-.inflight-board .split-row{
+.inflight-board .split-row {
   display: grid;
   grid-template-columns: 10px 1fr auto 40px;
   align-items: center;
   gap: 10px;
 }
-.inflight-board .split-swatch{
+.inflight-board .split-swatch {
   width: 10px;
   height: 10px;
   border-radius: 3px;
 }
 .split-val,
-.inflight-board .split-pct{
+.inflight-board .split-pct {
   text-align: right;
   color: var(--text-2);
 }
-.inflight-board .split-pct{
+.inflight-board .split-pct {
   color: var(--text-3);
 }
-.inflight-board .acc-block{
+.inflight-board .acc-block {
   display: grid;
   gap: 6px;
 }
-.inflight-board .acc-block + .acc-block{
+.inflight-board .acc-block + .acc-block {
   margin-top: 6px;
 }
 
-.inflight-board .display-pop{
+.inflight-board .display-pop {
   min-width: 280px;
 }
-.inflight-board .display-row{
+.inflight-board .display-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -138,7 +138,7 @@
 }
 
 /* How far off "next live" times have been, right beside them. */
-.inflight-board .tb-accuracy{
+.inflight-board .tb-accuracy {
   margin-right: 6px;
   padding: 2px 8px;
   border-radius: 8px;

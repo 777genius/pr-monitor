@@ -1,4 +1,4 @@
-@import "@heroui/styles";
+@import "./heroui-scoped.css";
 @import "./inflight-base.css";
 @import "./components/icons.css";
 @import "./components/ImageList.css";

@@ -1,40 +1,40 @@
-.inflight-board .image-list{
+.inflight-board .image-list {
   display: grid;
   grid-template-columns: 18px max-content max-content 1fr auto;
   gap: 6px 10px;
   align-items: center;
 }
-.inflight-board .image-row{
+.inflight-board .image-row {
   display: contents;
 }
-.inflight-board .image-icon{
+.inflight-board .image-icon {
   display: grid;
   place-items: center;
   color: var(--text-2);
 }
-.inflight-board .image-name{
+.inflight-board .image-name {
   color: var(--text);
 }
-.inflight-board .image-tag{
+.inflight-board .image-tag {
   color: var(--text-2);
 }
-.inflight-board .image-meta{
+.inflight-board .image-meta {
   color: var(--text-3);
 }
-.inflight-board .image-state{
+.inflight-board .image-state {
   justify-self: end;
   font-weight: 560;
 }
-.inflight-board .image-state.s-live{
+.inflight-board .image-state.s-live {
   color: var(--ship);
 }
-.inflight-board .image-state.s-waiting{
+.inflight-board .image-state.s-waiting {
   color: var(--attention);
 }
-.inflight-board .image-state.s-replaced{
+.inflight-board .image-state.s-replaced {
   color: var(--text-3);
 }
-.inflight-board .image-state.s-down{
+.inflight-board .image-state.s-down {
   max-width: 220px;
   overflow: hidden;
   color: var(--danger);

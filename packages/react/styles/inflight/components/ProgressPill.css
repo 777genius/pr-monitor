@@ -1,10 +1,10 @@
 /* Both halves use the stage's fill colour: the dither is that same fill thinning out, so there is no seam to see. */
-.inflight-board .pill-done{
+.inflight-board .pill-done {
   position: absolute;
   inset: 0 auto 0 0;
   background-color: var(--pill-fill);
 }
-.inflight-board .pill-rest{
+.inflight-board .pill-rest {
   position: absolute;
   inset: 0 0 0 auto;
   right: 0;
@@ -12,7 +12,7 @@
      brightens the pill brightens solid and dots alike. */
   color: var(--pill-fill);
 }
-.inflight-board .pill-outline{
+.inflight-board .pill-outline {
   position: absolute;
   inset: 0 0 0 auto;
   right: 0;
@@ -24,7 +24,7 @@
 }
 /* The elapsed label reads from the pill's start; the remaining-time label sits at its end, so neither depends on how
    far along the run is. */
-.inflight-board .pill-label{
+.inflight-board .pill-label {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -34,7 +34,7 @@
   overflow: hidden;
   white-space: nowrap;
 }
-.inflight-board .pill-rest-label{
+.inflight-board .pill-rest-label {
   left: auto;
   right: 0;
   padding: 0 9px;

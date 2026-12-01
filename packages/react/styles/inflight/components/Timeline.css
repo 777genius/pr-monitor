@@ -1,4 +1,4 @@
-.inflight-board .board{
+.inflight-board .board {
   flex: 1;
   min-height: 0;
   margin: 0 12px 12px;
@@ -7,17 +7,17 @@
   box-shadow: inset 0 0 0 1px var(--hairline);
   overflow: hidden;
 }
-.inflight-board .scroller{
+.inflight-board .scroller {
   height: 100%;
   overflow: auto;
   overscroll-behavior: contain;
 }
-.inflight-board .canvas{
+.inflight-board .canvas {
   position: relative;
   min-height: 100%;
 }
 
-.inflight-board .axis-row{
+.inflight-board .axis-row {
   position: sticky;
   top: 0;
   z-index: 10;
@@ -25,7 +25,7 @@
   height: var(--axis);
   background: var(--surface);
 }
-.inflight-board .corner{
+.inflight-board .corner {
   position: sticky;
   left: 0;
   z-index: 2;
@@ -33,11 +33,11 @@
   width: var(--gutter);
   background: var(--surface);
 }
-.inflight-board .axis{
+.inflight-board .axis {
   position: relative;
   flex: none;
 }
-.inflight-board .tick-label{
+.inflight-board .tick-label {
   position: absolute;
   bottom: 8px;
   translate: -50% 0;
@@ -45,14 +45,14 @@
   color: var(--text-4);
   white-space: nowrap;
 }
-.inflight-board .tick-label.hour{
+.inflight-board .tick-label.hour {
   color: var(--text-3);
 }
-.inflight-board .tick-label .day{
+.inflight-board .tick-label .day {
   color: var(--text-2);
   font-weight: 620;
 }
-.inflight-board .now-label{
+.inflight-board .now-label {
   position: absolute;
   bottom: 5px;
   translate: -50% 0;
@@ -64,7 +64,7 @@
   font-weight: 650;
 }
 /* Each production deploy is a globe on the axis. */
-.inflight-board .deploy-mark{
+.inflight-board .deploy-mark {
   position: absolute;
   z-index: 1;
   top: 4px;
@@ -77,14 +77,14 @@
   background: color-mix(in srgb, var(--ship) 18%, transparent);
   color: var(--ship);
 }
-.inflight-board .deploy-mark:hover{
+.inflight-board .deploy-mark:hover {
   background: rgba(82, 207, 145, 0.3);
 }
 
-.inflight-board .body{
+.inflight-board .body {
   position: relative;
 }
-.inflight-board .grid{
+.inflight-board .grid {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -92,23 +92,23 @@
   pointer-events: none;
 }
 /* Only now and the day boundary run down the board; the time still to come is a shade lighter. */
-.inflight-board .gridline{
+.inflight-board .gridline {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 1px;
 }
-.inflight-board .gridline.midnight{
+.inflight-board .gridline.midnight {
   background: rgba(255, 255, 255, 0.09);
 }
-.inflight-board .future{
+.inflight-board .future {
   position: absolute;
   top: 0;
   bottom: 0;
   right: 0;
   background: rgba(255, 255, 255, 0.015);
 }
-.inflight-board .now-line{
+.inflight-board .now-line {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -118,17 +118,17 @@
 }
 
 /* Sections are set apart by space alone, no rule. */
-.inflight-board .section + .section .section-heading{
+.inflight-board .section + .section .section-heading {
   margin-top: 6px;
 }
 /* The lines run unbroken through every section; only the title itself sits on a solid backing, so no line crosses it. */
-.inflight-board .section-heading{
+.inflight-board .section-heading {
   position: relative;
   z-index: 7;
   margin: 0;
 }
 /* The trigger itself is pinned to the left edge: focusing a track-wide button made the browser scroll the timeline back to its start. */
-.inflight-board .section-head{
+.inflight-board .section-head {
   position: sticky;
   left: 0;
   display: block;
@@ -141,10 +141,10 @@
 }
 /* HeroUI pads a disclosure's body; rows here run edge to edge so the left column never shows a gap. */
 .section [data-slot="disclosure-body"],
-.inflight-board .section-body{
+.inflight-board .section-body {
   padding: 0;
 }
-.inflight-board .section-title{
+.inflight-board .section-title {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -152,16 +152,16 @@
   padding: 0 20px 0 14px;
   min-width: 0;
 }
-.inflight-board .chev{
+.inflight-board .chev {
   flex: none;
   margin: 0 0 0 auto;
   color: var(--text-4);
 }
 
-.inflight-board .section-head:hover .chev{
+.inflight-board .section-head:hover .chev {
   color: var(--text-2);
 }
-.inflight-board .section-icon{
+.inflight-board .section-icon {
   display: grid;
   place-items: center;
   width: 28px;
@@ -170,21 +170,21 @@
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 .section-icon.tone-neutral,
-.inflight-board .section-icon.tone-muted{
+.inflight-board .section-icon.tone-muted {
   background: var(--surface-2);
 }
-.inflight-board .section-name{
+.inflight-board .section-name {
   font-size: 15px;
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--text);
 }
-.inflight-board .section-count{
+.inflight-board .section-count {
   color: var(--text-3);
   font-size: 14px;
   font-weight: 600;
 }
-.inflight-board .section-summary{
+.inflight-board .section-summary {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -194,17 +194,16 @@
   font-size: 13px;
 }
 
-
-.inflight-board .row{
+.inflight-board .row {
   position: relative;
   display: flex;
   height: var(--row);
   cursor: pointer;
 }
-.inflight-board .section.history .row{
+.inflight-board .section.history .row {
   height: var(--row-history);
 }
-.inflight-board .gutter{
+.inflight-board .gutter {
   position: sticky;
   left: 0;
   z-index: 5;
@@ -214,23 +213,25 @@
   background: var(--surface);
 }
 .row:hover,
-.inflight-board .row:hover .gutter{
+.inflight-board .row:hover .gutter {
   background: var(--row-hover);
 }
 .row.selected,
-.inflight-board .row.selected .gutter{
+.inflight-board .row.selected .gutter {
   background: var(--row-selected);
 }
 .row:hover .stack-node,
-.inflight-board .row.selected .stack-node{
+.inflight-board .row.selected .stack-node {
   box-shadow: none;
 }
 
 /* Out-of-date data fades back so it never passes for live; the top bar says what is behind. */
-.inflight-board .board .canvas{
-  transition: opacity 0.4s ease, filter 0.4s ease;
+.inflight-board .board .canvas {
+  transition:
+    opacity 0.4s ease,
+    filter 0.4s ease;
 }
-.inflight-board .board.stale .canvas{
+.inflight-board .board.stale .canvas {
   opacity: 0.45;
   filter: saturate(0.3);
 }

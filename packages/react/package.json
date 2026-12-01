@@ -12,6 +12,7 @@
     "dist",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
+    "INFLIGHT_LOCAL_ADAPTATIONS.md",
     "INFLIGHT_SOURCE_MANIFEST.json"
   ],
   "type": "module",
@@ -35,10 +36,11 @@
   "dependencies": {
     "@heroui/react": "catalog:",
     "@heroui/styles": "catalog:",
-    "@theexperiencecompany/gaia-icons": "catalog:",
-    "simple-icons": "catalog:",
     "@pr-monitor/core": "workspace:*",
+    "@theexperiencecompany/gaia-icons": "catalog:",
     "clsx": "catalog:",
+    "react-aria": "catalog:",
+    "simple-icons": "catalog:",
     "tailwind-merge": "catalog:"
   },
   "devDependencies": {

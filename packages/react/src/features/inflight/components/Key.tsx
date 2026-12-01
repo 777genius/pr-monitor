@@ -12,15 +12,33 @@ function Swatch({ mark }: { mark: KeyMark }): ReactNode {
     return (
       <span
         className={`ksw-bar${failed ? " failed" : ""}${cancelled ? " cancelled" : ""}`}
-        style={{ background: cancelled ? "transparent" : failed ? "var(--stage-failure)" : STAGE_FILL[mark.stage] }}
+        style={{
+          background: cancelled
+            ? "transparent"
+            : failed
+              ? "var(--stage-failure)"
+              : STAGE_FILL[mark.stage],
+        }}
       />
     );
   }
-  if (mark.kind === "projection")
-    return <span className="ksw-proj" style={{ color: mark.overdue ? "var(--attention)" : STAGE_INK[mark.stage] }} />;
-  if (mark.kind === "marker") return <span className={`ksw-marker marker-${mark.marker}${mark.ok ? "" : " failed"}`} />;
-  if (mark.kind === "activity") return <span className="ksw-line" />;
-  if (mark.kind === "local") return <span className={`ksw-local${mark.failed ? " failed" : ""}`} />;
+  if (mark.kind === "projection") {
+    return (
+      <span
+        className="ksw-proj"
+        style={{ color: mark.overdue ? "var(--attention)" : STAGE_INK[mark.stage] }}
+      />
+    );
+  }
+  if (mark.kind === "marker") {
+    return <span className={`ksw-marker marker-${mark.marker}${mark.ok ? "" : " failed"}`} />;
+  }
+  if (mark.kind === "activity") {
+    return <span className="ksw-line" />;
+  }
+  if (mark.kind === "local") {
+    return <span className={`ksw-local${mark.failed ? " failed" : ""}`} />;
+  }
   return (
     <span className="ksw-deploy">
       <Globe02Icon size={11} />

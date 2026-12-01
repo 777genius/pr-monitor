@@ -46,12 +46,15 @@
     }
   ],
   "transforms": [
-    "Only relative TypeScript import suffixes were rewritten from .ts to .js for the producer's NodeNext build; algorithm bodies are otherwise unchanged.",
+    "Relative imports use NodeNext .js specifiers. Imported presentation responsibilities are split into focused components and hooks to satisfy unchanged maintained-source gates; formatting, explicit nullable-value checks and immutable sorted copies preserve the original behavior. Shared algorithms are owned by Core; all upstream blob SHAs remain immutable provenance.",
     "The original React presentation was imported into @pr-monitor/react with relative .ts/.tsx imports rewritten to NodeNext .js specifiers, CSS selectors scoped under .inflight-board, per-project view preferences, and external links delegated to the host callback. Pure derive/flow/tools/time-split code is re-exported from Core rather than duplicated.",
     "The integration extends the imported model with explicit per-source evidence coverage and changes the projection only to suppress unsupported ETA or false 'nothing to deploy' claims while source evidence is unavailable.",
     "The original Claude Code mark is embedded from Simple Icons 16.39.0 at build time and verified against the installed pinned SVG. Packed presentation no longer requires Vite ?raw imports.",
     "Component styles are collected in the public @pr-monitor/react/inflight.css entrypoint and loaded by the host; image assets resolve relative to the installed ESM module URL, without consumer-specific CSS or image loaders.",
-    "Non-code Inflight CSS, fonts, icons and license assets live outside the TypeScript source roots and are copied into the package distribution by its build script; the pinned UI and its public stylesheet subpath retain their original relative asset layout."
+    "Non-code Inflight CSS, fonts, icons and license assets live outside the TypeScript source roots and are copied into the package distribution by its build script; the pinned UI and its public stylesheet subpath retain their original relative asset layout.",
+    "HeroUI 3.2.8 compiled browser CSS is parsed with PostCSS, scoped to .inflight-board and bundled locally; keyframes, layers and global CSS property registrations are namespaced. React Aria portals mount inside that scope. No consumer Tailwind compiler is required.",
+    "Board state and preferences are keyed by the host project scope. Optional host session actions consume opaque observed session IDs; an optional controlled clock supports deterministic replay. The default snapshot clock and interaction geometry retain upstream semantics.",
+    "The original frozen demo resolves React and React DOM 19.3.1; the host package cohort uses React 19.2.5. This explicit dependency adaptation is qualified by separate source, markup and paired native visual checks; none substitutes for the others."
   ],
   "status": "Pinned original projection and React presentation subset imported; repository collector, workflow/production evidence, native host embedding and full parity remain in progress.",
   "presentationFiles": [

@@ -6,7 +6,7 @@
   font-display: block;
 }
 
-.inflight-board{
+.inflight-board {
   /* Surfaces, darkest to lightest: the room, the board, a row, a lifted overlay. */
   --bg: #08080a;
   --surface: #101013;
@@ -77,106 +77,118 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-.inflight-board *{
+.inflight-board * {
   box-sizing: border-box;
 }
 
-.inflight-board button{
+.inflight-board button {
   font: inherit;
   font-variation-settings: inherit;
   color: inherit;
 }
 
-.inflight-board a{
+.inflight-board a {
   color: inherit;
   text-decoration: none;
 }
 
-.inflight-board ::selection{
+.inflight-board ::selection {
   background: rgba(154, 161, 255, 0.35);
   color: var(--text);
 }
 
-.inflight-board :focus-visible{
+.inflight-board :focus-visible {
   outline: 2px solid var(--queue);
   outline-offset: 2px;
   border-radius: 6px;
 }
 
-.inflight-board .num{
+.inflight-board .num {
   font-variant-numeric: tabular-nums;
 }
 
-.inflight-board .tone-neutral{
+.inflight-board .tone-neutral {
   color: var(--text-2);
 }
-.inflight-board .tone-attention{
+.inflight-board .tone-attention {
   color: var(--attention);
 }
-.inflight-board .tone-danger{
+.inflight-board .tone-danger {
   color: var(--danger);
 }
-.inflight-board .tone-live{
+.inflight-board .tone-live {
   color: var(--live);
 }
-.inflight-board .tone-ship{
+.inflight-board .tone-ship {
   color: var(--ship);
 }
-.inflight-board .tone-ready{
+.inflight-board .tone-ready {
   color: var(--pr-open);
 }
-.inflight-board .tone-queue{
+.inflight-board .tone-queue {
   color: var(--queue);
 }
-.inflight-board .tone-muted{
+.inflight-board .tone-muted {
   color: var(--text-3);
 }
 
-.inflight-board .boot{
+.inflight-board .boot {
   display: grid;
   place-items: center;
   height: 100%;
   color: var(--text-3);
 }
 
-.inflight-board ::-webkit-scrollbar{
+.inflight-board ::-webkit-scrollbar {
   width: 12px;
   height: 12px;
 }
-.inflight-board ::-webkit-scrollbar-thumb{
+.inflight-board ::-webkit-scrollbar-thumb {
   background: #26262c;
   border-radius: 12px;
   border: 4px solid var(--surface);
 }
-.inflight-board ::-webkit-scrollbar-thumb:hover{
+.inflight-board ::-webkit-scrollbar-thumb:hover {
   background: #34343c;
 }
-::-webkit-scrollbar-corner,
-.inflight-board ::-webkit-scrollbar-track{
+.inflight-board ::-webkit-scrollbar-corner,
+.inflight-board ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.inflight-board .truncate{
+.inflight-board .truncate {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.inflight-board .pr-link{
+.inflight-board .pr-link {
   color: inherit;
   text-decoration: none;
   border-radius: 4px;
   transition: color 120ms var(--ease);
 }
-.inflight-board .pr-link:hover{
+.inflight-board .pr-link:hover {
   color: var(--text);
   text-decoration: underline;
   text-decoration-color: var(--text-4);
   text-underline-offset: 3px;
 }
 
-.inflight-board .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.inflight-board .max-w-xl { max-width: 36rem; }
-.inflight-board .break-normal { overflow-wrap: normal; word-break: normal; }
-.inflight-board .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inflight-board .text-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.inflight-board .max-w-xl {
+  max-width: 36rem;
+}
+.inflight-board .break-normal {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.inflight-board .truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
