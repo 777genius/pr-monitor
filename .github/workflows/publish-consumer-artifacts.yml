@@ -8,6 +8,8 @@ on:
       - packages/core/**
       - packages/github/**
       - packages/react/**
+      - tools/**
+      - architecture/**
       - pnpm-lock.yaml
       - .github/workflows/publish-consumer-artifacts.yml
   workflow_dispatch:
