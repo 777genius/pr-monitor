@@ -220,3 +220,26 @@ export {
 
 export { comparableJobHistory, historyForSpan } from "./upstream/src/lib/history.js";
 export { samples as inflightBacktestSamples } from "./upstream/src/lib/backtest.js";
+export type {
+  ForecastCalibration as InflightForecastCalibration,
+  StageHistoryCohort as InflightStageHistoryCohort,
+  StageHistoryEvidence as InflightStageHistoryEvidence,
+} from "./upstream/src/lib/history-evidence.js";
+
+export {
+  emptyLog as emptyInflightEstimateLog,
+  track as trackInflightAccuracy,
+} from "./upstream/collector/accuracy.js";
+export { parseLog as parseInflightEstimateLog } from "./upstream/collector/accuracy-log.js";
+export {
+  ACCURACY_ALGORITHM as INFLIGHT_ACCURACY_ALGORITHM,
+  GITHUB_STALE_MS as INFLIGHT_GITHUB_STALE_MS,
+  RECORD_EVERY_MS as INFLIGHT_RECORD_EVERY_MS,
+} from "./upstream/collector/accuracy-types.js";
+export type {
+  AccuracyGeneration as InflightAccuracyGeneration,
+  DisplayedProjection as InflightDisplayedProjection,
+  AccuracyFrame as InflightAccuracyFrame,
+  Estimate as InflightEstimate,
+  EstimateLog as InflightEstimateLog,
+} from "./upstream/collector/accuracy-types.js";

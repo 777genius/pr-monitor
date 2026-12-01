@@ -1,5 +1,14 @@
 import type { RepositoryBoardPullRequest } from "@pr-monitor/core";
-import { record, string, array, safeUrl, boolean, timestamp } from "./validation.js";
+import {
+  record,
+  string,
+  array,
+  safeUrl,
+  boolean,
+  timestamp,
+  sha,
+  optionalTimestamp,
+} from "./validation.js";
 import { nullableString, nullableNumber } from "./board-values.js";
 
 export function mapQueue(value: unknown): RepositoryBoardPullRequest["queue"] {
@@ -7,11 +16,17 @@ export function mapQueue(value: unknown): RepositoryBoardPullRequest["queue"] {
     return null;
   }
   const row = record(value);
+  const head =
+    row.headCommit === null || row.headCommit === undefined ? null : record(row.headCommit);
   return {
     id: string(row.id, 256),
     position: nullableNumber(row.position),
     state: string(row.state, 64),
     estimatedTimeToMerge: nullableNumber(row.estimatedTimeToMerge),
+    enqueuedAt: optionalTimestamp(row.enqueuedAt),
+    headCommit: head
+      ? { sha: sha(head.oid), repositoryId: string(record(head.repository).id, 256) }
+      : null,
   };
 }
 

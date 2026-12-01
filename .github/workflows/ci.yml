@@ -26,13 +26,21 @@ jobs:
       - run: npm install --global pnpm@11.25.0 --ignore-scripts
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm check
+      - name: Replay the pinned original source
+        shell: bash
+        run: |
+          set -euo pipefail
+          INFLIGHT_SOURCE_REF="$(node -p "JSON.parse(require('node:fs').readFileSync('upstream/inflight/source-lock.json', 'utf8')).sourceRef")"
+          git init --quiet "$RUNNER_TEMP/inflight-source"
+          git -C "$RUNNER_TEMP/inflight-source" fetch --depth 1 https://github.com/theexperiencecompany/inflight.git "$INFLIGHT_SOURCE_REF"
+          node tools/inflight-source.ts --verify "$RUNNER_TEMP/inflight-source"
       - name: Pack consumer archives
         if: matrix.os == 'ubuntu-latest'
         run: |
           mkdir -p artifacts
-          npm pack ./packages/core --pack-destination artifacts
-          npm pack ./packages/github --pack-destination artifacts
-          npm pack ./packages/react --pack-destination artifacts
+          pnpm --dir packages/core pack --pack-destination "$GITHUB_WORKSPACE/artifacts"
+          pnpm --dir packages/github pack --pack-destination "$GITHUB_WORKSPACE/artifacts"
+          pnpm --dir packages/react pack --pack-destination "$GITHUB_WORKSPACE/artifacts"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: matrix.os == 'ubuntu-latest'
         with:

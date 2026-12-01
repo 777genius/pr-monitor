@@ -1,3 +1,8 @@
+import type {
+  ForecastCalibration,
+  StageHistoryCohort,
+  StageHistoryEvidence,
+} from "./lib/history-evidence.js";
 export type Outcome = "success" | "failure" | "cancelled" | "running" | "queued";
 
 export type StageKind = "local" | "checks" | "ready" | "queue" | "verify" | "deploy";
@@ -26,6 +31,8 @@ export interface Span {
   /** Source-backed histories are isolated from the legacy stage-name map. */
   jobHistory?: Record<string, number[]>;
   trainingEligible?: boolean;
+  calibration?: ForecastCalibration;
+  stageHistory?: StageHistoryCohort;
   kind: StageKind;
   start: string;
   end: string | null;
@@ -222,6 +229,7 @@ export interface Snapshot {
   accuracy: Accuracy;
   registry: Registry;
   evidenceCoverage?: EvidenceCoverage;
+  stageHistory?: StageHistoryEvidence;
 }
 
 /** How far the estimates the board showed were from what happened; positive bias means things landed later than shown. */

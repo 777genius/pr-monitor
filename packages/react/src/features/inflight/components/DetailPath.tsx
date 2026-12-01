@@ -1,11 +1,12 @@
 import { inflightSpanKey } from "@pr-monitor/core";
 import { failedLanes, type ForecastSegment, type Row } from "../lib/derive.js";
-import { MEDIAN_OF, STAGE_INK } from "../lib/stage.js";
+import { STAGE_INK } from "../lib/stage.js";
 import { formatClock, formatDuration, formatEta, ms } from "../lib/time.js";
 import { hasNonZeroNumber, hasText } from "../lib/values.js";
 import type { Snapshot, Span } from "../model.js";
 import { Hint, PrLink } from "./Text.js";
 import { TextTip } from "./Tips.js";
+import { spanStatistics } from "../lib/span-statistics.js";
 
 interface StageProps {
   span: Span;
@@ -15,9 +16,8 @@ interface StageProps {
 }
 
 function StageBar({ span, snap, now, longest }: StageProps) {
-  const key = MEDIAN_OF[span.kind];
   const took = (hasText(span.end) ? ms(span.end) : now) - ms(span.start);
-  const usual = key ? snap.medians[key] * 1000 : null;
+  const usual = spanStatistics(span, snap).median * 1000;
   const color = span.outcome === "failure" ? "var(--danger)" : STAGE_INK[span.kind];
   return (
     <span className="stage-bar">
@@ -37,16 +37,11 @@ function StageBar({ span, snap, now, longest }: StageProps) {
 }
 
 function versusUsual(span: Span, snap: Snapshot, now: number): string | null {
-  const key = MEDIAN_OF[span.kind];
-  if (
-    !key ||
-    snap.medians[key] <= 0 ||
-    span.outcome === "cancelled" ||
-    span.outcome === "failure"
-  ) {
+  const usual = spanStatistics(span, snap).median;
+  if (usual <= 0 || span.outcome === "cancelled" || span.outcome === "failure") {
     return null;
   }
-  const diff = (hasText(span.end) ? ms(span.end) : now) - ms(span.start) - snap.medians[key] * 1000;
+  const diff = (hasText(span.end) ? ms(span.end) : now) - ms(span.start) - usual * 1000;
   if (Math.abs(diff) < 60_000) {
     return "as usual";
   }

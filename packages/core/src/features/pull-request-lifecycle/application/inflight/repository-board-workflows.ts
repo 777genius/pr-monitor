@@ -1,4 +1,5 @@
 import { runSpan } from "./repository-board-span.js";
+import { historicalCiSpans, queueCiSpans } from "./repository-board-run-history.js";
 import type {
   RepositoryBoardPullRequest,
   RepositoryBoardSnapshot,
@@ -17,6 +18,11 @@ export function ciSpans(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
     latest.set(run.id, Math.max(latest.get(run.id) ?? 0, run.attempt));
   }
   const unique = new Map<string, Span>();
+  for (const span of [...historicalCiSpans(pr, board), ...queueCiSpans(pr, board)]) {
+    if (hasText(span.id)) {
+      unique.set(span.id, span);
+    }
+  }
   for (const run of runs) {
     if (pr.ci?.stale === true && run.status !== "completed") {
       continue;

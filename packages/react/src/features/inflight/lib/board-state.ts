@@ -2,6 +2,7 @@ import { expireProductionObservation, findInflightSpan } from "@pr-monitor/core"
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import type { InflightBoardProps } from "./board-props.js";
 import { useBoardViewport } from "./board-viewport.js";
+import { useBoardObservation } from "./board-observation.js";
 import { buildRows, deploys, groupRows, summarize, type Row } from "./derive.js";
 import { freshness } from "./freshness.js";
 import { timeSplit } from "./time-split.js";
@@ -70,6 +71,20 @@ function useBoardSelection(view: Viewport) {
 }
 type Selection = ReturnType<typeof useBoardSelection>;
 
+function acceptsBoardKey(event: KeyboardEvent, active: boolean, root: HTMLElement | null) {
+  const target = event.target;
+  if (event.defaultPrevented || !active || !(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (root?.contains(target) !== true) {
+    return false;
+  }
+  return (
+    event.key === "Escape" ||
+    target.closest("input, textarea, select, [contenteditable=true]") === null
+  );
+}
+
 function useBoardKeyboard(input: {
   active: boolean;
   ordered: Row[];
@@ -78,7 +93,13 @@ function useBoardKeyboard(input: {
 }) {
   const { active, ordered, view, selection } = input;
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey || ordered.length === 0) {
+    if (
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      (ordered.length === 0 && event.key !== "Escape")
+    ) {
       return;
     }
     const index = ordered.findIndex((row) => row.pr.number === selection.selected);
@@ -107,14 +128,9 @@ function useBoardKeyboard(input: {
   });
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!active || !target || view.rootRef.current?.contains(target) !== true) {
-        return;
+      if (acceptsBoardKey(event, active, view.rootRef.current)) {
+        onKey(event);
       }
-      if (target.closest("input, textarea, select, [contenteditable=true], button, a")) {
-        return;
-      }
-      onKey(event);
     };
     window.addEventListener("keydown", listener);
     return () => {
@@ -158,6 +174,13 @@ export function useBoardState(props: Readonly<InflightBoardProps>) {
     rows: data.rows,
   });
   const selection = useBoardSelection(view);
+  useBoardObservation({
+    props,
+    root: view.rootRef,
+    rows: data.rows,
+    clock: data.clock,
+    stale: data.fresh.stale,
+  });
   const groups = useMemo(
     () => groupRows(data.rows, data.now, view.group, view.order),
     [data.rows, data.now, view.group, view.order],

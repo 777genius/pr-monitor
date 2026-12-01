@@ -33,7 +33,9 @@ try {
     "react-dom": catalog["react-dom"],
   };
   for (const name of ["core", "github", "react"]) {
-    const manifest = JSON.parse(await readFile(`packages/${name}/package.json`, "utf8")) as { version: string };
+    const manifest = JSON.parse(await readFile(`packages/${name}/package.json`, "utf8")) as {
+      version: string;
+    };
     dependencies[`@pr-monitor/${name}`] =
       "file:" + join(artifactRoot, `pr-monitor-${name}-${manifest.version}.tgz`);
   }

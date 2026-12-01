@@ -10,6 +10,7 @@ import {
   localAgentCoverage,
 } from "./repository-board-local.js";
 import { localMarkers } from "./repository-board-markers.js";
+import { localEventSpans } from "./repository-board-local-spans.js";
 import { hasText } from "./upstream/src/lib/text.js";
 
 function pullRequestChecks(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot) {
@@ -154,7 +155,11 @@ export function mapPullRequest(
   ).length;
   const checkDetails = pullRequestChecks(pr, board);
   const reviews = pr.reviewThreadsComplete ? "complete" : board.coverage.reviewThreads;
-  const spans = ciSpans(pr, board);
+  const localEvents = localMarkers(pr, board);
+  const spans = [
+    ...ciSpans(pr, board),
+    ...localEventSpans(localEvents, board.generatedAt),
+  ].toSorted((left, right) => Date.parse(left.start) - Date.parse(right.start));
   const readiness = readyEvidence(pr, board, spans);
   const queueCoverage =
     board.coverage.metadata === "complete" && board.coverage.timeline === "complete"
@@ -188,7 +193,7 @@ export function mapPullRequest(
         }
       : null,
     spans,
-    markers: [...mapMarker(pr), ...localMarkers(pr, board)].toSorted(
+    markers: [...mapMarker(pr), ...localEvents].toSorted(
       (a, b) => Date.parse(a.at) - Date.parse(b.at),
     ),
     sessionIds: [],

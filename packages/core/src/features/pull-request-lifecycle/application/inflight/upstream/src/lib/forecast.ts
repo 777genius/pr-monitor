@@ -11,6 +11,21 @@ function hasShippingHistory(snap: Snapshot): boolean {
   return !(medians.queue <= 0 || medians.verify <= 0 || medians.deploy <= 0);
 }
 
+function stageStatistics(span: Span, snap: Snapshot, key: keyof Snapshot["medians"]) {
+  if (span.historyKey !== undefined) {
+    return {
+      median: span.stageHistory?.medianSeconds ?? 0,
+      p90: span.stageHistory?.p90Seconds ?? 0,
+      factor: span.calibration?.factor ?? 1,
+    };
+  }
+  return {
+    median: snap.medians[key],
+    p90: snap.p90[key],
+    factor: span.kind === "checks" || span.kind === "queue" ? snap.etaFactor[span.kind] : 1,
+  };
+}
+
 function hasForecastEvidence(pr: Pr, live: Span | undefined, snap: Snapshot): boolean {
   if (pr.evidenceCoverage?.checks === "unavailable" && live?.kind === "checks") {
     return false;
@@ -62,7 +77,7 @@ function pendingForecast(pr: Pr, now: number, snap: Snapshot): Forecast {
 export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
   const none: Forecast = { segments: [], landsAt: null, overdueBy: 0, overrunning: [] };
   const live = runningSpan(pr);
-  const { medians, p90 } = snap;
+  const { medians } = snap;
   const verifyMs = medians.verify * 1000;
   const deployMs = medians.deploy * 1000;
   if (!hasForecastEvidence(pr, live, snap)) {
@@ -81,11 +96,11 @@ export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
       ? estimateEnd(buildFlow(live, snap.workflow, snap.jobDurations, now), now)
       : null;
   // The job-graph estimate, stretched by the factor that made last window's estimates for this stage unbiased.
-  const factor = live.kind === "checks" || live.kind === "queue" ? snap.etaFactor[live.kind] : 1;
+  const statistics = stageStatistics(live, snap, key);
   const end = est
-    ? now + (est.end - now) * factor
-    : Math.max(ms(live.start) + medians[key] * 1000, now + 60_000);
-  const overdueBy = p90[key] > 0 ? Math.max(0, elapsed - p90[key] * 1000) : 0;
+    ? now + (est.end - now) * statistics.factor
+    : Math.max(ms(live.start) + statistics.median * 1000, now + 60_000);
+  const overdueBy = statistics.p90 > 0 ? Math.max(0, elapsed - statistics.p90 * 1000) : 0;
   // Red means the stage as a whole is slower than 9 in 10 recent runs, not that one job is a little long.
   const overdue = overdueBy > 0;
   const segments: ForecastSegment[] = [{ kind: live.kind, start: now, end, overdue }];

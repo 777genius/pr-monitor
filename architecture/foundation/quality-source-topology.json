@@ -1,35 +1,15 @@
 {
   "schemaVersion": 1,
-  "censusRoots": [
-    "."
-  ],
-  "packageRoots": [
-    ".",
-    "packages/core",
-    "packages/github",
-    "packages/react"
-  ],
-  "sourceRoots": [
-    "packages/core/src",
-    "packages/github/src",
-    "packages/react/src"
-  ],
-  "testRoots": [
-    "packages/core/tests",
-    "packages/github/tests",
-    "packages/react/tests"
-  ],
-  "excludedRoots": [
-    ".test-build",
-    "artifacts"
-  ],
-  "toolingFiles": [
-    "packages/react/scripts/copy-assets.mjs"
-  ],
+  "censusRoots": ["."],
+  "packageRoots": [".", "packages/core", "packages/github", "packages/react"],
+  "sourceRoots": ["packages/core/src", "packages/github/src", "packages/react/src"],
+  "testRoots": ["packages/core/tests", "packages/github/tests", "packages/react/tests"],
+  "excludedRoots": [".test-build", "artifacts"],
+  "toolingFiles": ["packages/react/scripts/copy-assets.mjs"],
   "derivedFrom": [
     {
       "path": "architecture/foundation/feature-modules.json",
-      "sha256": "020f579d8d4a20186e5fc972a0116c7f27c70671841abb383a4c1d75c4c2c0a8"
+      "sha256": "8dbef93c6f5d2fe2a86877d292e786ec9577b1e77a7f7772c1ec19e958631672"
     }
   ]
 }

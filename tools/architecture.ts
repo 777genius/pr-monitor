@@ -37,7 +37,9 @@ export async function isOwnedStaticAssetReference(
   }
 
   const extension = extname(reference.specifier).toLowerCase();
-  if (extension !== ".css" && extension !== ".png") {return false;}
+  if (extension !== ".css" && extension !== ".png") {
+    return false;
+  }
 
   try {
     const sourceDirectory = await realpath(resolve(root, sourceRoot));
@@ -66,7 +68,9 @@ export async function checkModule(root: string, module: ModuleProfile) {
   assert.deepEqual(graph.parseFailures, [], module.id);
   const unresolvedReferences: Array<(typeof graph.unresolved)[number]> = [];
   for (const reference of graph.unresolved) {
-    if (await isOwnedStaticAssetReference(root, module.sourceRoot, reference)) {continue;}
+    if (await isOwnedStaticAssetReference(root, module.sourceRoot, reference)) {
+      continue;
+    }
     unresolvedReferences.push(reference);
   }
   assert.deepEqual(unresolvedReferences, [], module.id);

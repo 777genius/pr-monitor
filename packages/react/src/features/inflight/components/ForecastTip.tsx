@@ -7,6 +7,7 @@ import { hasNonZeroNumber } from "../lib/values.js";
 import type { Pr, Snapshot, Span } from "../model.js";
 import { Tip } from "./Tip.js";
 import { runProgressSections } from "./run-progress.js";
+import { forecastCalibration, spanStatistics } from "../lib/span-statistics.js";
 
 function forecastLead(
   live: Span | undefined,
@@ -19,30 +20,30 @@ function forecastLead(
     ? null
     : "Waiting in the merge queue: it builds once a slot frees up, then merges in queue order.";
   if (live && key) {
+    const statistics = spanStatistics(live, snap);
     const took = formatDuration(now - ms(live.start));
-    const usual = formatDuration(snap.medians[key] * 1000);
-    const slow = formatDuration(snap.p90[key] * 1000);
-    lead = first.overdue ? (
-      <span className="tone-attention">
-        Running slow. {STAGE_PHRASE[live.kind]} has taken {took}; 9 in 10 finish within {slow}, and
-        it usually takes {usual}.
-      </span>
-    ) : snap.medians[key] > 0 ? (
-      `${STAGE_PHRASE[live.kind]} has taken ${took} so far; it usually takes ${usual}.`
-    ) : (
-      `${STAGE_PHRASE[live.kind]} has taken ${took} so far; no comparable stage history is available.`
-    );
+    const usual = formatDuration(statistics.median * 1000);
+    const slow = formatDuration(statistics.p90 * 1000);
+    lead =
+      first.overdue && (live.historyKey === undefined || statistics.p90 > 0) ? (
+        <span className="tone-attention">
+          Running slow. {STAGE_PHRASE[live.kind]} has taken {took}; 9 in 10 finish within {slow},
+          and it usually takes {usual}.
+        </span>
+      ) : statistics.median > 0 ? (
+        `${STAGE_PHRASE[live.kind]} has taken ${took} so far; it usually takes ${usual}.`
+      ) : (
+        `${STAGE_PHRASE[live.kind]} has taken ${took} so far; no comparable stage history is available.`
+      );
   }
   return lead;
 }
 
 function forecastFacts(
   forecast: Forecast,
-  first: ForecastSegment,
-  snap: Snapshot,
   now: number,
+  calibration: ReturnType<typeof forecastCalibration>,
 ): Array<[string, ReactNode]> {
-  const calibrated = first.kind === "checks" || first.kind === "queue" ? first.kind : null;
   return [
     // The title already says when it is live; the steps before it are what the list adds.
     ...forecast.segments.flatMap((s): Array<[string, ReactNode]> =>
@@ -50,14 +51,7 @@ function forecastFacts(
         ? []
         : [[PROJECTED[s.kind] ?? STAGE_LABEL[s.kind], formatEta(s.end, now)]],
     ),
-    ...(calibrated && snap.etaBand[calibrated] > 0
-      ? ([
-          [
-            "In replays",
-            `9 in 10 past runs at this point landed within ${formatDuration(snap.etaBand[calibrated] * 1000)} of this kind of estimate`,
-          ],
-        ] as Array<[string, ReactNode]>)
-      : []),
+    ...calibration.facts,
   ];
 }
 
@@ -85,6 +79,7 @@ export function ForecastTip({
     return <Tip title="No forecast available" />;
   }
   const live = runningSpan(pr);
+  const calibration = forecastCalibration(live, snap, first.kind);
   const lead = forecastLead(live, first, snap, now);
   const progress = hasNonZeroNumber(live?.lanes?.length)
     ? runProgressSections(live, snap, now)
@@ -109,22 +104,12 @@ export function ForecastTip({
             ? "var(--ship)"
             : undefined
       }
-      state={
-        first.overdue
-          ? "slower than usual"
-          : live?.historyKey !== undefined
-            ? "uncalibrated estimate"
-            : "estimate"
-      }
+      state={first.overdue ? "slower than usual" : calibration.state}
       lead={lead}
-      facts={forecastFacts(forecast, first, snap, now)}
+      facts={forecastFacts(forecast, now, calibration)}
       wide
       sections={progress}
-      hint={
-        live?.historyKey !== undefined
-          ? "Uses comparable observed jobs or a fallback duration; missing dependency evidence limits accuracy."
-          : "Worked out from each job’s typical time in workflow order, after any queue entries ahead."
-      }
+      hint={calibration.hint}
     />
   );
 }

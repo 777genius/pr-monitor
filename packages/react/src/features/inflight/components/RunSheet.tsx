@@ -22,7 +22,19 @@ function clearFocusTimer(timer: number | null) {
   }
 }
 
+function useRestoreTriggerFocus() {
+  useEffect(() => {
+    const trigger = document.activeElement;
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+}
+
 export function RunSheet({ pr, span, snap, now, onClose }: Props) {
+  useRestoreTriggerFocus();
   const flow = useMemo(
     () => buildFlow(span, snap.workflow, snap.jobDurations, now),
     [span, snap, now],

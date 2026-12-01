@@ -59,6 +59,8 @@ export const GRAPHQL_DOCUMENTS: Readonly<Record<GitHubGraphQLOperation, string>>
             position
             state
             estimatedTimeToMerge
+            enqueuedAt
+            headCommit { oid repository { id } }
           }
           reviewThreads(first: 100) {
             totalCount

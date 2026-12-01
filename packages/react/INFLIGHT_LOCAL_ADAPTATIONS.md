@@ -19,3 +19,9 @@ The pinned HeroUI 3.2.8 browser stylesheet is parsed with PostCSS and bundled as
 Board preferences use the host project key. Replacing that key remounts the board state and retires the previous listeners and timers. An optional controlled clock supports deterministic replays; the normal display retains the original snapshot geometry and five-second freshness clock. Host session actions accept only opaque observed IDs and are optional; the host resolves and authorizes the registered session before navigation.
 
 The unchanged original baseline resolves React and React DOM 19.3.1 from its frozen upstream lock. This package uses the host cohort's pinned React 19.2.5 and HeroUI 3.2.8. This is an explicit dependency adaptation; markup comparisons alone do not establish native visual parity. The paired Electron comparison uses the original frozen build as its independent baseline.
+
+## Observed forecasts and focused keyboard dismissal
+
+The optional board observation hook acknowledges only forecast rows intersecting the active visible board viewport. It shares the native GitHub freshness cutoff, retains the original snapshot geometry/effective clock, and emits bounded generation metadata and PR numbers at the original two-minute interval. The host recomputes predictions and owns persistence; the renderer cannot supply predicted endpoints. Hidden, inactive and stale boards do not emit samples. Observed accuracy remains distinct from replay/calibration.
+
+Escape now dismisses an open run sheet when focus remains on its actual opening control. The window listener respects already-handled events, preserves the editable-field exclusion for ordinary navigation shortcuts, and retains original board shortcuts from focused buttons and links. Run sheet disposal restores focus to the connected opening element; element order and presentation markup are unchanged.

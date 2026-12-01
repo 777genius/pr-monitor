@@ -41,3 +41,8 @@ export type {
   PullRequestReaderWithBoard,
 } from "./application/models/repository-board.js";
 export * from "./application/inflight/index.js";
+
+export type {
+  RepositoryBoardStageHistory,
+  RepositoryBoardStageHistoryPolicy,
+} from "./application/models/repository-board.js";

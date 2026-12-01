@@ -4,10 +4,10 @@ A reusable, read-only GitHub pull request and Actions timeline. CI, reviews and 
 
 ## Packages
 
-| Package              | Responsibility                                                       | Public entrypoints                                |
-| -------------------- | -------------------------------------------------------------------- | ------------------------------------------------- |
-| `@pr-monitor/core`   | Immutable read models, lifecycle projection and durations            | `@pr-monitor/core`                                |
-| `@pr-monitor/github` | Bounded GitHub reads, API validation, SHA/attempt correlation        | `@pr-monitor/github`, `@pr-monitor/github/module` |
+| Package              | Responsibility                                                                               | Public entrypoints                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `@pr-monitor/core`   | Immutable read models, lifecycle projection and durations                                    | `@pr-monitor/core`                                                                  |
+| `@pr-monitor/github` | Bounded GitHub reads, API validation, SHA/attempt correlation                                | `@pr-monitor/github`, `@pr-monitor/github/module`                                   |
 | `@pr-monitor/react`  | Accessible PR list/timeline and original Inflight board, supplied through data and callbacks | `@pr-monitor/react`, `@pr-monitor/react/inflight`, `@pr-monitor/react/inflight.css` |
 
 Core has no runtime dependencies. React presentation does not fetch, authenticate or poll. The GitHub adapter accepts a host transport, so the same reader can use Electron's authenticated `gh`, a host-owned token, or Review Router's existing GitHub App client. No new server is required by the packages.

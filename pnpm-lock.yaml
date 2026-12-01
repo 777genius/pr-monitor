@@ -60,6 +60,9 @@ catalogs:
     tailwind-merge:
       specifier: 3.7.1
       version: 3.7.1
+    tailwindcss:
+      specifier: 4.3.5
+      version: 4.3.5
     yaml:
       specifier: 2.9.1
       version: 2.9.1
@@ -107,9 +110,6 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 10.3.0
-      postcss:
-        specifier: 'catalog:'
-        version: 8.5.28
       react:
         specifier: 'catalog:'
         version: 19.2.5
@@ -177,9 +177,15 @@ importers:
         specifier: 'catalog:'
         version: 3.7.1
     devDependencies:
+      postcss:
+        specifier: 'catalog:'
+        version: 8.5.28
       react-dom:
         specifier: 'catalog:'
         version: 19.2.5(react@19.2.5)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
 
 packages:
 

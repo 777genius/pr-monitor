@@ -110,6 +110,10 @@ boundaries:
       - packages/github/src/features/github-pull-requests/adapters/remote.ts
       - packages/github/src/features/github-pull-requests/adapters/transport.ts
       - packages/github/src/features/github-pull-requests/adapters/request-path.ts
+      # Exact feature-test seams; these are not public package exports.
+      - packages/github/src/features/github-pull-requests/adapters/deployment-evidence.ts
+      - packages/github/src/features/github-pull-requests/adapters/pagination.ts
+      - packages/github/src/features/github-pull-requests/adapters/workflow-definition.ts
   - id: github.composition
     roots:
       - packages/github/src/features/github-pull-requests/composition
@@ -183,6 +187,8 @@ boundaries:
       runtimeReferences: []
     entrypoints:
       - packages/react/src/features/inflight/InflightBoard.tsx
+      # Pure presentation evidence seam, covered without loading a browser runtime.
+      - packages/react/src/features/inflight/lib/span-statistics.ts
     packageExports:
       - ./inflight
   - id: core.tests
@@ -269,10 +275,27 @@ boundaries:
         - node:timers/promises
       runtimeReferences: []
     entrypoints: []
+  - id: react.tooling
+    roots:
+      - packages/react/scripts
+    dependencyMode: development
+    allow:
+      boundaries: []
+      packages:
+        - "@heroui/styles"
+        - postcss
+        - simple-icons
+        - tailwindcss
+      builtins:
+        - node:assert/strict
+        - node:fs/promises
+        - node:module
+        - node:path
+      runtimeReferences: []
+    entrypoints: []
   - id: tooling
     roots:
       - tools
-      - packages/react/scripts
     dependencyMode: development
     allow:
       boundaries: []
@@ -284,7 +307,6 @@ boundaries:
         - "@get-modular/conformance"
         - "@get-modular/resources"
         - yaml
-        - postcss
         - "@pr-monitor/core"
         - "@pr-monitor/github"
         - "@pr-monitor/react"

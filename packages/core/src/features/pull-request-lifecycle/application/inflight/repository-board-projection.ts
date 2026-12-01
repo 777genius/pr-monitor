@@ -6,10 +6,10 @@ import {
   latestLocalObservationAt,
 } from "./repository-board-local.js";
 import { projectLocalSessions } from "./repository-board-sessions.js";
-import { hasText } from "./upstream/src/lib/text.js";
 import type { RepositoryBoardSnapshot } from "../models/repository-board.js";
 import { projectProduction } from "./production-projection.js";
-import { comparableJobHistory, historyForSpan } from "./upstream/src/lib/history.js";
+import { projectStageHistory } from "./stage-history-projection.js";
+import { applyHistory } from "./calibration-projection.js";
 import type { Snapshot as InflightSnapshot } from "./upstream/src/model.js";
 
 /**
@@ -18,32 +18,32 @@ import type { Snapshot as InflightSnapshot } from "./upstream/src/model.js";
  * spans, deployment times, agents or calibrated estimates are synthesized.
  */
 export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot): InflightSnapshot {
-  const partial =
-    Object.values(board.coverage).some((value) => value !== "complete") || board.issues.length > 0;
+  const providerCoverage = [
+    board.coverage.openPullRequests,
+    board.coverage.historyPullRequests,
+    board.coverage.metadata,
+    board.coverage.reviewThreads,
+    board.coverage.timeline,
+  ];
+  const partial = providerCoverage.some((value) => value !== "complete") || board.issues.length > 0;
   const prs = board.pullRequests.map((pr) => mapPullRequest(pr, board));
   projectStacks(board, prs);
   const sessions = projectLocalSessions(board, prs);
   const registry = projectProduction(board, prs);
-  const history = comparableJobHistory(prs, Date.parse(board.generatedAt));
-  for (const pr of prs) {
-    for (const span of pr.spans) {
-      if (!hasText(span.end)) {
-        span.jobHistory = historyForSpan(span, history);
-      }
-    }
-  }
+  const history = projectStageHistory(board);
+  const estimates = applyHistory(prs, history, board.generatedAt);
   return {
     generatedAt: board.generatedAt,
     windowStart: board.windowStart,
     repo: `${board.repository.owner}/${board.repository.repo}`,
     prs,
     sessions,
-    medians: { checks: 0, queue: 0, verify: 0, deploy: 0 },
-    p90: { checks: 0, queue: 0, verify: 0, deploy: 0 },
+    medians: history.medians,
+    p90: history.p90,
+    stageHistory: history.evidence,
     workflow: [],
     jobDurations: {},
-    etaFactor: { checks: 1, queue: 1 },
-    etaBand: { checks: 0, queue: 0 },
+    ...estimates,
     sources: {
       githubAt: board.githubObservedAt ?? board.generatedAt,
       localAt: latestLocalObservationAt(board),

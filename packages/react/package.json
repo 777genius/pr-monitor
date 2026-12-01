@@ -44,7 +44,9 @@
     "tailwind-merge": "catalog:"
   },
   "devDependencies": {
-    "react-dom": "catalog:"
+    "postcss": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:"

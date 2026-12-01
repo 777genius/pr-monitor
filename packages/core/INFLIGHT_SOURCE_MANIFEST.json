@@ -43,6 +43,26 @@
     {
       "path": "src/lib/text.ts",
       "sha": "1f52d819e1a5e4d9afab1320a330755cc6bcac88"
+    },
+    {
+      "path": "collector/github-state.ts",
+      "sha": "bc95f1866b401492439d46bbc7a184fa4857eeda",
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts"
+    },
+    {
+      "path": "collector/assemble.ts",
+      "sha": "1341d5cfbec199bcca207b4c77e61ceb80e14c61",
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts"
+    },
+    {
+      "path": "collector/accuracy.ts",
+      "sha": "cc3ab6db2740b67e09d7779fcae02614de8f2b85",
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy.ts"
+    },
+    {
+      "path": "collector/assemble.ts",
+      "sha": "1341d5cfbec199bcca207b4c77e61ceb80e14c61",
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-local-spans.ts"
     }
   ],
   "transforms": [
@@ -53,7 +73,9 @@
     "Board CI spans retain current/previous attempt identity; independent current failures are not masked by later green workflows. Missing or partial workflow evidence does not prove readiness.",
     "Shared status explanations are consumed by React; unavailable agent/production evidence is never reported as confirmed absence, and summary counts distinguish confirmed unattended work.",
     "Generalized concurrent CI time split unions intervals per PR; shipping > queue > checks > ready > inferred red. Distinct PRs remain additive and stale failures never imply a current red wait.",
-    "Source-backed forecast uses immutable workflow-definition cohorts and whole-run temporal cutoffs; replay excludes its own execution and final skip list. Legacy fixtures retain their original history behavior."
+    "Source-backed forecast uses immutable workflow-definition cohorts and whole-run temporal cutoffs; replay excludes its own execution and final skip list. Legacy fixtures retain their original history behavior.",
+    "The stageStats and assembly history/calibration portions of collector/github-state.ts and collector/assemble.ts are adapted into the mapped pure modules. Seven-day floor-index medians/p90 retain first-attempt checks/merge-group timing and at most 25 default-branch deployment splits; verified complete job ends replace updated_at, and exact project workflow/job policy replaces the upstream repository name and deployment regex. The bounded GitHub history reader uses the existing board coordinator, an hourly cache and continuation within eight reserved REST calls. Thirty-hour comparable job history and original leave-execution-out replay/calibration remain separate from stage statistics and observed accuracy; source forecasts receive exact immutable-definition cohort evidence and unknown empty error bands. Local-only coverage does not change GitHub source freshness.",
+    "The original collector/accuracy.ts two-minute sampling, rolling 24-hour median/p90 absolute error and signed bias are ported as a pure shared engine, with bounded log parsing and evidence helpers. Samples require a visible fresh board acknowledgement bound to its immutable generation, effective clock, algorithm, repository, PR head, run attempt and configured target. Main recomputes the displayed forecast with the same buildRows path. Successful same-run finishes and exact-target merge-commit deployments resolve observations; ejection, failure, close or head changes void outstanding predictions. Replay/calibration scores are never used as observed accuracy; no samples remain null. Scoped host atomic persistence supplies restart deduplication. The paired completed local command assembly from collector/assemble.ts is separately mapped to repository-board-local-spans.ts and retains only observed successful or failed intervals longer than 60 seconds."
   ],
   "status": "Pinned original projection and React presentation subset imported; repository collector, workflow/production evidence, native host embedding and full parity remain in progress.",
   "presentationFiles": [

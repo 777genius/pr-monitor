@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import type { FlowNode } from "../lib/flow.js";
-import { MEDIAN_OF, OUTCOME_LABEL, STAGE_INK } from "../lib/stage.js";
+import { OUTCOME_LABEL, STAGE_INK } from "../lib/stage.js";
 import { formatClock, formatDuration, ms } from "../lib/time.js";
 import { hasNonZeroNumber, hasText } from "../lib/values.js";
 import type { Lane, Snapshot, Span } from "../model.js";
 import { LOCAL_MARK_LEAD } from "./MarkerTip.js";
 import { Tip } from "./Tip.js";
 import { runProgressSections } from "./run-progress.js";
+import { spanStatistics } from "../lib/span-statistics.js";
 
 const MAX_LIST = 8;
 
@@ -43,15 +44,15 @@ function LaneRows({ lanes, now }: { lanes: Lane[]; now: number }): ReactNode[] {
 
 function spanFacts(span: Span, snap: Snapshot, now: number): Array<[string, ReactNode]> {
   const end = hasText(span.end) ? ms(span.end) : now;
-  const key = MEDIAN_OF[span.kind];
+  const statistics = spanStatistics(span, snap);
   const facts: Array<[string, ReactNode]> = [
     ["When", `${formatClock(ms(span.start))} to ${hasText(span.end) ? formatClock(end) : "now"}`],
     ["Took", formatDuration(end - ms(span.start))],
   ];
-  if (key && snap.medians[key] > 0) {
+  if (statistics.median > 0) {
     facts.push([
       "Usually",
-      `${formatDuration(snap.medians[key] * 1000)}, slow is ${formatDuration(snap.p90[key] * 1000)}`,
+      `${formatDuration(statistics.median * 1000)}, slow is ${formatDuration(statistics.p90 * 1000)}`,
     ]);
   }
   if (span.behindPr !== undefined) {

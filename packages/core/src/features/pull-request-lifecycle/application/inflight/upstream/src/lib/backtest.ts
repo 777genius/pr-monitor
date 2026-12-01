@@ -1,7 +1,7 @@
 import { hasText } from "./text.js";
-import type { Snapshot, Span, StageKind } from "../model.js";
+import type { Snapshot, Span, StageKind, WorkflowJob } from "../model.js";
 import { buildFlow, estimateEnd } from "./flow.js";
-import { comparableJobHistory, historyForSpan } from "./history.js";
+import { comparableSpanHistory, historyForSpan } from "./history.js";
 
 export const BACKTEST_CUTS = [0.25, 0.5, 0.75];
 export type CalibratedStage = Extract<StageKind, "checks" | "queue">;
@@ -27,6 +27,8 @@ export interface Sample {
   at: number;
   estimated: number;
   actual: number;
+  executionId?: string;
+  cohortKey?: string;
 }
 
 /** The job history without this run's own jobs, so a replay is judged only on what was known about other runs. */
@@ -49,36 +51,55 @@ function withoutRun(durations: Record<string, number[]>, span: Span): Record<str
 
 /** Every finished green run replayed at each cut, with what the engine would have said and what happened. */
 export function samples(snap: Pick<Snapshot, "prs" | "workflow" | "jobDurations">): Sample[] {
+  return samplesForSpans(
+    snap.prs.flatMap((pr) => pr.spans),
+    snap.workflow,
+    snap.jobDurations,
+  );
+}
+
+export function samplesForSpans(
+  spans: readonly Span[],
+  workflow: WorkflowJob[],
+  jobDurations: Record<string, number[]>,
+): Sample[] {
   const out: Sample[] = [];
-  for (const pr of snap.prs) {
-    for (const s of pr.spans) {
-      if (
-        !CALIBRATED_STAGES.includes(s.kind as CalibratedStage) ||
-        s.outcome !== "success" ||
-        !hasText(s.end) ||
-        !((s.lanes?.length ?? 0) > 0)
-      ) {
-        continue;
+  for (const s of spans) {
+    if (
+      !CALIBRATED_STAGES.includes(s.kind as CalibratedStage) ||
+      s.outcome !== "success" ||
+      !hasText(s.end) ||
+      !((s.lanes?.length ?? 0) > 0)
+    ) {
+      continue;
+    }
+    const start = Date.parse(s.start);
+    const end = Date.parse(s.end);
+    if (
+      s.historyKey !== undefined &&
+      (!hasText(s.historyKey) || !hasText(s.id) || !(s.trainingEligible === true))
+    ) {
+      continue;
+    }
+    const legacyHistory = s.historyKey === undefined ? withoutRun(jobDurations, s) : {};
+    for (const cut of BACKTEST_CUTS) {
+      const at = start + (end - start) * cut;
+      const replay = asOf(s, at);
+      if (s.historyKey !== undefined) {
+        replay.skipped = []; // A final skip list was not necessarily known at the cut.
+        replay.jobHistory = historyForSpan(s, comparableSpanHistory(spans, at, s.id));
       }
-      const start = Date.parse(s.start);
-      const end = Date.parse(s.end);
-      if (
-        s.historyKey !== undefined &&
-        (!hasText(s.historyKey) || !hasText(s.id) || !(s.trainingEligible === true))
-      ) {
-        continue;
-      }
-      const legacyHistory = s.historyKey === undefined ? withoutRun(snap.jobDurations, s) : {};
-      for (const cut of BACKTEST_CUTS) {
-        const at = start + (end - start) * cut;
-        const replay = asOf(s, at);
-        if (s.historyKey !== undefined) {
-          replay.skipped = []; // A final skip list was not necessarily known at the cut.
-          replay.jobHistory = historyForSpan(s, comparableJobHistory(snap.prs, at, s.id));
-        }
-        const estimated = estimateEnd(buildFlow(replay, snap.workflow, legacyHistory, at), at).end;
-        out.push({ kind: s.kind as CalibratedStage, cut, at, estimated, actual: end });
-      }
+      const estimated = estimateEnd(buildFlow(replay, workflow, legacyHistory, at), at).end;
+      out.push({
+        kind: s.kind as CalibratedStage,
+        cut,
+        at,
+        estimated,
+        actual: end,
+        ...(hasText(s.id) && hasText(s.historyKey)
+          ? { executionId: s.id, cohortKey: s.historyKey }
+          : {}),
+      });
     }
   }
   return out;

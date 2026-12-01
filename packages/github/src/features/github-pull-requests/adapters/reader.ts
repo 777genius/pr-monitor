@@ -1,10 +1,12 @@
+import { HISTORY_SLICE_CALLS } from "./stage-history-types.js";
+import { historyPolicy } from "./stage-history-policy.js";
 import type { PullRequestReaderWithBoard } from "@pr-monitor/core";
 import type { GitHubReaderOptions } from "./transport.js";
 import type { ReaderContext } from "./reader-context.js";
 import { limit, invalidRequest } from "./reader-context.js";
 import { coordinateSources } from "./source-coordinator.js";
 import { createRequestClient } from "./request-client.js";
-import { createRepositoryBoardReaderFromSources } from "./repository-board-reader.js";
+import { createBoardGraphQLSlice } from "./board-graphql-slice.js";
 import { listPullRequests, getPullRequest } from "./pull-request-reader.js";
 import { readBoardCi } from "./board-ci.js";
 import type { BoardCiState } from "./board-ci-types.js";
@@ -26,42 +28,42 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     read: createRead(budget, signal),
     ...(signal ? { signal } : {}),
   });
-  const repositoryBoard = createRepositoryBoardReaderFromSources(sources);
   return {
     list: (request) => listPullRequests(request, context(1, request.signal)),
     // Reserve the final request for head verification within the same total limit.
     get: (request) =>
       getPullRequest(request, context(99, request.signal), createRead(1, request.signal)),
-    repositoryBoard: createBoardAccessor(repositoryBoard, context, createRead),
+    repositoryBoard: createBoardAccessor(sources, context, createRead),
   };
 }
 
 function createBoardAccessor(
-  repositoryBoard: ReturnType<typeof createRepositoryBoardReaderFromSources>,
+  sources: GitHubReaderOptions,
   context: (budget: number, signal?: AbortSignal) => ReaderContext,
   createRead: ReturnType<typeof createRequestClient>,
 ): NonNullable<PullRequestReaderWithBoard["repositoryBoard"]> {
   const boardStates = new Map<string, BoardCiState>();
   const boardGenerations = new Map<string, object>();
   return async (request) => {
-    if (
-      request.includeDeployments !== undefined &&
-      typeof request.includeDeployments !== "boolean"
-    ) {
+    if (!validBoardRequest(request)) {
       return invalidRequest();
     }
     const key = JSON.stringify([
       request.repository.owner.toLowerCase(),
       request.repository.repo.toLowerCase(),
       request.includeDeployments === true,
+      request.stageHistory ?? null,
     ]);
     const generation = {};
     boardGenerations.set(key, generation);
     try {
       // One budget across all REST workflow reads and final head checks in this slice.
       const result = await readBoardCi(request, {
-        inventory: repositoryBoard,
-        reader: context(56, request.signal),
+        ...createBoardGraphQLSlice(sources),
+        reader: context(request.stageHistory ? 56 - HISTORY_SLICE_CALLS : 56, request.signal),
+        historyRead: request.stageHistory
+          ? createRead(HISTORY_SLICE_CALLS, request.signal)
+          : undefined,
         verifyRead: createRead(4, request.signal),
         previous: boardStates.get(key),
         save: (state) => {
@@ -91,4 +93,20 @@ function createBoardAccessor(
       }
     }
   };
+}
+
+function validBoardRequest(
+  request: Parameters<NonNullable<PullRequestReaderWithBoard["repositoryBoard"]>>[0],
+): boolean {
+  if (request.includeDeployments !== undefined && typeof request.includeDeployments !== "boolean") {
+    return false;
+  }
+  try {
+    if (request.stageHistory !== undefined) {
+      historyPolicy(request.stageHistory);
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }

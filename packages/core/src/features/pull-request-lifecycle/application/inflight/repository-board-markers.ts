@@ -6,6 +6,10 @@ import type {
 import { observedWorktrees } from "./repository-board-local.js";
 import type { Marker as InflightMarker } from "./upstream/src/model.js";
 
+export interface LocalMarker extends InflightMarker {
+  id: string;
+}
+
 function markerSessions(
   pr: RepositoryBoardPullRequest,
   board: RepositoryBoardSnapshot,
@@ -49,7 +53,7 @@ function markerSessions(
 export function localMarkers(
   pr: RepositoryBoardPullRequest,
   board: RepositoryBoardSnapshot,
-): InflightMarker[] {
+): LocalMarker[] {
   if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) {
     return [];
   }
@@ -66,27 +70,27 @@ export function localMarkers(
     return [];
   }
   const sessions = markerSessions(pr, board, wall);
-  const allowedWorktrees = new Set(sessions.map((session) => session.worktreeId));
-  if (!allowedWorktrees.size) {
-    return [];
-  }
-  const markers: InflightMarker[] = [];
+  const markers: LocalMarker[] = [];
   const seen = new Set<string>();
   for (const session of sessions) {
-    if (!allowedWorktrees.has(session.worktreeId)) {
-      continue;
-    }
     for (const event of session.events ?? []) {
       const at = Date.parse(event.at);
       if (event.branch !== pr.headBranch || !Number.isFinite(at) || at < start || at > wall) {
         continue;
       }
-      const key = JSON.stringify([session.worktreeId, event.kind, event.at, event.label]);
+      const key = JSON.stringify([
+        session.worktreeId,
+        event.kind,
+        event.at,
+        event.label.slice(0, 80),
+        event.durationMs ?? null,
+      ]);
       if (seen.has(key)) {
         continue;
       }
       seen.add(key);
       markers.push({
+        id: key,
         kind: event.kind,
         at: new Date(at).toISOString(),
         label: event.label.slice(0, 80),

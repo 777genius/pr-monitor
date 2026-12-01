@@ -78,8 +78,35 @@ export async function readPushDefinition(
   run: WorkflowRun,
   read: Read,
 ): Promise<Definition | undefined> {
-  const path = run.definitionPath;
-  if (run.event !== "push" || !hasText(path) || !workflowPath.test(path)) {
+  if (run.event !== "push") {
+    return undefined;
+  }
+  return await readDefinitionAtHead(prefix, run, read);
+}
+
+/** Merge-group head is the observed merge commit. Never use an unverified PR-head file as the merge-ref definition. */
+export async function readHistoricalDefinition(
+  prefix: string,
+  run: WorkflowRun,
+  read: Read,
+): Promise<Definition | undefined> {
+  if (
+    (run.event !== "push" && run.event !== "merge_group") ||
+    !hasText(run.repositoryId) ||
+    run.headRepositoryId !== run.repositoryId
+  ) {
+    return undefined;
+  }
+  return await readDefinitionAtHead(prefix, run, read);
+}
+
+async function readDefinitionAtHead(
+  prefix: string,
+  run: WorkflowRun,
+  read: Read,
+): Promise<Definition | undefined> {
+  const path = run.definitionPath?.split("@")[0];
+  if (!hasText(path) || !workflowPath.test(path)) {
     return undefined;
   }
   const commitSha = sha(run.headSha);

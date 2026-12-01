@@ -12,14 +12,9 @@
   },
   "architectureDocument": "docs/architecture/README.md",
   "decisionRecords": [],
-  "productionRoots": [
-    "packages"
-  ],
+  "productionRoots": ["packages"],
   "applicationRoots": [],
-  "excludedRoots": [
-    ".test-build",
-    "artifacts"
-  ],
+  "excludedRoots": [".test-build", "artifacts"],
   "extensions": [],
   "deviations": [],
   "topology": {
@@ -31,9 +26,7 @@
       "role": "sdk",
       "root": "packages/core",
       "sourceRoot": "packages/core/src",
-      "testRoots": [
-        "packages/core/tests"
-      ],
+      "testRoots": ["packages/core/tests"],
       "testFeaturesRoot": "packages/core/tests/features",
       "features": [
         {
@@ -56,13 +49,9 @@
         }
       ],
       "surfaces": {
-        "public": [
-          "packages/core/src/features/pull-request-lifecycle/index.ts"
-        ]
+        "public": ["packages/core/src/features/pull-request-lifecycle/index.ts"]
       },
-      "moduleAssembly": [
-        "packages/core/src/index.ts"
-      ],
+      "moduleAssembly": ["packages/core/src/index.ts"],
       "generatedRoots": []
     },
     {
@@ -70,9 +59,7 @@
       "role": "integration",
       "root": "packages/github",
       "sourceRoot": "packages/github/src",
-      "testRoots": [
-        "packages/github/tests"
-      ],
+      "testRoots": ["packages/github/tests"],
       "testFeaturesRoot": "packages/github/tests/features",
       "features": [
         {
@@ -95,9 +82,7 @@
         }
       ],
       "surfaces": {
-        "public": [
-          "packages/github/src/features/github-pull-requests/index.ts"
-        ],
+        "public": ["packages/github/src/features/github-pull-requests/index.ts"],
         "compositionContract": [
           "packages/github/src/features/github-pull-requests/composition/github-pull-requests.contracts.ts"
         ],
@@ -106,10 +91,7 @@
           "packages/github/src/features/github-pull-requests/composition/github-pull-requests.module.ts"
         ]
       },
-      "moduleAssembly": [
-        "packages/github/src/index.ts",
-        "packages/github/src/module.ts"
-      ],
+      "moduleAssembly": ["packages/github/src/index.ts", "packages/github/src/module.ts"],
       "generatedRoots": []
     },
     {
@@ -117,9 +99,7 @@
       "role": "presentation",
       "root": "packages/react",
       "sourceRoot": "packages/react/src",
-      "testRoots": [
-        "packages/react/tests"
-      ],
+      "testRoots": ["packages/react/tests"],
       "testFeaturesRoot": "packages/react/tests/features",
       "features": [
         {
@@ -169,9 +149,7 @@
           "packages/react/src/features/inflight/InflightBoard.tsx"
         ]
       },
-      "moduleAssembly": [
-        "packages/react/src/index.ts"
-      ],
+      "moduleAssembly": ["packages/react/src/index.ts"],
       "generatedRoots": []
     }
   ],
@@ -188,13 +166,8 @@
     "path": "docs/architecture/common-assembly.md",
     "digest": "sha256:ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7",
     "gate": "pnpm architecture:check",
-    "scope": [
-      "github"
-    ],
-    "fixedDependencyModules": [
-      "core",
-      "react"
-    ],
+    "scope": ["github"],
+    "fixedDependencyModules": ["core", "react"],
     "exceptions": []
   }
 }

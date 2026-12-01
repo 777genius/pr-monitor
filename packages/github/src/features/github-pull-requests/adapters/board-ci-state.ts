@@ -2,6 +2,8 @@ import type { RepositoryBoardPullRequest, RepositoryBoardSnapshot } from "@pr-mo
 import type { BoardCi, BoardCiState } from "./board-ci-types.js";
 import { boardCiKey } from "./board-ci-types.js";
 import { hasText } from "./validation.js";
+import { retainRunHistory } from "./board-ci-history.js";
+import { retainPendingRuns } from "./board-ci-pending.js";
 
 export function retainCi(
   previous: BoardCiState | undefined,
@@ -28,7 +30,22 @@ export function retainCi(
       }
     }
   }
-  return { repositoryId: board.repositoryId, observed, visited };
+  return {
+    repositoryId: board.repositoryId,
+    observed,
+    visited,
+    runHistory: retainRunHistory(
+      previous?.repositoryId === board.repositoryId ? previous.runHistory : undefined,
+      board,
+    ),
+    pendingRuns: retainPendingRuns(
+      previous?.repositoryId === board.repositoryId ? previous.pendingRuns : undefined,
+      board,
+    ),
+    ...(previous?.repositoryId === board.repositoryId && previous.stageHistory
+      ? { stageHistory: previous.stageHistory }
+      : {}),
+  };
 }
 
 export function boundedCi(state: BoardCiState): BoardCiState {

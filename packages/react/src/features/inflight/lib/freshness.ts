@@ -1,9 +1,10 @@
 import { hasNonZeroNumber, hasText } from "./values.js";
+import { INFLIGHT_GITHUB_STALE_MS } from "@pr-monitor/core";
 import type { Snapshot } from "../model.js";
 import { formatDuration } from "./time.js";
 
 export const GITHUB_POLL_MS = 30_000;
-const GITHUB_STALE_MS = 3 * GITHUB_POLL_MS + 60_000;
+const GITHUB_STALE_MS = INFLIGHT_GITHUB_STALE_MS;
 const LOCAL_STALE_MS = 6 * 10_000;
 const STREAM_STALE_MS = 2.5 * 20_000;
 

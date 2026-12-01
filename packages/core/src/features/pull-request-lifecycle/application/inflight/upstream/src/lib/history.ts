@@ -57,20 +57,29 @@ export function comparableJobHistory(
   at: number,
   excludedId?: string,
 ): Map<string, Record<string, number[]>> {
+  return comparableSpanHistory(
+    prs.flatMap((pr) => pr.spans),
+    at,
+    excludedId,
+  );
+}
+
+export function comparableSpanHistory(
+  spans: readonly Span[],
+  at: number,
+  excludedId?: string,
+): Map<string, Record<string, number[]>> {
   const cohorts = new Map<string, Record<string, number[]>>();
   const seen = new Set<string>();
-  for (const pr of prs) {
-    for (const span of pr.spans) {
-      if (!eligibleSpan(span, at, excludedId, seen)) {
-        continue;
-      }
-      const end = Date.parse(span.end);
-      seen.add(span.id);
-      const jobs =
-        cohorts.get(span.historyKey) ?? (Object.create(null) as Record<string, number[]>);
-      cohorts.set(span.historyKey, jobs);
-      appendLaneHistory(span, end, jobs);
+  for (const span of spans) {
+    if (!eligibleSpan(span, at, excludedId, seen)) {
+      continue;
     }
+    const end = Date.parse(span.end);
+    seen.add(span.id);
+    const jobs = cohorts.get(span.historyKey) ?? (Object.create(null) as Record<string, number[]>);
+    cohorts.set(span.historyKey, jobs);
+    appendLaneHistory(span, end, jobs);
   }
   for (const jobs of cohorts.values()) {
     for (const [name, durations] of Object.entries(jobs)) {

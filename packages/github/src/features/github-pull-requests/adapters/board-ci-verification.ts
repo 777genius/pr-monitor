@@ -5,11 +5,78 @@ import type {
 } from "@pr-monitor/core";
 import type { BoardCiRead } from "./board-ci-types.js";
 import { mapPullRequest, mapMerge } from "./mapping.js";
-import { record, InvalidResponse } from "./validation.js";
+import { array, record, InvalidResponse, timestamp } from "./validation.js";
+import { mapQueue } from "./board-details-mapping.js";
+import { graphqlRoot, issue } from "./board-values.js";
+import { SourceFailure, rejectHttp } from "./errors.js";
+import { truncated } from "./pagination.js";
 
 interface Verification {
   issues: readonly SnapshotIssue[];
   mergeStateConfirmed: boolean;
+}
+
+interface QueueVerification {
+  queue: RepositoryBoardPullRequest["queue"];
+  unchanged: boolean;
+  issues: readonly SnapshotIssue[];
+}
+
+function queueProof(pr: RepositoryBoardPullRequest, body: unknown): QueueVerification {
+  const root = graphqlRoot(body);
+  if (root.hasErrors) {
+    return {
+      queue: null,
+      unchanged: false,
+      issues: [issue("merge_queue", "unknown", "The current merge queue could not be verified.")],
+    };
+  }
+  const nodes = array(root.data.nodes);
+  const node = nodes.length === 1 ? record(nodes[0]) : null;
+  if (node?.id !== pr.nodeId || node.mergeQueueEntry === undefined) {
+    throw new InvalidResponse();
+  }
+  const queue = mapQueue(node.mergeQueueEntry);
+  const expected = pr.queue;
+  const unchanged =
+    queue !== null &&
+    expected !== null &&
+    queue.id === expected.id &&
+    queue.enqueuedAt === expected.enqueuedAt &&
+    queue.headCommit?.sha === expected.headCommit?.sha &&
+    queue.headCommit?.repositoryId === expected.headCommit?.repositoryId;
+  return {
+    queue,
+    unchanged,
+    issues: unchanged
+      ? []
+      : [issue("merge_queue", "head_changed", "The merge queue changed while loading.")],
+  };
+}
+
+export async function verifyBoardQueue(
+  pr: RepositoryBoardPullRequest,
+  input: BoardCiRead,
+): Promise<QueueVerification> {
+  try {
+    if (!input.queueRead) {
+      throw new InvalidResponse();
+    }
+    const response = await input.queueRead({
+      operation: "repository-board-details",
+      variables: { ids: [pr.nodeId] },
+      ...(input.request.signal ? { signal: input.request.signal } : {}),
+    });
+    if (response.status !== 200) {
+      rejectHttp(response, timestamp(input.reader.now()));
+    }
+    return queueProof(pr, response.body);
+  } catch (error) {
+    if (!(error instanceof SourceFailure) || !error.truncated) {
+      throw error;
+    }
+    return { queue: null, unchanged: false, issues: [truncated("merge_queue")] };
+  }
 }
 
 function verifyMerged(

@@ -8,7 +8,7 @@ import type { BoardCiRead } from "./board-ci-types.js";
 import { mapRun } from "./mapping.js";
 import { readPages, issueFor } from "./pagination.js";
 import { expandWorkflows } from "./workflow-details.js";
-import { readPushDefinition } from "./workflow-definition.js";
+import { readHistoricalDefinition } from "./workflow-definition.js";
 import { InvalidResponse, hasText, hasNonzeroNumber } from "./validation.js";
 
 interface RunTarget {
@@ -114,7 +114,11 @@ export async function definitionsForRuns(
   const attempted = new Set<string>();
   const enrichedRuns: WorkflowRun[] = [];
   for (const run of runs) {
-    if (!mergeBuild || run.event !== "push" || !hasText(run.definitionPath)) {
+    if (
+      !mergeBuild ||
+      (run.event !== "push" && run.event !== "merge_group") ||
+      !hasText(run.definitionPath)
+    ) {
       enrichedRuns.push(run);
       continue;
     }
@@ -122,7 +126,7 @@ export async function definitionsForRuns(
     if (!attempted.has(definitionKey) && attempted.size < 2) {
       attempted.add(definitionKey);
       try {
-        const definition = await readPushDefinition(prefix, run, context.read);
+        const definition = await readHistoricalDefinition(prefix, run, context.read);
         if (definition) {
           definitions.set(definitionKey, definition);
         }

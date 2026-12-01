@@ -1,4 +1,12 @@
 import type {
+  RepositoryBoardStageHistory,
+  RepositoryBoardStageHistoryPolicy,
+} from "./stage-history.js";
+export type {
+  RepositoryBoardStageHistory,
+  RepositoryBoardStageHistoryPolicy,
+} from "./stage-history.js";
+import type {
   Check,
   Coverage,
   PullRequestReader,
@@ -54,6 +62,18 @@ export interface RepositoryBoardQueueEntry {
   readonly position: number | null;
   readonly state: string;
   readonly estimatedTimeToMerge: number | null;
+  /** Provider queue commit identity, never inferred from a temporary branch name. */
+  readonly headCommit?: { readonly sha: string; readonly repositoryId: string } | null;
+  readonly enqueuedAt?: string | null;
+}
+
+/** A completed run whose PR/head or queue relation was verified in an earlier read. */
+export interface RepositoryBoardRunHistory {
+  readonly pullRequestNodeId: string;
+  readonly headRepositoryId: string | null;
+  readonly targetSha: string;
+  readonly kind: "checks" | "queue" | "verify";
+  readonly run: WorkflowRun;
 }
 
 /** Reported deployment state is distinct from current production health. */
@@ -100,6 +120,17 @@ export interface RepositoryBoardPullRequest extends PullRequestSummary {
   /** Bounded workflow evidence for the exact open PR head or verified default-branch merge commit. */
   readonly ci?: {
     readonly runs: readonly WorkflowRun[];
+    /** Completed bounded history is never evidence for the current head's readiness. */
+    readonly history?: readonly RepositoryBoardRunHistory[];
+    /** Retained observations are useful history, not an exhaustive initial workflow inventory. */
+    readonly historyCoverage?: Coverage;
+    readonly queue?: {
+      readonly entryId: string;
+      readonly headSha: string;
+      readonly runs: readonly WorkflowRun[];
+      readonly coverage: Coverage;
+      readonly observedAt: string;
+    };
     readonly checks?: readonly Check[];
     readonly checksCoverage?: Coverage;
     /** Fresh provider merge state confirmed after reading exact-head CI. Not a permission grant. */
@@ -288,6 +319,7 @@ export interface RepositoryBoardSnapshot {
   /** Optional separate provider timestamp when the native host adds later observations. */
   readonly githubObservedAt?: string;
   readonly pullRequests: readonly RepositoryBoardPullRequest[];
+  readonly stageHistory?: RepositoryBoardStageHistory;
   /** Optional desktop-only local observation, never furnished by the GitHub reader. */
   readonly localWorktree?: RepositoryBoardWorktreeObservation;
   /** All verified worktrees in the selected repository group; localWorktree remains the selected project. */
@@ -305,6 +337,8 @@ export interface RepositoryBoardReadRequest {
   readonly windowStart: string;
   /** Optional source request, allowed only by a host that explicitly enables deployment reads. */
   readonly includeDeployments?: boolean;
+  /** Bounded slow history, requested separately from current evidence. */
+  readonly stageHistory?: RepositoryBoardStageHistoryPolicy;
   readonly signal?: AbortSignal;
 }
 

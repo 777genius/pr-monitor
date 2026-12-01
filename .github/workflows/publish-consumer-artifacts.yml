@@ -9,7 +9,10 @@ on:
       - packages/github/**
       - packages/react/**
       - tools/**
+      - upstream/inflight/**
       - architecture/**
+      - package.json
+      - pnpm-workspace.yaml
       - pnpm-lock.yaml
       - .github/workflows/publish-consumer-artifacts.yml
   workflow_dispatch:
@@ -37,6 +40,14 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Full source qualification
         run: pnpm check
+      - name: Replay the pinned original source
+        shell: bash
+        run: |
+          set -euo pipefail
+          INFLIGHT_SOURCE_REF="$(node -p "JSON.parse(require('node:fs').readFileSync('upstream/inflight/source-lock.json', 'utf8')).sourceRef")"
+          git init --quiet "$RUNNER_TEMP/inflight-source"
+          git -C "$RUNNER_TEMP/inflight-source" fetch --depth 1 https://github.com/theexperiencecompany/inflight.git "$INFLIGHT_SOURCE_REF"
+          node tools/inflight-source.ts --verify "$RUNNER_TEMP/inflight-source"
       - name: Pack the exact qualified workspace packages
         shell: bash
         run: |

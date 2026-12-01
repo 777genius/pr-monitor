@@ -62,6 +62,9 @@ export function isGitHubReadPath(path: string): boolean {
 }
 
 function validResource(resource: string, query: string | undefined): boolean {
+  if (resource === "actions/runs" && historyQuery(query)) {
+    return true;
+  }
   // Read only a workflow file at an immutable commit, never arbitrary repository contents.
   if (
     /^contents\/[.]github\/workflows\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}\.ya?ml$/.test(resource)
@@ -83,4 +86,27 @@ function validResource(resource: string, query: string | undefined): boolean {
   const allowed =
     /^(?:pulls(?:\/[1-9]\d*(?:\/reviews)?)?|commits\/[a-f\d]{40,64}\/(?:check-runs|statuses)|actions\/runs(?:\/[1-9]\d*\/attempts\/[1-9]\d*(?:\/jobs)?)?)$/i;
   return allowed.test(resource) && validQuery(query);
+}
+
+function historyQuery(query: string | undefined): boolean {
+  if (query === undefined) {
+    return false;
+  }
+  const match =
+    /^status=success&created=(\d{4}-\d{2}-\d{2})[.][.](\d{4}-\d{2}-\d{2})&per_page=100&page=[1-4]$/.exec(
+      query,
+    );
+  if (!match) {
+    return false;
+  }
+  const from = Date.parse(match[1]!);
+  const to = Date.parse(match[2]!);
+  return (
+    Number.isFinite(from) &&
+    Number.isFinite(to) &&
+    to >= from &&
+    to - from <= 8 * 24 * 60 * 60_000 &&
+    new Date(from).toISOString().slice(0, 10) === match[1] &&
+    new Date(to).toISOString().slice(0, 10) === match[2]
+  );
 }
