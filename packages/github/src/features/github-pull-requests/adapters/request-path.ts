@@ -58,13 +58,28 @@ export function isGitHubReadPath(path: string): boolean {
   if (!isRepositoryKey({ provider: "github", owner, repo })) {
     return false;
   }
+  return validResource(resource, query);
+}
+
+function validResource(resource: string, query: string | undefined): boolean {
   // Read only a workflow file at an immutable commit, never arbitrary repository contents.
-  if (/^contents\/[.]github\/workflows\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}\.ya?ml$/.test(resource))
-    {return query !== undefined && /^ref=(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(query);}
-  if (resource === "deployments")
-    {return query !== undefined && /^sha=(?:[a-f0-9]{40}|[a-f0-9]{64})&per_page=100&page=[1-9]\d{0,3}$/i.test(query) && validQuery(query);}
-  if (/^deployments\/[1-9]\d*\/statuses$/.test(resource))
-    {return query !== undefined && /^per_page=100&page=[1-9]\d{0,3}$/.test(query) && validQuery(query);}
+  if (
+    /^contents\/[.]github\/workflows\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}\.ya?ml$/.test(resource)
+  ) {
+    return query !== undefined && /^ref=(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(query);
+  }
+  if (resource === "deployments") {
+    return (
+      query !== undefined &&
+      /^sha=(?:[a-f0-9]{40}|[a-f0-9]{64})&per_page=100&page=[1-9]\d{0,3}$/i.test(query) &&
+      validQuery(query)
+    );
+  }
+  if (/^deployments\/[1-9]\d*\/statuses$/.test(resource)) {
+    return (
+      query !== undefined && /^per_page=100&page=[1-9]\d{0,3}$/.test(query) && validQuery(query)
+    );
+  }
   const allowed =
     /^(?:pulls(?:\/[1-9]\d*(?:\/reviews)?)?|commits\/[a-f\d]{40,64}\/(?:check-runs|statuses)|actions\/runs(?:\/[1-9]\d*\/attempts\/[1-9]\d*(?:\/jobs)?)?)$/i;
   return allowed.test(resource) && validQuery(query);

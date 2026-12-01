@@ -42,13 +42,7 @@ async function expandRun(
           `${input.prefix}/actions/runs/${current.id}/attempts/${attempt}`,
         );
         run = mapRun(historical.body, input.repository);
-        if (run.id !== current.id || run.workflowId !== current.workflowId || run.attempt !== attempt || run.headSha !== current.headSha ||
-            (run.event !== undefined && current.event !== undefined && run.event !== current.event) ||
-            (run.headBranch !== undefined && current.headBranch !== undefined && run.headBranch !== current.headBranch) ||
-            (run.repositoryId !== undefined && current.repositoryId !== undefined && run.repositoryId !== current.repositoryId) ||
-            (run.headRepositoryId !== undefined && current.headRepositoryId !== undefined && run.headRepositoryId !== current.headRepositoryId)) {
-          throw new InvalidResponse();
-        }
+        validateHistoricalRun(run, current, attempt);
       }
       const jobs = await readPages(
         {
@@ -68,7 +62,9 @@ async function expandRun(
       coverage = "partial";
       issues.push(issueFor("workflows", error, context.signal));
       // A failed current attempt expansion must not make an older failed attempt current.
-      if (attempt === current.attempt) {runs.push({ ...current, jobs: [], jobsCoverage: "unavailable" });}
+      if (attempt === current.attempt) {
+        runs.push({ ...current, jobs: [], jobsCoverage: "unavailable" });
+      }
     }
   }
   return { runs, coverage, issues };
@@ -92,4 +88,25 @@ export async function expandWorkflows(
     coverage,
     issues: [...expanded.flatMap((item) => item.issues), ...(limited ? [truncated("jobs")] : [])],
   };
+}
+
+function validateHistoricalRun(run: WorkflowRun, current: WorkflowRun, attempt: number): void {
+  if (
+    run.id !== current.id ||
+    run.workflowId !== current.workflowId ||
+    run.attempt !== attempt ||
+    run.headSha !== current.headSha ||
+    (run.event !== undefined && current.event !== undefined && run.event !== current.event) ||
+    (run.headBranch !== undefined &&
+      current.headBranch !== undefined &&
+      run.headBranch !== current.headBranch) ||
+    (run.repositoryId !== undefined &&
+      current.repositoryId !== undefined &&
+      run.repositoryId !== current.repositoryId) ||
+    (run.headRepositoryId !== undefined &&
+      current.headRepositoryId !== undefined &&
+      run.headRepositoryId !== current.headRepositoryId)
+  ) {
+    throw new InvalidResponse();
+  }
 }

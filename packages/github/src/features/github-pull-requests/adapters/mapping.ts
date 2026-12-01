@@ -1,14 +1,6 @@
-import type {
-  Check,
-  Conclusion,
-  ExecutionStatus,
-  PullRequestSummary,
-  RepositoryKey,
-  Review,
-  WorkflowJob,
-  WorkflowRun,
-} from "@pr-monitor/core";
 import {
+  hasNonzeroNumber,
+  hasText,
   array,
   boolean,
   integer,
@@ -20,6 +12,16 @@ import {
   string,
   timestamp,
 } from "./validation.js";
+import type {
+  Check,
+  Conclusion,
+  ExecutionStatus,
+  PullRequestSummary,
+  RepositoryKey,
+  Review,
+  WorkflowJob,
+  WorkflowRun,
+} from "@pr-monitor/core";
 
 function executionStatus(value: unknown): ExecutionStatus {
   switch (value) {
@@ -150,16 +152,24 @@ export function mapJob(value: unknown): WorkflowJob {
 }
 
 function repositoryIdentity(value: unknown): { nodeId?: string; databaseId?: number } {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {return {};}
+  if (!(value !== null) || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
   const row = value as Record<string, unknown>;
   return {
-    ...(typeof row.node_id === "string" && row.node_id.length > 0 && row.node_id.length <= 512 ? { nodeId: row.node_id } : {}),
-    ...(typeof row.id === "number" && Number.isSafeInteger(row.id) && row.id > 0 ? { databaseId: row.id } : {}),
+    ...(typeof row.node_id === "string" && row.node_id.length > 0 && row.node_id.length <= 512
+      ? { nodeId: row.node_id }
+      : {}),
+    ...(typeof row.id === "number" && Number.isSafeInteger(row.id) && row.id > 0
+      ? { databaseId: row.id }
+      : {}),
   };
 }
 
 function pullRequestRefs(value: unknown): NonNullable<WorkflowRun["pullRequestRefs"]> {
-  if (!Array.isArray(value)) {return [];}
+  if (!Array.isArray(value)) {
+    return [];
+  }
   return array(value).flatMap((item) => {
     try {
       const row = record(item);
@@ -167,8 +177,17 @@ function pullRequestRefs(value: unknown): NonNullable<WorkflowRun["pullRequestRe
       const base = record(row.base);
       const headRepo = repositoryIdentity(head.repo);
       const baseRepo = repositoryIdentity(base.repo);
-      if (!headRepo.databaseId || !baseRepo.databaseId) {return [];}
-      return [{ number: integer(row.number), headSha: sha(head.sha), headRepositoryDatabaseId: headRepo.databaseId, baseRepositoryDatabaseId: baseRepo.databaseId }];
+      if (!hasNonzeroNumber(headRepo.databaseId) || !hasNonzeroNumber(baseRepo.databaseId)) {
+        return [];
+      }
+      return [
+        {
+          number: integer(row.number),
+          headSha: sha(head.sha),
+          headRepositoryDatabaseId: headRepo.databaseId,
+          baseRepositoryDatabaseId: baseRepo.databaseId,
+        },
+      ];
     } catch {
       return [];
     }
@@ -187,15 +206,20 @@ export function mapRun(
   return {
     id,
     workflowId: integer(row.workflow_id),
-    ...(runRepo.nodeId ? { repositoryId: runRepo.nodeId } : {}),
-    ...(runRepo.databaseId ? { repositoryDatabaseId: runRepo.databaseId } : {}),
-    ...(headRepo.nodeId ? { headRepositoryId: headRepo.nodeId } : {}),
-    ...(headRepo.databaseId ? { headRepositoryDatabaseId: headRepo.databaseId } : {}),
+    ...(hasText(runRepo.nodeId) ? { repositoryId: runRepo.nodeId } : {}),
+    ...(hasNonzeroNumber(runRepo.databaseId) ? { repositoryDatabaseId: runRepo.databaseId } : {}),
+    ...(hasText(headRepo.nodeId) ? { headRepositoryId: headRepo.nodeId } : {}),
+    ...(hasNonzeroNumber(headRepo.databaseId)
+      ? { headRepositoryDatabaseId: headRepo.databaseId }
+      : {}),
     ...(typeof row.event === "string" ? { event: string(row.event, 128) } : {}),
     ...(typeof row.head_branch === "string" ? { headBranch: string(row.head_branch, 512) } : {}),
     ...(typeof row.path === "string" ? { definitionPath: string(row.path, 2048) } : {}),
     ...(Array.isArray(row.pull_requests)
-      ? { pullRequestNumbers: array(row.pull_requests).map((item) => integer(record(item).number)), pullRequestRefs: pullRequestRefs(row.pull_requests) }
+      ? {
+          pullRequestNumbers: array(row.pull_requests).map((item) => integer(record(item).number)),
+          pullRequestRefs: pullRequestRefs(row.pull_requests),
+        }
       : {}),
     name: row.name === null || row.name === undefined ? "Workflow" : string(row.name, 512),
     headSha: sha(row.head_sha),

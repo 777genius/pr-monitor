@@ -1,5 +1,8 @@
 /** A credential-owning host implements these bounded, read-only provider ports. */
-export type GitHubGraphQLOperation = "repository-board-inventory" | "repository-board-details" | "repository-board-continuation";
+export type GitHubGraphQLOperation =
+  | "repository-board-inventory"
+  | "repository-board-details"
+  | "repository-board-continuation";
 
 export interface GitHubGraphQLRequest {
   readonly operation: GitHubGraphQLOperation;

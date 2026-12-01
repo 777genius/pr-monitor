@@ -37,7 +37,9 @@ export function header(response: GitHubResponse, name: string): string | undefin
 export function rejectHttp(response: GitHubResponse, now: string): never {
   const retrySeconds = Number(header(response, "retry-after"));
   const resetSeconds = Number(header(response, "x-ratelimit-reset"));
-  const retryDate = Number.isFinite(retrySeconds) ? NaN : Date.parse(header(response, "retry-after") ?? "");
+  const retryDate = Number.isFinite(retrySeconds)
+    ? NaN
+    : Date.parse(header(response, "retry-after") ?? "");
   const epochs = [
     Number.isFinite(retrySeconds) && retrySeconds > 0 ? Date.parse(now) + retrySeconds * 1000 : NaN,
     Number.isFinite(resetSeconds) && resetSeconds > 0 ? resetSeconds * 1000 : NaN,
