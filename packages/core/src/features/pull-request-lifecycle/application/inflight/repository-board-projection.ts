@@ -157,7 +157,7 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
   const local = board.localWorktree;
   if (!local || !local.upstream || !board.localSessions?.length) return [];
   // A current registered worktree, exact repository and tracking commit establish the
-  // narrow admission boundary. Ambiguous PRs sharing a branch stay unlinked.
+  // narrow admission boundary. A session may have visited another branch inside it.
   const matching = board.pullRequests.filter((pr) => pr.state === "open" &&
     pr.headRepositoryId === board.repositoryId && pr.headBranch === local.branch &&
     local.upstream!.ref === `origin/${pr.headBranch}` &&
@@ -170,25 +170,91 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
   const now = Date.parse(board.generatedAt);
   const sessions: InflightSnapshot["sessions"] = [];
   const seen = new Set<string>();
-  for (const source of board.localSessions.slice(0, 12)) {
-    if (source.worktreeId !== local.worktreeId || source.branch !== pr.headBranch ||
-        seen.has(source.id) || !source.id || !Number.isFinite(Date.parse(source.observedAt))) continue;
-    const activity: Array<[string, string]> = [];
-    for (const [first, last] of source.intervals.slice(0, 300)) {
+  const clampIntervals = (
+    intervals: readonly (readonly [string, string])[],
+  ): Array<[string, string]> => {
+    const projected: Array<[string, string]> = [];
+    for (const [first, last] of intervals.slice(0, 300)) {
       const a = Date.parse(first), b = Date.parse(last);
       if (!Number.isFinite(a) || !Number.isFinite(b) || b < a || b < start || a > now) continue;
-      activity.push([new Date(Math.max(a, start)).toISOString(), new Date(Math.min(b, now)).toISOString()]);
+      projected.push([
+        new Date(Math.max(a, start)).toISOString(),
+        new Date(Math.min(b, now)).toISOString(),
+      ]);
     }
+    return projected.sort((a, b) => a[0].localeCompare(b[0]));
+  };
+  const clampMessage = (
+    message: { role: "user" | "agent"; text: string; at: string } | null,
+  ) => {
+    if (!message || !message.text.trim()) return null;
+    const at = Date.parse(message.at);
+    if (!Number.isFinite(at) || at < start || at > now) return null;
+    return { role: message.role, text: message.text.slice(0, 280), at: new Date(at).toISOString() };
+  };
+  for (const source of board.localSessions.slice(0, 12)) {
+    const observedAt = Date.parse(source.observedAt);
+    if (source.worktreeId !== local.worktreeId || seen.has(source.id) || !source.id ||
+        !Number.isFinite(observedAt) || observedAt > now + 5_000 || now - observedAt > 2 * 60_000) continue;
+    const activity = clampIntervals(source.activity);
     if (!activity.length) continue;
-    activity.sort((a, b) => a[0].localeCompare(b[0]));
-    const end = activity.reduce((latest, interval) => interval[1] > latest ? interval[1] : latest, activity[0]![1]);
+    const sourceStart = Date.parse(source.start);
+    const sourceEnd = Date.parse(source.end);
+    const sessionStart = Math.max(
+      start,
+      Number.isFinite(sourceStart) ? sourceStart : Date.parse(activity[0]![0]),
+      Date.parse(activity[0]![0]),
+    );
+    const activityEnd = activity.reduce(
+      (latest, interval) => interval[1] > latest ? interval[1] : latest,
+      activity[0]![1],
+    );
+    const sessionEnd = Math.min(
+      now,
+      Number.isFinite(sourceEnd) ? sourceEnd : Date.parse(activityEnd),
+      Date.parse(activityEnd),
+    );
+    if (!Number.isFinite(sessionStart) || !Number.isFinite(sessionEnd) || sessionEnd < sessionStart) continue;
+    const branchActivity: Record<string, Array<[string, string]>> = {};
+    for (const [branch, intervals] of Object.entries(source.branchActivity).slice(0, 20)) {
+      if (!branch || branch.length > 200 || /[\u0000-\u001f\u007f]/.test(branch)) continue;
+      const projected = clampIntervals(intervals);
+      if (projected.length) branchActivity[branch] = projected;
+    }
+    const recent = source.recent.slice(-6).flatMap((message) => {
+      const projected = clampMessage(message);
+      return projected ? [projected] : [];
+    });
+    const lastWords = clampMessage(source.lastWords);
     const id = JSON.stringify([local.worktreeId, source.id]);
     seen.add(source.id);
+    const folder = source.folder
+      .replaceAll("\\", "/")
+      .split("/")
+      .filter((part) => part && part !== "." && part !== "..")
+      .slice(-3)
+      .join("/") || local.label;
     sessions.push({
-      id, tool: "local-session", title: "Local session", folder: local.label, branch: pr.headBranch,
-      state: "unknown", model: null, start: activity[0]![0], end, activity,
-      branchActivity: { [pr.headBranch]: activity }, lastWords: null, recent: [], activity_state: null,
-      costUsd: null, tokens: null, contextPct: null,
+      id,
+      tool: source.tool,
+      title: source.title.trim().slice(0, 120) || "Local session",
+      folder,
+      branch: source.branch?.trim().slice(0, 200) || null,
+      state: source.state,
+      model: source.model?.trim().slice(0, 120) || null,
+      start: new Date(sessionStart).toISOString(),
+      end: new Date(sessionEnd).toISOString(),
+      activity,
+      branchActivity,
+      lastWords,
+      recent,
+      activity_state: source.activityState,
+      costUsd: Number.isFinite(source.costUsd) && source.costUsd !== null && source.costUsd >= 0
+        ? Math.round(source.costUsd * 10_000) / 10_000 : null,
+      tokens: Number.isSafeInteger(source.tokens) && source.tokens !== null && source.tokens >= 0
+        ? source.tokens : null,
+      contextPct: Number.isFinite(source.contextPct) && source.contextPct !== null &&
+        source.contextPct >= 0 && source.contextPct <= 100 ? source.contextPct : null,
     });
     row.sessionIds.push(id);
   }
