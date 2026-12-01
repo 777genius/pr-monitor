@@ -93,12 +93,17 @@ export function DetailPanel({ row, snap, now, onClose, onOpenRun }: Props) {
         </div>
       </header>
 
-      {(sessions.length > 0 || pr.local) && (
+      {(sessions.length > 0 || pr.local || pr.evidenceCoverage?.agents === "partial") && (
         <section>
           {sessions.map((s) => (
             <AgentCard key={s.id} session={s} branch={pr.branch} now={now} />
           ))}
           {pr.local && <LocalCard local={pr.local} now={now} />}
+          {pr.evidenceCoverage?.agents === "partial" && (
+            <p className="path-sub muted">
+              Local agent evidence is partial; some registered worktrees or recent sessions could not be read
+            </p>
+          )}
         </section>
       )}
 
