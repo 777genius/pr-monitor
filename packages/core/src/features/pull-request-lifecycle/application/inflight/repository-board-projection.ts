@@ -320,10 +320,6 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
 function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightMarker[] {
   if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return [];
   const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
-  const exactWorktrees = worktrees.filter((candidate) =>
-    candidate.branch === pr.headBranch &&
-    candidate.upstream?.ref === `origin/${pr.headBranch}` &&
-    candidate.upstream.sha.toLowerCase() === pr.headSha.toLowerCase());
   const wall = Date.parse(board.generatedAt);
   const start = Date.parse(pr.createdAt);
   if (!Number.isFinite(wall) || !Number.isFinite(start)) return [];
@@ -336,15 +332,16 @@ function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnap
     const sameBranch = board.pullRequests.filter((candidate) =>
       candidate.state === "open" && candidate.headRepositoryId === board.repositoryId &&
       candidate.headBranch === pr.headBranch);
-    const branchLinked = sameBranch.length === 1 &&
+    const exactHead = sameBranch.filter((candidate) =>
+      worktrees.some((local) =>
+        local.upstream?.ref === `origin/${candidate.headBranch}` &&
+        local.upstream.sha.toLowerCase() === candidate.headSha.toLowerCase()));
+    const branchLinked = (sameBranch.length === 1 ||
+      (exactHead.length === 1 && exactHead[0]?.number === pr.number)) &&
       (session.branch === pr.headBranch || Object.hasOwn(session.branchActivity, pr.headBranch));
     return explicitlyLinked || branchLinked;
   });
-  const allowedWorktrees = new Set([
-    ...exactWorktrees.map((local) => local.worktreeId),
-    ...sessions.filter((session) => session.linkedPullRequestNumbers?.includes(pr.number))
-      .map((session) => session.worktreeId),
-  ]);
+  const allowedWorktrees = new Set(sessions.map((session) => session.worktreeId));
   if (!allowedWorktrees.size) return [];
   const markers: InflightMarker[] = [];
   const seen = new Set<string>();
