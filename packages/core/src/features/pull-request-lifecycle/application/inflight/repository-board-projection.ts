@@ -102,11 +102,14 @@ function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnaps
   const exactMatches = branchMatches.filter((candidate) =>
     candidate.upstream?.ref === `origin/${pr.headBranch}` &&
     candidate.upstream.sha.toLowerCase() === pr.headSha.toLowerCase());
-  const local = exactMatches.length === 1
+  const selected = board.localWorktree
+    ? exactMatches.find((candidate) => candidate.worktreeId === board.localWorktree!.worktreeId)
+    : undefined;
+  const local = selected ?? (exactMatches.length === 1
     ? exactMatches[0]!
     : exactMatches.length === 0 && branchMatches.length === 1
       ? branchMatches[0]!
-      : null;
+      : null);
   if (!local) return null;
   const upstream = local.upstream;
   const trackingVerified = upstream !== null &&
