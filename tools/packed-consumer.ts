@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { elapsedMs, formatDuration, projectRepositoryBoardToInflight } from "@pr-monitor/core";
 import { createGitHubReader, parseGitHubRemote } from "@pr-monitor/github";
 import { githubGroup } from "@pr-monitor/github/module";
@@ -26,8 +26,7 @@ const html = renderToStaticMarkup(
 );
 assert.match(html, /No open pull requests/);
 assert.equal(typeof projectRepositoryBoardToInflight, "function");
-// The board is a browser/bundler entrypoint: Node cannot execute its CSS or
-// raw SVG imports. Resolve the actual installed export and verify its assets.
+// The board is a browser entrypoint: resolve its actual installed export and verify its assets.
 const boardEntry = new URL(import.meta.resolve("@pr-monitor/react/inflight"));
 for (const file of [
   "./InflightBoard.js",
@@ -35,6 +34,7 @@ for (const file of [
   "./inflight.css",
   "./components/Timeline.css",
   "./components/RunSheet.css",
+  "./lib/claude-code-mark.js",
   "./assets/AlloVariable.woff2",
   "./assets/Allo-OFL.txt",
   "./assets/conductor.png",
@@ -43,6 +43,11 @@ for (const file of [
   const info = await stat(new URL(file, boardEntry));
   assert.ok(info.isFile() && info.size > 0, `Missing packed Inflight file: ${file}`);
 }
+
+const iconModule = await readFile(new URL("./components/icons.js", boardEntry), "utf8");
+assert.doesNotMatch(iconModule, /\?raw|simple-icons\/icons\//, "Packed icons must not require a consumer-specific raw loader.");
+const mark = await import(new URL("./lib/claude-code-mark.js", boardEntry).href) as { CLAUDE_CODE_PATH: string };
+assert.equal(mark.CLAUDE_CODE_PATH, "M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z");
 
 console.log(
   "Packed core, GitHub, Get Modular and React public entrypoints passed in an isolated consumer.",

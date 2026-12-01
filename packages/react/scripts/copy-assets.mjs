@@ -1,4 +1,5 @@
-import { cp, mkdir, readdir } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { cp, mkdir, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, resolve } from "node:path";
 
 const source = resolve("src/features/inflight");
@@ -19,4 +20,8 @@ async function copy(directory) {
   }
 }
 
+// Compare the embedded mark against the exact installed dependency on every build.
+const svg = await readFile(new URL(import.meta.resolve("simple-icons/icons/claudecode.svg")), "utf8");
+const { CLAUDE_CODE_PATH } = await import("../dist/features/inflight/lib/claude-code-mark.js");
+assert.equal(/\sd="([^"]+)"/.exec(svg)?.[1], CLAUDE_CODE_PATH, "Claude Code mark no longer matches pinned Simple Icons.");
 await copy(source);

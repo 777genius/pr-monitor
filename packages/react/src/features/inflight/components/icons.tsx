@@ -15,7 +15,7 @@ import {
   Globe02Icon,
 } from "@theexperiencecompany/gaia-icons/solid-rounded";
 import type { ComponentType } from "react";
-import claudeCodeSvg from "simple-icons/icons/claudecode.svg?raw";
+import { CLAUDE_CODE_PATH } from "../lib/claude-code-mark.js";
 import conductorLogo from "../assets/conductor.png";
 import opencodeLogo from "../assets/opencode.png";
 import type { StatusKind } from "../lib/derive.js";
@@ -70,8 +70,6 @@ export function PrStateIcon({ pr, size = 17 }: { pr: Pr; size?: number }) {
   );
 }
 
-/** Claude Code's mark, read from its own SVG so the whole simple-icons set (12.8 MB) never loads. */
-const CLAUDE_CODE_PATH = /\sd="([^"]+)"/.exec(claudeCodeSvg)?.[1] ?? "";
 /** Claude Code's brand colour, as simple-icons records it. */
 const CLAUDE_CODE_HEX = "#D97757";
 
