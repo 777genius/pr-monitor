@@ -42,7 +42,7 @@ function ok(body: unknown): GitHubResponse {
   return { status: 200, headers: {}, body };
 }
 
-function details(id: string, threadPageHasNext = false): unknown {
+function details(id: string, threadPageHasNext = false, commentPageHasNext = false): unknown {
   return {
     id,
     mergeQueueEntry: { id: "queue-1", position: 2, state: "QUEUED", estimatedTimeToMerge: 240 },
@@ -56,7 +56,7 @@ function details(id: string, threadPageHasNext = false): unknown {
         path: "src/example.ts",
         line: 42,
         comments: {
-          pageInfo: { hasNextPage: false },
+          pageInfo: { hasNextPage: commentPageHasNext },
           nodes: [{
             id: "comment-1",
             author: { login: "reviewer" },
@@ -83,6 +83,7 @@ function createReader(options: {
   readonly open?: ReturnType<typeof pr>[];
   readonly closed?: ReturnType<typeof pr>[];
   readonly threadPageHasNext?: boolean;
+  readonly commentPageHasNext?: boolean;
 } = {}) {
   const calls: GitHubGraphQLRequest[] = [];
   const graphql = async (request: GitHubGraphQLRequest) => {
@@ -104,7 +105,7 @@ function createReader(options: {
       });
     }
     const ids = request.variables.ids as string[];
-    return ok({ data: { nodes: ids.map((id) => details(id, options.threadPageHasNext)) } });
+    return ok({ data: { nodes: ids.map((id) => details(id, options.threadPageHasNext, options.commentPageHasNext)) } });
   };
   const reader = createRepositoryBoardReader({
     transport: async () => ok({}),
@@ -139,6 +140,62 @@ await test("repository board keeps every open PR and only the recent closed/merg
   assert.equal(calls.filter((call) => call.operation === "repository-board-inventory").length, 2);
 });
 
+await test("same-second closed inventory paginates beyond the Search 1,000-result cap", async () => {
+  const closed = Array.from({ length: 1101 }, (_, index) =>
+    pr(`closed-${index + 1}`, index + 1, "CLOSED", now),
+  );
+  const calls: GitHubGraphQLRequest[] = [];
+  const graphql = async (request: GitHubGraphQLRequest) => {
+    calls.push(request);
+    if (request.operation === "repository-board-inventory") {
+      const states = request.variables.states as string[];
+      const items = states.includes("OPEN") ? [] : closed;
+      const offset = request.variables.after === null ? 0 : Number(request.variables.after);
+      const page = items.slice(offset, offset + 100);
+      return ok({
+        data: {
+          repository: {
+            id: "repository-node-1",
+            defaultBranchRef: { name: "main" },
+            pullRequests: {
+              nodes: page,
+              pageInfo: {
+                hasNextPage: offset + page.length < items.length,
+                endCursor: String(offset + page.length),
+              },
+            },
+          },
+        },
+      });
+    }
+    if (request.operation === "repository-board-details") {
+      const ids = request.variables.ids as string[];
+      return ok({ data: { nodes: ids.map((id) => details(id)) } });
+    }
+    throw new Error("Unexpected GraphQL operation.");
+  };
+  const reader = createRepositoryBoardReader({
+    transport: async () => ok({}),
+    graphql,
+    now: () => now,
+  });
+  const result = await reader.read({ repository, windowStart });
+  assert.ok(result.ok);
+  assert.equal(result.value.pullRequests.length, 1101);
+  assert.equal(result.value.coverage.historyPullRequests, "complete");
+  assert.equal(new Set(result.value.pullRequests.map((item) => item.nodeId)).size, 1101);
+  assert.equal(
+    calls.filter(
+      (call) =>
+        call.operation === "repository-board-inventory" &&
+        (call.variables.states as string[]).includes("CLOSED"),
+    ).length,
+    12,
+  );
+  assert.ok(calls.some((call) => call.variables.after === "1000"));
+  assert.equal(result.value.coverage.metadata, "partial");
+});
+
 await test("review thread truncation is partial and never reported as zero threads", async () => {
   const { reader } = createReader({
     open: [pr("open-1", 7, "OPEN", "2026-11-30T08:00:00Z")],
@@ -150,6 +207,20 @@ await test("review thread truncation is partial and never reported as zero threa
   const item = result.value.pullRequests[0]!;
   assert.equal(item.reviewThreadCount, 101);
   assert.equal(item.reviewThreads.length, 1);
+  assert.equal(item.reviewThreadsComplete, false);
+  assert.equal(result.value.coverage.reviewThreads, "partial");
+});
+
+await test("truncated review comments keep the review evidence explicitly partial", async () => {
+  const { reader } = createReader({
+    open: [pr("open-comment-truncated", 9, "OPEN", "2026-11-30T08:00:00Z")],
+    commentPageHasNext: true,
+  });
+  const result = await reader.read({ repository, windowStart });
+  assert.ok(result.ok);
+  const item = result.value.pullRequests[0]!;
+  assert.equal(item.reviewThreads.length, 1);
+  assert.equal(item.reviewThreads[0]?.commentsComplete, false);
   assert.equal(item.reviewThreadsComplete, false);
   assert.equal(result.value.coverage.reviewThreads, "partial");
 });
