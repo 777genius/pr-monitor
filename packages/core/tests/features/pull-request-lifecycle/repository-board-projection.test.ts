@@ -350,7 +350,7 @@ await test("local session activity is scoped to a unique tracked PR and does not
       { role: "user" as const, text: "Implement the board", at: "2026-11-30T10:00:00Z" },
       { role: "agent" as const, text: "Implemented the board.", at: "2026-11-30T10:05:00Z" },
     ],
-    activityState: "waiting" as const,
+    activityState: null,
     costUsd: 0.12,
     tokens: 12_345,
     contextPct: 42,
@@ -380,6 +380,42 @@ await test("local session activity is scoped to a unique tracked PR and does not
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [stale] })).sessions.length, 0);
   const future = { ...activity, observedAt: "2026-11-30T12:00:06Z" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [future] })).sessions.length, 0);
+});
+
+await test("local sessions and worktree evidence project independently for multiple PR branches", () => {
+  const first = pr({ number: 7, headRepositoryId: "repo-node", headBranch: "feature", headSha: "a".repeat(40) });
+  const second = pr({ number: 8, headRepositoryId: "repo-node", headBranch: "second", headSha: "d".repeat(40) });
+  const firstWorktree = {
+    worktreeId: "worktree-feature", label: "feature-worktree", branch: "feature",
+    headSha: first.headSha, upstream: { ref: "origin/feature", sha: first.headSha, ahead: 0 },
+    uncommitted: 1, observedAt: generatedAt,
+  };
+  const secondWorktree = {
+    worktreeId: "worktree-second", label: "second-worktree", branch: "second",
+    headSha: second.headSha, upstream: { ref: "origin/second", sha: second.headSha, ahead: 1 },
+    uncommitted: 2, observedAt: generatedAt,
+  };
+  const firstSession = {
+    id: "session-feature", worktreeId: firstWorktree.worktreeId,
+    branch: "feature", observedAt: generatedAt,
+    intervals: [["2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z"]] as const,
+  };
+  const secondSession = {
+    id: "session-second", worktreeId: secondWorktree.worktreeId,
+    branch: "second", observedAt: generatedAt,
+    intervals: [["2026-11-30T11:00:00Z", "2026-11-30T11:05:00Z"]] as const,
+  };
+  const projected = projectRepositoryBoardToInflight(board([first, second], {
+    localWorktree: firstWorktree,
+    localWorktrees: [firstWorktree, secondWorktree],
+    localSessions: [firstSession, secondSession],
+  }));
+  assert.equal(projected.sessions.length, 2);
+  assert.equal(projected.prs[0]?.sessionIds.length, 1);
+  assert.equal(projected.prs[1]?.sessionIds.length, 1);
+  assert.equal(projected.prs[0]?.local?.worktree, "feature-worktree");
+  assert.equal(projected.prs[1]?.local?.worktree, "second-worktree");
+  assert.equal(projected.prs[1]?.local?.unpushed, 1);
 });
 
 await test("current failure remains visible when job completion geometry is unavailable", () => {
