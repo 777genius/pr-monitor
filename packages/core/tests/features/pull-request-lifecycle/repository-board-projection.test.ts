@@ -330,16 +330,56 @@ await test("local session activity is scoped to a unique tracked PR and does not
     headSha: item.headSha, upstream: { ref: "origin/feature", sha: item.headSha, ahead: 0 },
     uncommitted: 0, observedAt: generatedAt,
   };
-  const activity = { id: "session-one", worktreeId: localWorktree.worktreeId, branch: item.headBranch,
-    observedAt: generatedAt, intervals: [["2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z"]] as const };
+  const activity = {
+    id: "session-one",
+    worktreeId: localWorktree.worktreeId,
+    tool: "claude-code" as const,
+    title: "Implement the board",
+    folder: "src/features",
+    branch: item.headBranch,
+    state: "unknown" as const,
+    model: "claude-sonnet",
+    start: "2026-11-30T10:00:00Z",
+    end: "2026-11-30T10:05:00Z",
+    activity: [["2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z"]] as const,
+    branchActivity: {
+      [item.headBranch]: [["2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z"]] as const,
+    },
+    lastWords: { role: "agent" as const, text: "Implemented the board.", at: "2026-11-30T10:05:00Z" },
+    recent: [
+      { role: "user" as const, text: "Implement the board", at: "2026-11-30T10:00:00Z" },
+      { role: "agent" as const, text: "Implemented the board.", at: "2026-11-30T10:05:00Z" },
+    ],
+    activityState: "waiting" as const,
+    costUsd: 0.12,
+    tokens: 12_345,
+    contextPct: 42,
+    observedAt: generatedAt,
+  };
   const projected = projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [activity] }));
   assert.equal(projected.sessions[0]?.state, "unknown");
   assert.equal(projected.prs[0]?.sessionIds.length, 1);
   assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "partial");
-  assert.deepEqual(projected.sessions[0]?.recent, []);
+  assert.deepEqual(projected.sessions[0]?.recent, [
+    { role: "user", text: "Implement the board", at: "2026-11-30T10:00:00.000Z" },
+    { role: "agent", text: "Implemented the board.", at: "2026-11-30T10:05:00.000Z" },
+  ]);
+  assert.equal(projected.sessions[0]?.title, "Implement the board");
+  assert.equal(projected.sessions[0]?.tool, "claude-code");
+  assert.equal(projected.sessions[0]?.model, "claude-sonnet");
+  assert.equal(projected.sessions[0]?.costUsd, 0.12);
+  assert.equal(projected.sessions[0]?.tokens, 12_345);
+  assert.equal(projected.sessions[0]?.contextPct, 42);
+  assert.deepEqual(projected.sessions[0]?.branchActivity[item.headBranch], [
+    ["2026-11-30T10:00:00.000Z", "2026-11-30T10:05:00.000Z"],
+  ]);
   const other = { ...activity, worktreeId: "other-worktree" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [other] })).sessions.length, 0);
   assert.equal(projectRepositoryBoardToInflight(board([item, { ...item, number: 8 }], { localWorktree, localSessions: [activity] })).sessions.length, 0);
+  const stale = { ...activity, observedAt: "2026-11-30T11:57:59Z" };
+  assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [stale] })).sessions.length, 0);
+  const future = { ...activity, observedAt: "2026-11-30T12:00:06Z" };
+  assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [future] })).sessions.length, 0);
 });
 
 await test("current failure remains visible when job completion geometry is unavailable", () => {
