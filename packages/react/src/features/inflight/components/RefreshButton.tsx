@@ -3,7 +3,6 @@ import { AlertCircleIcon, CheckmarkCircle02Icon, Loading03Icon, RefreshIcon } fr
 import { useEffect, useState } from "react";
 import { formatClock, formatDuration, ms } from "../lib/time.js";
 import type { RefreshState, RefreshStep, RefreshTrigger } from "../model.js";
-import "./RefreshButton.css";
 
 const TRIGGER: Record<RefreshTrigger, string> = {
   startup: "opening the monitor",

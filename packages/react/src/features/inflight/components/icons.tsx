@@ -16,13 +16,13 @@ import {
 } from "@theexperiencecompany/gaia-icons/solid-rounded";
 import type { ComponentType } from "react";
 import { CLAUDE_CODE_PATH } from "../lib/claude-code-mark.js";
-import conductorLogo from "../assets/conductor.png";
-import opencodeLogo from "../assets/opencode.png";
 import type { StatusKind } from "../lib/derive.js";
 import { prStateLabel } from "../lib/explain.js";
 import { TOOL_NAME } from "../lib/tools.js";
 import type { Pr, Tool } from "../model.js";
-import "./icons.css";
+
+const conductorLogo = new URL("../assets/conductor.png", import.meta.url).href;
+const opencodeLogo = new URL("../assets/opencode.png", import.meta.url).href;
 
 interface IconProps {
   size?: number;

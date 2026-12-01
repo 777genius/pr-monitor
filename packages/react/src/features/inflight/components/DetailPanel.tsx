@@ -12,7 +12,6 @@ import { AgentCard, LocalCard } from "./PanelCards.js";
 import { BuiltImages } from "./ImageList.js";
 import { Hint, PrLink, Truncate } from "./Text.js";
 import { TextTip } from "./Tips.js";
-import "./DetailPanel.css";
 
 interface Props {
   row: Row;

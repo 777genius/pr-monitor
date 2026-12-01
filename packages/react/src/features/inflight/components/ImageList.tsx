@@ -12,7 +12,6 @@ import type { ComponentType } from "react";
 import { formatBytes, IMAGE_STATE_LABEL, imageState } from "../lib/images.js";
 import { formatClock, ms } from "../lib/time.js";
 import type { ImageBuild, ImageKind, LiveImage, Registry } from "../model.js";
-import "./ImageList.css";
 
 const ICON: Record<ImageKind, ComponentType<{ size?: number }>> = {
   api: ApiIcon,

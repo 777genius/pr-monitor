@@ -26,7 +26,8 @@
     "./inflight": {
       "types": "./dist/features/inflight/InflightBoard.d.ts",
       "import": "./dist/features/inflight/InflightBoard.js"
-    }
+    },
+    "./inflight.css": "./dist/features/inflight/inflight.css"
   },
   "scripts": {
     "build": "stack-toolchain compile --project tsconfig.build.json && node scripts/copy-assets.mjs"

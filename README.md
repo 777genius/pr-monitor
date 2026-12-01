@@ -8,7 +8,7 @@ A reusable, read-only GitHub pull request and Actions timeline. CI, reviews and 
 | -------------------- | -------------------------------------------------------------------- | ------------------------------------------------- |
 | `@pr-monitor/core`   | Immutable read models, lifecycle projection and durations            | `@pr-monitor/core`                                |
 | `@pr-monitor/github` | Bounded GitHub reads, API validation, SHA/attempt correlation        | `@pr-monitor/github`, `@pr-monitor/github/module` |
-| `@pr-monitor/react`  | Accessible PR list and timeline, supplied through data and callbacks | `@pr-monitor/react`                               |
+| `@pr-monitor/react`  | Accessible PR list/timeline and original Inflight board, supplied through data and callbacks | `@pr-monitor/react`, `@pr-monitor/react/inflight`, `@pr-monitor/react/inflight.css` |
 
 Core has no runtime dependencies. React presentation does not fetch, authenticate or poll. The GitHub adapter accepts a host transport, so the same reader can use Electron's authenticated `gh`, a host-owned token, or Review Router's existing GitHub App client. No new server is required by the packages.
 
@@ -55,6 +55,17 @@ import { PullRequestList, PullRequestTimeline } from "@pr-monitor/react";
 
 The host supplies its clock, loading/error state, selection and navigation. Desktop uses bounded polling that pauses while hidden. Review Router owns its GitHub App webhook invalidation and browser update stream. The shared packages contain neither polling timers nor token storage.
 
+### Render the original Inflight board
+
+The original Inflight React board is a separate public entrypoint. Load its stylesheet once from the host renderer, then render the component with the validated snapshot and host-owned callbacks:
+
+```tsx
+import "@pr-monitor/react/inflight.css";
+import { InflightBoard } from "@pr-monitor/react/inflight";
+```
+
+The host supplies the repository-scoped board snapshot, refresh state/action, project key and validated external-link action. The component does not authenticate, fetch GitHub data, access local files or own host polling. Importing the stylesheet separately keeps CSS loading explicit for Electron and Web hosts.
+
 ## Correctness and limits
 
 - A snapshot belongs to one repository, PR and head SHA. A head change during loading is explicit and makes the observation stale.
@@ -77,7 +88,7 @@ pnpm check
 
 The complete route builds clean outputs, runs native TypeScript 7 and typed lint, enforces FMS/CMS and dependency boundaries, executes semantic/HTTP/Get Modular/React tests, installs packed packages in a clean consumer, and checks formatting. CI runs the same route on Linux, Windows and macOS.
 
-This repository is the source of an unpublished `0.1.0` package cohort. Host integrations consume the three verified tarballs together using their existing vendor convention; do not assume an npm release exists. Package manifests use `UNLICENSED` pending an explicit distribution-license decision. The implementation does not copy Inflight source.
+This repository is the source of an unpublished `0.2.0` package cohort. Host integrations consume the three verified tarballs together using their existing vendor convention; do not assume an npm release exists. Package manifests use `UNLICENSED` pending an explicit distribution-license decision. The implementation does not copy Inflight source.
 
 - [Implementation plan and acceptance](docs/plans/pr-monitor-implementation-plan.md)
 - [Architecture, source pins and adoption boundary](docs/architecture/README.md)

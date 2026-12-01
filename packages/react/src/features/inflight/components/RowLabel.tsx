@@ -13,7 +13,6 @@ import { AgentFixingTip, AgentTip, EjectedTip, NoAgentTip, StackTip, StatusTip, 
 import { Hint, Linked, PrLink, Truncate } from "./Text.js";
 import { runProgressSections } from "./run-progress.js";
 import { TextTip, Tip } from "./Tips.js";
-import "./RowLabel.css";
 
 interface Props {
   row: Row;

@@ -13,7 +13,6 @@ import { ShippedNoteTip, StatusTip } from "./RowTips.js";
 import { ActivityTip, ForecastTip, MarkerTip, SpanTip } from "./Tips.js";
 import { CheckmarkCircle02Icon, Globe02Icon } from "@theexperiencecompany/gaia-icons/solid-rounded";
 import { ToolIcon } from "./icons.js";
-import "./Track.css";
 
 const LABEL_CHAR_PX = 6.8;
 const LABEL_PAD_PX = 20;

@@ -12,7 +12,6 @@ import type { Lane, Marker, Outcome, Pr, Session, Snapshot, Span } from "../mode
 import type { KeyMark } from "../lib/key.js";
 import { BuiltImages } from "./ImageList.js";
 import { KeyRow } from "./Key.js";
-import "./Tips.css";
 
 const MAX_LIST = 8;
 

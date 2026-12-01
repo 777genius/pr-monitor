@@ -15,7 +15,6 @@ import { formatClock, formatDuration, ms } from "../lib/time.js";
 import type { Pr, Snapshot, Span } from "../model.js";
 import { Hint, PrLink, Truncate } from "./Text.js";
 import { NodeTip } from "./Tips.js";
-import "./RunSheet.css";
 
 const NODE_W = 228;
 const NODE_H = 64;

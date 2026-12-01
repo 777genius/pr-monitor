@@ -49,7 +49,8 @@
     "Only relative TypeScript import suffixes were rewritten from .ts to .js for the producer's NodeNext build; algorithm bodies are otherwise unchanged.",
     "The original React presentation was imported into @pr-monitor/react with relative .ts/.tsx imports rewritten to NodeNext .js specifiers, CSS selectors scoped under .inflight-board, per-project view preferences, and external links delegated to the host callback. Pure derive/flow/tools/time-split code is re-exported from Core rather than duplicated.",
     "The integration extends the imported model with explicit per-source evidence coverage and changes the projection only to suppress unsupported ETA or false 'nothing to deploy' claims while source evidence is unavailable.",
-    "The original Claude Code mark is embedded from Simple Icons 16.39.0 at build time and verified against the installed pinned SVG. Packed presentation no longer requires Vite ?raw imports."
+    "The original Claude Code mark is embedded from Simple Icons 16.39.0 at build time and verified against the installed pinned SVG. Packed presentation no longer requires Vite ?raw imports.",
+    "Component styles are collected in the public @pr-monitor/react/inflight.css entrypoint and loaded by the host; image assets resolve relative to the installed ESM module URL, without consumer-specific CSS or image loaders."
   ],
   "status": "Pinned original projection and React presentation subset imported; repository collector, workflow/production evidence, native host embedding and full parity remain in progress.",
   "presentationFiles": [

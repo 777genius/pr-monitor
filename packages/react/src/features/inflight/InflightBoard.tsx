@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import "./inflight.css";
 import { expireProductionObservation, findInflightSpan } from "@pr-monitor/core";
 import { DetailPanel } from "./components/DetailPanel.js";
 import { RunSheet } from "./components/RunSheet.js";

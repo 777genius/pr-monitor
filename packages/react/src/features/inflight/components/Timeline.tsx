@@ -9,7 +9,6 @@ import { useOpenUrl } from "../lib/context.js";
 import { DeployTip, Tip } from "./Tips.js";
 import { RowLabel } from "./RowLabel.js";
 import { Track } from "./Track.js";
-import "./Timeline.css";
 
 interface Props {
   groups: Group[];

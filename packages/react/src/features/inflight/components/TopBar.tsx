@@ -12,7 +12,6 @@ import { RefreshButton } from "./RefreshButton.js";
 import { Hint } from "./Text.js";
 import { Tip } from "./Tips.js";
 import { AccuracyChip, FreshnessStamp, PrList, TimeSplitChip } from "./TopBarStats.js";
-import "./TopBar.css";
 
 const NEXT_SHOWN = 3;
 

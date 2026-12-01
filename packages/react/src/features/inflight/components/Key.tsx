@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { STAGE_FILL, STAGE_INK } from "../lib/stage.js";
 import type { KeyMark } from "../lib/key.js";
 import { meaning } from "../lib/key.js";
-import "./Key.css";
 
 /** The mark itself, drawn small in the same style it has on the timeline. */
 function Swatch({ mark }: { mark: KeyMark }): ReactNode {

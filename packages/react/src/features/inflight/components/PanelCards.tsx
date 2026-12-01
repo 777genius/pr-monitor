@@ -16,7 +16,6 @@ import { ToolIcon } from "./icons.js";
 import { tokens } from "../lib/text.js";
 import { Hint, Truncate } from "./Text.js";
 import { TextTip } from "./Tips.js";
-import "./PanelCards.css";
 
 /** Above this share of its context window an agent is close to compacting and losing detail. */
 const CONTEXT_WARN_PCT = 80;

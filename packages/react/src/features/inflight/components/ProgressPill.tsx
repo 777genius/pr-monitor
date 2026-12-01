@@ -1,5 +1,4 @@
 import { DitherGradient } from "./dither-kit/gradient.js";
-import "./ProgressPill.css";
 
 /** The dither starts this share of the done part before now, so solid runs into dither instead of stopping at a seam. */
 const LEAD_IN_SHARE = 0.18;
