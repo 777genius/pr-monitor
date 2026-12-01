@@ -98,7 +98,7 @@ export function DetailPanel({ row, snap, now, onClose, onOpenRun }: Props) {
           {sessions.map((s) => (
             <AgentCard key={s.id} session={s} branch={pr.branch} now={now} />
           ))}
-          {pr.local && <LocalCard local={pr.local} />}
+          {pr.local && <LocalCard local={pr.local} now={now} />}
         </section>
       )}
 
