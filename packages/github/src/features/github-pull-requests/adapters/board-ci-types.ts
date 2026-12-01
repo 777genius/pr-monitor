@@ -46,6 +46,7 @@ export interface BoardCiContext {
   reader: ReaderContext;
   verifyRead: Read;
   queueRead: GitHubGraphQLTransport | undefined;
+  definitionRead: GitHubGraphQLTransport | undefined;
   historyRead: Read | undefined;
   previous: BoardCiState | undefined;
   save: (state: BoardCiState) => void;
@@ -58,4 +59,5 @@ export interface BoardCiRead {
   reader: ReaderContext;
   verifyRead: Read;
   queueRead: GitHubGraphQLTransport | undefined;
+  definitionRead: GitHubGraphQLTransport | undefined;
 }

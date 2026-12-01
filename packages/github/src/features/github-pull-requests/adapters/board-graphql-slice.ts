@@ -3,34 +3,55 @@ import { createRepositoryBoardReaderFromSources } from "./repository-board-reade
 import { boundedLimit } from "./board-values.js";
 import { SourceFailure } from "./errors.js";
 
-/** Final queue proofs share the inventory's source owner and total request budget. */
-export function createBoardGraphQLSlice(sources: GitHubReaderOptions) {
+const exhausted = () =>
+  new SourceFailure(
+    {
+      kind: "unknown",
+      message: "The repository GraphQL request budget was reached.",
+      retryAt: null,
+    },
+    true,
+  );
+
+/** Inventory, execution-file proofs and final queue fences share one bounded source owner. */
+export function createBoardGraphQLSlice(sources: GitHubReaderOptions, includeHistory = false) {
   const maximum = boundedLimit(sources.maxBoardGraphQLCalls, 40, 40);
-  const inventoryCalls = Math.min(maximum, Math.max(3, maximum - 4));
+  let queueReserve = Math.min(4, Math.max(0, maximum - 3));
+  let definitionCalls = Math.min(includeHistory ? 6 : 4, Math.max(0, maximum - 3 - queueReserve));
+  const inventoryCalls = maximum - queueReserve;
   const source = sources.graphql ?? sources.transport.graphql;
   let remaining = maximum;
-  const queueRead: GitHubGraphQLTransport | undefined = source
+  const read: GitHubGraphQLTransport | undefined = source
     ? (request) => {
         if (remaining === 0) {
-          throw new SourceFailure(
-            {
-              kind: "unknown",
-              message: "The repository GraphQL request budget was reached.",
-              retryAt: null,
-            },
-            true,
-          );
+          throw exhausted();
         }
         remaining--;
         return source(request);
+      }
+    : undefined;
+  const queueRead: GitHubGraphQLTransport | undefined = read
+    ? (request) => {
+        queueReserve = Math.max(0, queueReserve - 1);
+        return read(request);
+      }
+    : undefined;
+  const definitionRead: GitHubGraphQLTransport | undefined = read
+    ? (request) => {
+        if (definitionCalls === 0 || remaining <= queueReserve) {
+          throw exhausted();
+        }
+        definitionCalls--;
+        return read(request);
       }
     : undefined;
   return {
     inventory: createRepositoryBoardReaderFromSources({
       ...sources,
       maxBoardGraphQLCalls: inventoryCalls,
-      ...(queueRead ? { graphql: queueRead } : {}),
+      ...(read ? { graphql: read } : {}),
     }),
     queueRead,
+    definitionRead,
   };
 }

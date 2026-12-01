@@ -115,3 +115,38 @@ await test("missing and stale history retain unknown evidence and the original e
   assert.equal(stale.medians.checks, 0);
   assert.equal(stale.prs[0]?.spans[0]?.stageHistory, undefined);
 });
+
+await test("a PR-head file without its exact execution binding cannot establish DAG or comparable history", () => {
+  const target = runningChecks();
+  const missing = { ...target.definition! };
+  delete missing.runBinding;
+  const stale = {
+    ...target.definition!,
+    runBinding: { ...target.definition!.runBinding!, attempt: 2 },
+  };
+  for (const definition of [missing, stale]) {
+    assert.equal(definition.commitSha, target.headSha);
+    const snapshot = projectRepositoryBoardToInflight(
+      board([pr({ ci: { runs: [{ ...target, definition }], coverage: "complete" } })], {
+        stageHistory: stageHistory([historyRun({ id: 1 })]),
+      }),
+    );
+    const span = snapshot.prs[0]!.spans[0]!;
+    assert.equal(span.workflow, null);
+    assert.equal(span.historyKey, null);
+    assert.deepEqual(span.jobHistory, {});
+    assert.equal(span.calibration?.state, "uncalibrated");
+  }
+  const historical = historyRun({ id: 1 });
+  const unbound = { ...historical.definition! };
+  delete unbound.runBinding;
+  const snapshot = projectRepositoryBoardToInflight(
+    board([pr({ ci: { runs: [target], coverage: "complete" } })], {
+      stageHistory: stageHistory([{ ...historical, definition: unbound }]),
+    }),
+  );
+  const span = snapshot.prs[0]!.spans[0]!;
+  assert.ok(span.workflow);
+  assert.deepEqual(span.jobHistory, {});
+  assert.equal(span.calibration?.state, "uncalibrated");
+});

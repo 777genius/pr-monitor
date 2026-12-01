@@ -170,7 +170,7 @@ export interface Pr {
     state: "observed-live" | "different-commit" | "unhealthy" | "unknown";
     buildKey: string | null;
   };
-  queue: { position: number; state: string; etaSeconds: number | null } | null;
+  queue: { position: number | null; state: string; etaSeconds: number | null } | null;
   spans: Span[];
   markers: Marker[];
   sessionIds: string[];

@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "5d5c2869f198e64e773bb89f7fce24758005cb8662776257a9c26d81263ea46a",
+  "patchSha256": "33240eb995f037896c67f5a1541459ec7061472749353c7fe33a0795bdb2bd0f",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -14,7 +14,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/history-run-projection.ts",
       "source": null,
       "blob": null,
-      "sha256": "c00319532bd626740885ebd3e4fafc5c78dc7d73e23efb5b97d744af982a1dc2"
+      "sha256": "05d885f70e54c95bdea7d58d2921b6054f443fd8d6d81753d02cc6781cdaf67a"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/index.ts",
@@ -62,7 +62,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-row.ts",
       "source": null,
       "blob": null,
-      "sha256": "72039282cba3449fe053468f8ebc4be6aab1f462dcf9da30e7e3317e5611b419"
+      "sha256": "efeeac5ffd7f81fa8834e1e84a229338be8222e00071739111a4cffe7d85e630"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-run-history.ts",
@@ -86,7 +86,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-span.ts",
       "source": null,
       "blob": null,
-      "sha256": "4ddd54f8614f84da5b45bb8ab76d65d436d22384cca8e257f247f7d969b26ffb"
+      "sha256": "b07d4c919988f4061147d9097841ba4b3c852b9c9aff4e04ea567f444d3a2cb4"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-stacks.ts",
@@ -206,7 +206,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/forecast.ts",
       "source": null,
       "blob": null,
-      "sha256": "217996222cedcac8e8e6561a7c768ef47263743e1ac25ea578702294acddfd65"
+      "sha256": "6f43286581a164f9867a5e463df444d963b56c40cda697a3fd17cb69beb7191d"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/groups.ts",
@@ -248,7 +248,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-ci.ts",
       "source": null,
       "blob": null,
-      "sha256": "824ee7410f95b7ea6502dde6ea821286f90b7a8e4eb8a25be68aab599d0cd1d3"
+      "sha256": "a2bd368dcdf22b20fc8991cba48ee1b95ec9acb3797b57b79bba6fda1b61e40c"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-context.ts",
@@ -308,7 +308,13 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/model.ts",
       "source": "src/model.ts",
       "blob": "6d84633a7a3bf910f9bf31f02e7663913b8708b7",
-      "sha256": "99c1289df64b3348865cff5a084e6c5945a5bf27b01bcdd6cb89959c32e4e550"
+      "sha256": "44a44d417eb834d04c608b080209aadbbe95a7120b2fa1e2122efec90e448514"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-definition-binding.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "83df112915515a69c6d62f2c3cf08ab25c25fc3d11cd1e71a42503309e708277"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-timing.ts",
@@ -632,7 +638,7 @@
       "target": "packages/react/src/features/inflight/lib/board-observation.ts",
       "source": null,
       "blob": null,
-      "sha256": "b86991566ffd4cade9936d51d70549f2052010c7bd3384abc90badcd92c6ac94"
+      "sha256": "83ae0db89944d50d4cc5c1fee9f24990e5380b944f6521f07bb239136122082b"
     },
     {
       "target": "packages/react/src/features/inflight/lib/board-props.ts",

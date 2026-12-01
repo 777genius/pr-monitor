@@ -59,7 +59,7 @@ function createBoardAccessor(
     try {
       // One budget across all REST workflow reads and final head checks in this slice.
       const result = await readBoardCi(request, {
-        ...createBoardGraphQLSlice(sources),
+        ...createBoardGraphQLSlice(sources, request.stageHistory !== undefined),
         reader: context(request.stageHistory ? 56 - HISTORY_SLICE_CALLS : 56, request.signal),
         historyRead: request.stageHistory
           ? createRead(HISTORY_SLICE_CALLS, request.signal)

@@ -88,7 +88,7 @@ pnpm check
 
 The complete route builds clean outputs, runs native TypeScript 7 and typed lint, enforces FMS/CMS and dependency boundaries, executes semantic/HTTP/Get Modular/React tests, installs packed packages in a clean consumer, and checks formatting. CI runs the same route on Linux, Windows and macOS.
 
-This repository is the source of an unpublished `0.2.0` package cohort. Host integrations consume the three verified tarballs together using their existing vendor convention; do not assume an npm release exists. Package manifests use `UNLICENSED` pending an explicit distribution-license decision. The implementation does not copy Inflight source.
+This repository is the source of an unpublished `0.2.0` package cohort. The shared Core and React packages import Inflight revision `55f9859add5a5e968b5af95940d7ab7524abef64`; the GitHub adapter supplies repository evidence through the shared contracts. The [source manifests and replay receipts](upstream/inflight/README.md) record the original files and integration changes. Agent Teams Desktop is the current Inflight consumer and consumes the three verified tarballs together through its existing vendor convention. Hosted Web adoption, GitLab support and a public package release remain outside this increment. Package manifests use `UNLICENSED` pending an explicit distribution-license decision.
 
 - [Implementation plan and acceptance](docs/plans/pr-monitor-implementation-plan.md)
 - [Architecture, source pins and adoption boundary](docs/architecture/README.md)

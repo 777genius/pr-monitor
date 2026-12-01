@@ -205,6 +205,7 @@ export function mapRun(
   const headRepo = repositoryIdentity(row.head_repository);
   return {
     id,
+    ...(typeof row.node_id === "string" ? { nodeId: string(row.node_id, 512) } : {}),
     workflowId: integer(row.workflow_id),
     ...(hasText(runRepo.nodeId) ? { repositoryId: runRepo.nodeId } : {}),
     ...(hasNonzeroNumber(runRepo.databaseId) ? { repositoryDatabaseId: runRepo.databaseId } : {}),

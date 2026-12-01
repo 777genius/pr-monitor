@@ -78,6 +78,89 @@ await test("queue and unresolved review evidence survive while partial thread co
   assert.equal(row.forecast.landsAt, null);
 });
 
+await test("an unknown queue position cannot precede a confirmed first entry or create a live estimate", () => {
+  const projected = projectRepositoryBoardToInflight(
+    board([
+      pr({
+        queue: { id: "queue-7", position: null, state: "MERGEABLE", estimatedTimeToMerge: null },
+      }),
+      pr({
+        number: 8,
+        nodeId: "PR_node_8",
+        queue: { id: "queue-8", position: 1, state: "MERGEABLE", estimatedTimeToMerge: null },
+      }),
+      pr({
+        number: 9,
+        nodeId: "PR_node_9",
+        queue: { id: "queue-9", position: 2, state: "QUEUED", estimatedTimeToMerge: null },
+      }),
+    ]),
+  );
+  const now = Date.parse(generatedAt);
+  const rows = buildInflightRows(
+    { ...projected, medians: { checks: 600, queue: 600, verify: 300, deploy: 120 } },
+    now,
+  );
+  const unknown = rows.find((row) => row.pr.number === 7)!;
+  assert.equal(unknown.pr.queue?.position, null);
+  assert.equal(unknown.queueAhead, null);
+  assert.deepEqual(unknown.forecast.segments, []);
+  assert.equal(unknown.forecast.landsAt, null);
+  assert.equal(unknown.status.text, "In queue");
+  assert.equal(unknown.status.fact, "built green, queue order unavailable");
+  const first = rows.find((row) => row.pr.number === 8)!;
+  assert.equal(first.queueAhead, null);
+  assert.equal(first.status.text, "1st in queue");
+  assert.equal(first.status.fact, "built green, merging");
+  assert.equal(first.forecast.landsAt, now + 420_000);
+  const second = rows.find((row) => row.pr.number === 9)!;
+  assert.equal(second.queueAhead, 8);
+  assert.equal(second.status.text, "2nd in queue");
+  assert.equal(second.forecast.landsAt, now + 1_020_000);
+});
+
+await test("queue gaps and duplicate positions cannot invent a predecessor or live estimate", () => {
+  const cases: Array<{ positions: Array<number | null>; confirmed: number }> = [
+    { positions: [null, 2], confirmed: 0 },
+    { positions: [1, 3], confirmed: 1 },
+    { positions: [1, 2, 2, 3], confirmed: 1 },
+    { positions: [1, 1, 2], confirmed: 0 },
+  ];
+  const now = Date.parse(generatedAt);
+  for (const { positions, confirmed } of cases) {
+    const projected = projectRepositoryBoardToInflight(
+      board(
+        positions.map((position, index) =>
+          pr({
+            number: index + 7,
+            nodeId: `PR_node_${index + 7}`,
+            queue: {
+              id: `queue-${index + 7}`,
+              position,
+              state: "MERGEABLE",
+              estimatedTimeToMerge: null,
+            },
+          }),
+        ),
+      ),
+    );
+    const rows = buildInflightRows(
+      { ...projected, medians: { checks: 600, queue: 600, verify: 300, deploy: 120 } },
+      now,
+    );
+    for (const [index, row] of rows.entries()) {
+      assert.equal(row.queueAhead, null);
+      if (index < confirmed) {
+        assert.equal(row.forecast.landsAt, now + 420_000);
+      } else {
+        assert.deepEqual(row.forecast.segments, []);
+        assert.equal(row.forecast.landsAt, null);
+        assert.notEqual(row.status.fact, "built green, merging");
+      }
+    }
+  }
+});
+
 await test("force-pushed head SHA remains visible as a commit marker without inventing a marker for deleted refs", () => {
   const item = pr({
     timeline: [

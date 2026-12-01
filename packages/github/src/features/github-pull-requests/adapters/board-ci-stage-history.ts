@@ -18,6 +18,7 @@ export async function attachStageHistory(
             board,
             policy: request.stageHistory,
             read: context.historyRead,
+            ...(context.definitionRead ? { definitionRead: context.definitionRead } : {}),
             signal: request.signal,
             now: context.reader.now,
           },

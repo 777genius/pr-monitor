@@ -11,6 +11,32 @@ function hasShippingHistory(snap: Snapshot): boolean {
   return !(medians.queue <= 0 || medians.verify <= 0 || medians.deploy <= 0);
 }
 
+function knownQueuePosition(pr: Pr): number | null {
+  const position = pr.queue?.position;
+  return typeof position === "number" && Number.isSafeInteger(position) && position > 0
+    ? position
+    : null;
+}
+
+function confirmedQueuePrefix(prs: readonly Pr[]): Pr[] {
+  const positions = new Map<number, Pr | null>();
+  for (const pr of prs) {
+    const position = knownQueuePosition(pr);
+    if (position !== null) {
+      positions.set(position, positions.has(position) ? null : pr);
+    }
+  }
+  const confirmed: Pr[] = [];
+  for (let position = 1; position <= positions.size; position++) {
+    const pr = positions.get(position);
+    if (!pr) {
+      break;
+    }
+    confirmed.push(pr);
+  }
+  return confirmed;
+}
+
 function stageStatistics(span: Span, snap: Snapshot, key: keyof Snapshot["medians"]) {
   if (span.historyKey !== undefined) {
     return {
@@ -40,7 +66,7 @@ function hasForecastEvidence(pr: Pr, live: Span | undefined, snap: Snapshot): bo
   ) {
     return false;
   }
-  if (pr.queue && !hasShippingHistory(snap)) {
+  if (pr.queue && (!hasShippingHistory(snap) || !confirmedQueuePrefix(snap.prs).includes(pr))) {
     return false;
   }
   return true;
@@ -126,9 +152,10 @@ export function applyQueueOrder(rows: Row[], now: number, snap: Snapshot): void 
   if (snap.medians.queue <= 0 || snap.medians.verify <= 0 || snap.medians.deploy <= 0) {
     return;
   }
+  const confirmed = new Set(confirmedQueuePrefix(snap.prs));
   const queued = rows
-    .filter((r) => r.pr.queue)
-    .toSorted((a, b) => a.pr.queue!.position - b.pr.queue!.position);
+    .filter((r) => confirmed.has(r.pr))
+    .toSorted((a, b) => a.pr.queue!.position! - b.pr.queue!.position!);
   const building = queued.filter((r) => r.pr.queue!.state !== "QUEUED").length;
   const queueRunMs = snap.medians.queue * 1000;
   const verify = snap.medians.verify * 1000;

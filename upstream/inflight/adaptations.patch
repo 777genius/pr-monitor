@@ -437,25 +437,21 @@ index 1341d5cfbec199bcca207b4c77e61ceb80e14c61..7938b931061f6ba5fb95db49572874b8
  }
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/history-run-projection.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/history-run-projection.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..1caabf65729b6ec1c70098ec7b6ca2e92e9487bc
+index 0000000000000000000000000000000000000000..79ad219cb8fa26def11ec62d904a6210de31e211
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/history-run-projection.ts
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,153 @@
 +import type { WorkflowRun } from "../models/snapshot.js";
 +import type { RepositoryBoardStageHistory } from "../models/stage-history.js";
 +import type { Span, StageKind } from "./upstream/src/model.js";
 +import { completedRunEnd, projectLane, trainingEligible } from "./workflow-timing.js";
 +import { hasText } from "./upstream/src/lib/text.js";
++import { boundWorkflowDefinition } from "./workflow-definition-binding.js";
 +
 +function definitionKey(run: WorkflowRun, history: RepositoryBoardStageHistory): string | null {
-+  return run.definition?.commitSha === run.headSha && hasText(run.event)
-+    ? JSON.stringify([
-+        history.repositoryId,
-+        run.workflowId,
-+        run.definition.blobSha,
-+        run.event,
-+        "first",
-+      ])
++  const definition = boundWorkflowDefinition(run);
++  return definition && hasText(run.event)
++    ? JSON.stringify([history.repositoryId, run.workflowId, definition.blobSha, run.event, "first"])
 +    : null;
 +}
 +
@@ -1897,7 +1893,7 @@ index 0000000000000000000000000000000000000000..45bbddec321282507f81763a2f13912f
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-row.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-row.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..85b7b09bcf1fa565063dfdfa5f22f163f0ec5003
+index 0000000000000000000000000000000000000000..72fb5d8d6502cfde2b33a89ef93442a934512caf
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-row.ts
 @@ -0,0 +1,208 @@
@@ -2090,7 +2086,7 @@ index 0000000000000000000000000000000000000000..85b7b09bcf1fa565063dfdfa5f22f163
 +    deploymentReports: deploymentReports(pr),
 +    queue: pr.queue
 +      ? {
-+          position: pr.queue.position ?? 0,
++          position: pr.queue.position,
 +          state: pr.queue.state,
 +          etaSeconds: pr.queue.estimatedTimeToMerge,
 +        }
@@ -2490,10 +2486,10 @@ index 0000000000000000000000000000000000000000..22d1cca92c6168c7a21d414c8fd69678
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-span.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-span.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..805ba7fc8d314bdae839550538916297c45396b7
+index 0000000000000000000000000000000000000000..07df3138bae3feae15cc484484c1d28db71ce4b1
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-span.ts
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,117 @@
 +import { completedRunEnd, projectLane, trainingEligible, outcome } from "./workflow-timing.js";
 +import type {
 +  RepositoryBoardPullRequest,
@@ -2502,6 +2498,7 @@ index 0000000000000000000000000000000000000000..805ba7fc8d314bdae839550538916297
 +import { hasText } from "./upstream/src/lib/text.js";
 +import type { WorkflowRun } from "../models/snapshot.js";
 +import type { Span, Lane } from "./upstream/src/model.js";
++import { boundWorkflowDefinition } from "./workflow-definition-binding.js";
 +
 +function admittedKind(
 +  run: WorkflowRun,
@@ -2528,25 +2525,25 @@ index 0000000000000000000000000000000000000000..805ba7fc8d314bdae839550538916297
 +  run: WorkflowRun,
 +  board: RepositoryBoardSnapshot,
 +): Pick<Span, "historyKey" | "workflow"> {
++  const definition = boundWorkflowDefinition(run);
 +  return {
 +    historyKey:
-+      run.definition?.commitSha === run.headSha && hasText(run.event)
++      definition && hasText(run.event)
 +        ? JSON.stringify([
 +            board.repositoryId,
 +            run.workflowId,
-+            run.definition.blobSha,
++            definition.blobSha,
 +            run.event,
 +            run.attempt === 1 ? "first" : "rerun",
 +          ])
 +        : null,
-+    workflow:
-+      run.definition?.commitSha === run.headSha
-+        ? run.definition.jobs.map((job) => ({
-+            ...job,
-+            bases: [...job.bases],
-+            needs: [...job.needs],
-+          }))
-+        : null,
++    workflow: definition
++      ? definition.jobs.map((job) => ({
++          ...job,
++          bases: [...job.bases],
++          needs: [...job.needs],
++        }))
++      : null,
 +  };
 +}
 +
@@ -5794,10 +5791,10 @@ index e95344bcfd396f30b50699ca4cf5ae746d590b7e..38cf50cf1d667348dfca4c477e733be4
 +export { remainingFor, typicalOf } from "./flow-statistics.js";
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/forecast.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/forecast.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a27bc6ff11630ad4fbefce8591f6a5998dd4105a
+index 0000000000000000000000000000000000000000..fd80c6625b9e5689bfbeb5ce2ba0ee62f8bfa1a4
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/forecast.ts
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,190 @@
 +import { hasText } from "./text.js";
 +import type { Pr, Snapshot, Span, StageKind } from "../model.js";
 +import type { Forecast, ForecastSegment, Row } from "./derive-types.js";
@@ -5809,6 +5806,32 @@ index 0000000000000000000000000000000000000000..a27bc6ff11630ad4fbefce8591f6a599
 +function hasShippingHistory(snap: Snapshot): boolean {
 +  const { medians } = snap;
 +  return !(medians.queue <= 0 || medians.verify <= 0 || medians.deploy <= 0);
++}
++
++function knownQueuePosition(pr: Pr): number | null {
++  const position = pr.queue?.position;
++  return typeof position === "number" && Number.isSafeInteger(position) && position > 0
++    ? position
++    : null;
++}
++
++function confirmedQueuePrefix(prs: readonly Pr[]): Pr[] {
++  const positions = new Map<number, Pr | null>();
++  for (const pr of prs) {
++    const position = knownQueuePosition(pr);
++    if (position !== null) {
++      positions.set(position, positions.has(position) ? null : pr);
++    }
++  }
++  const confirmed: Pr[] = [];
++  for (let position = 1; position <= positions.size; position++) {
++    const pr = positions.get(position);
++    if (!pr) {
++      break;
++    }
++    confirmed.push(pr);
++  }
++  return confirmed;
 +}
 +
 +function stageStatistics(span: Span, snap: Snapshot, key: keyof Snapshot["medians"]) {
@@ -5840,7 +5863,7 @@ index 0000000000000000000000000000000000000000..a27bc6ff11630ad4fbefce8591f6a599
 +  ) {
 +    return false;
 +  }
-+  if (pr.queue && !hasShippingHistory(snap)) {
++  if (pr.queue && (!hasShippingHistory(snap) || !confirmedQueuePrefix(snap.prs).includes(pr))) {
 +    return false;
 +  }
 +  return true;
@@ -5926,9 +5949,10 @@ index 0000000000000000000000000000000000000000..a27bc6ff11630ad4fbefce8591f6a599
 +  if (snap.medians.queue <= 0 || snap.medians.verify <= 0 || snap.medians.deploy <= 0) {
 +    return;
 +  }
++  const confirmed = new Set(confirmedQueuePrefix(snap.prs));
 +  const queued = rows
-+    .filter((r) => r.pr.queue)
-+    .toSorted((a, b) => a.pr.queue!.position - b.pr.queue!.position);
++    .filter((r) => confirmed.has(r.pr))
++    .toSorted((a, b) => a.pr.queue!.position! - b.pr.queue!.position!);
 +  const building = queued.filter((r) => r.pr.queue!.state !== "QUEUED").length;
 +  const queueRunMs = snap.medians.queue * 1000;
 +  const verify = snap.medians.verify * 1000;
@@ -6411,10 +6435,10 @@ index 9201f70f4d76951e16af9a7ee893f988136f9f6a..0dae4041689d13fcb4a648165e3cdc4d
    local: "Local",
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-ci.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-ci.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..887dad5df5bc514c5b03a53097f9940722edee8a
+index 0000000000000000000000000000000000000000..9a4cbd5f9650b4e33ca140cabc4a3cf5063345f5
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-ci.ts
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,130 @@
 +import type { Pr, Span } from "../model.js";
 +import type { StatusFacts, StatusValue } from "./status-context.js";
 +import { failedLanes, shortJob } from "./span-selection.js";
@@ -6435,7 +6459,13 @@ index 0000000000000000000000000000000000000000..887dad5df5bc514c5b03a53097f99407
 +      : state === "MERGEABLE"
 +        ? typeof ahead === "number" && ahead !== 0 && !Number.isNaN(ahead)
 +          ? `built green, merges after #${ahead}`
-+          : "built green, merging"
++          : pos === 1
++            ? f.segments[0]?.kind === "queue"
++              ? "built green, merging"
++              : "built green, ready to merge"
++            : typeof pos === "number" && pos > 1
++              ? "built green, waiting for entries ahead"
++              : "built green, queue order unavailable"
 +        : state === "UNMERGEABLE"
 +          ? "can't merge, conflicts or failed checks"
 +          : f.overdueBy
@@ -7184,7 +7214,7 @@ index 37cd737a3aaacfcf5b85049aef242276f47526eb..80a1e7648c76e763c19684bf3c9dcf39
 +  local: LocalBranch | null,
 +): boolean => sessions.some((s) => workingOn(s, branch)) || (local?.agentCommands.length ?? 0) > 0;
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/model.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/model.ts
-index 6d84633a7a3bf910f9bf31f02e7663913b8708b7..d8af0fdd335da30a71dc0ec569f56635095d1fb6 100644
+index 6d84633a7a3bf910f9bf31f02e7663913b8708b7..d4831ca2ce08976fe0511849bdff4f6ee764ec8a 100644
 --- a/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/model.ts
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/model.ts
 @@ -1,10 +1,17 @@
@@ -7263,10 +7293,11 @@ index 6d84633a7a3bf910f9bf31f02e7663913b8708b7..d8af0fdd335da30a71dc0ec569f56635
  export interface Pr {
    number: number;
    title: string;
-@@ -114,6 +146,30 @@ export interface Pr {
+@@ -114,7 +146,31 @@ export interface Pr {
    stackChildren: number[];
    mergeState: string;
    unresolvedThreads: number;
+-  queue: { position: number; state: string; etaSeconds: number | null } | null;
 +  reviewThreadsComplete?: boolean;
 +  evidenceCoverage?: EvidenceCoverage;
 +  /** Commit status facts that may have no authoritative timing interval. */
@@ -7291,9 +7322,10 @@ index 6d84633a7a3bf910f9bf31f02e7663913b8708b7..d8af0fdd335da30a71dc0ec569f56635
 +    state: "observed-live" | "different-commit" | "unhealthy" | "unknown";
 +    buildKey: string | null;
 +  };
-   queue: { position: number; state: string; etaSeconds: number | null } | null;
++  queue: { position: number | null; state: string; etaSeconds: number | null } | null;
    spans: Span[];
    markers: Marker[];
+   sessionIds: string[];
 @@ -122,7 +178,13 @@ export interface Pr {
    /** Present when an agent worktree on this machine has the branch checked out. */
    local: LocalBranch | null;
@@ -7353,6 +7385,37 @@ index 6d84633a7a3bf910f9bf31f02e7663913b8708b7..d8af0fdd335da30a71dc0ec569f56635
    /** The commit it runs, as the health endpoint reports it; null where it has none. */
    commit: string | null;
    /** The health endpoint's own word ("online", "ok"), or why it could not be read. */
+diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-definition-binding.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-definition-binding.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3b467993e2ccd6ff0edccd74bc63569778e774b1
+--- /dev/null
++++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-definition-binding.ts
+@@ -0,0 +1,25 @@
++import type { WorkflowRun } from "../models/snapshot.js";
++
++/** A PR head is not its merge-ref workflow revision. Keep the provider's exact execution binding. */
++export function boundWorkflowDefinition(run: WorkflowRun): WorkflowRun["definition"] {
++  const definition = run.definition;
++  if (!definition) {
++    return undefined;
++  }
++  const binding = definition.runBinding;
++  if (!binding) {
++    return run.event !== "pull_request" && definition.commitSha === run.headSha
++      ? definition
++      : undefined;
++  }
++  return binding.runId === run.id &&
++    binding.runNodeId === run.nodeId &&
++    binding.workflowId === run.workflowId &&
++    binding.attempt === run.attempt &&
++    binding.repositoryId === run.repositoryId &&
++    binding.headSha === run.headSha &&
++    binding.event === run.event &&
++    definition.path === run.definitionPath?.split("@")[0]
++    ? definition
++    : undefined;
++}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-timing.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-timing.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..f603662ca1f6b52453ca0421bcaa64f47a2b0c5c
@@ -13983,33 +14046,73 @@ index 0000000000000000000000000000000000000000..b7097f66ab615e489563057d1e2410cb
 +}
 diff --git a/packages/react/src/features/inflight/lib/board-observation.ts b/packages/react/src/features/inflight/lib/board-observation.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..baabaeecfc3ee9fbe7e9651f8d11f9064524151b
+index 0000000000000000000000000000000000000000..f19a34e353198b0875daf57d7ed3a22a2d8b429f
 --- /dev/null
 +++ b/packages/react/src/features/inflight/lib/board-observation.ts
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,102 @@
 +import { INFLIGHT_RECORD_EVERY_MS } from "@pr-monitor/core";
 +import { useEffect, useRef, type RefObject } from "react";
 +import type { InflightBoardProps } from "./board-props.js";
 +import type { Row } from "./derive.js";
 +
++const clipsOverflow = /^(auto|scroll|hidden|clip|overlay)$/;
++
++/** A row must intersect the window and every ancestor that actually clips that axis. */
++export function isForecastVisible(element: HTMLElement): boolean {
++  const view = element.ownerDocument.defaultView;
++  if (
++    !view ||
++    element.getClientRects().length === 0 ||
++    element.closest("[hidden], [aria-hidden=true], .section.collapsed")
++  ) {
++    return false;
++  }
++  const style = view.getComputedStyle(element);
++  if (style.visibility === "hidden" || style.visibility === "collapse") {
++    return false;
++  }
++  const bounds = element.getBoundingClientRect();
++  let left = Math.max(bounds.left, 0);
++  let right = Math.min(bounds.right, view.innerWidth);
++  let top = Math.max(bounds.top, 0);
++  let bottom = Math.min(bounds.bottom, view.innerHeight);
++  for (let ancestor: HTMLElement | null = element; ancestor; ancestor = ancestor.parentElement) {
++    const ancestorStyle = view.getComputedStyle(ancestor);
++    if (ancestorStyle.display === "none" || ancestorStyle.opacity === "0") {
++      return false;
++    }
++    if (ancestor === element || ancestorStyle.display === "contents") {
++      continue;
++    }
++    const clipX = clipsOverflow.test(ancestorStyle.overflowX);
++    const clipY = clipsOverflow.test(ancestorStyle.overflowY);
++    if (clipX || clipY) {
++      const box = ancestor.getBoundingClientRect();
++      const scaleX = ancestor.offsetWidth > 0 ? box.width / ancestor.offsetWidth : 1;
++      const scaleY = ancestor.offsetHeight > 0 ? box.height / ancestor.offsetHeight : 1;
++      const clipLeft = box.left + ancestor.clientLeft * scaleX;
++      const clipTop = box.top + ancestor.clientTop * scaleY;
++      if (clipX) {
++        left = Math.max(left, clipLeft);
++        right = Math.min(right, clipLeft + ancestor.clientWidth * scaleX);
++      }
++      if (clipY) {
++        top = Math.max(top, clipTop);
++        bottom = Math.min(bottom, clipTop + ancestor.clientHeight * scaleY);
++      }
++    }
++  }
++  return right > left && bottom > top;
++}
++
 +function visibleForecasts(root: HTMLElement, rows: Row[]): number[] {
-+  const viewport = (root.querySelector(".scroller") ?? root).getBoundingClientRect();
 +  return rows
 +    .filter((row) => {
 +      if (row.forecast.segments.length === 0) {
 +        return false;
 +      }
 +      const element = root.querySelector<HTMLElement>(`[data-pr="${row.pr.number}"]`);
-+      if (!element || element.closest("[hidden], [aria-hidden=true], .section.collapsed")) {
-+        return false;
-+      }
-+      const bounds = element.getBoundingClientRect();
-+      return (
-+        element.getClientRects().length > 0 &&
-+        bounds.height > 0 &&
-+        bounds.bottom > viewport.top &&
-+        bounds.top < viewport.bottom
-+      );
++      return element !== null && isForecastVisible(element);
 +    })
 +    .map((row) => row.pr.number)
 +    .slice(0, 1000);

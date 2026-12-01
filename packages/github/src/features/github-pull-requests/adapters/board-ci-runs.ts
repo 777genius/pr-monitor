@@ -10,6 +10,7 @@ import { readPages, issueFor } from "./pagination.js";
 import { expandWorkflows } from "./workflow-details.js";
 import { readHistoricalDefinition } from "./workflow-definition.js";
 import { InvalidResponse, hasText, hasNonzeroNumber } from "./validation.js";
+import { readPullRequestDefinitions, workflowRunKey } from "./workflow-run-file.js";
 
 interface RunTarget {
   pr: RepositoryBoardPullRequest;
@@ -111,6 +112,21 @@ export async function definitionsForRuns(
   const { prefix, request, reader: context } = input;
   const sourceIssues: SnapshotIssue[] = [];
   const definitions = new Map<string, NonNullable<WorkflowRun["definition"]>>();
+  let pullRequestDefinitions = new Map<string, NonNullable<WorkflowRun["definition"]>>();
+  if (!mergeBuild) {
+    try {
+      pullRequestDefinitions = await readPullRequestDefinitions({
+        prefix,
+        runs,
+        read: context.read,
+        graphql: input.definitionRead,
+        now: context.now,
+        ...(request.signal ? { signal: request.signal } : {}),
+      });
+    } catch (error) {
+      sourceIssues.push(issueFor("workflows", error, request.signal));
+    }
+  }
   const attempted = new Set<string>();
   const enrichedRuns: WorkflowRun[] = [];
   for (const run of runs) {
@@ -119,7 +135,8 @@ export async function definitionsForRuns(
       (run.event !== "push" && run.event !== "merge_group") ||
       !hasText(run.definitionPath)
     ) {
-      enrichedRuns.push(run);
+      const definition = pullRequestDefinitions.get(workflowRunKey(run));
+      enrichedRuns.push(definition ? { ...run, definition } : run);
       continue;
     }
     const definitionKey = JSON.stringify([run.headSha, run.definitionPath]);

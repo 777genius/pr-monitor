@@ -6,6 +6,7 @@ import type {
 import { hasText } from "./upstream/src/lib/text.js";
 import type { WorkflowRun } from "../models/snapshot.js";
 import type { Span, Lane } from "./upstream/src/model.js";
+import { boundWorkflowDefinition } from "./workflow-definition-binding.js";
 
 function admittedKind(
   run: WorkflowRun,
@@ -32,25 +33,25 @@ function runDefinition(
   run: WorkflowRun,
   board: RepositoryBoardSnapshot,
 ): Pick<Span, "historyKey" | "workflow"> {
+  const definition = boundWorkflowDefinition(run);
   return {
     historyKey:
-      run.definition?.commitSha === run.headSha && hasText(run.event)
+      definition && hasText(run.event)
         ? JSON.stringify([
             board.repositoryId,
             run.workflowId,
-            run.definition.blobSha,
+            definition.blobSha,
             run.event,
             run.attempt === 1 ? "first" : "rerun",
           ])
         : null,
-    workflow:
-      run.definition?.commitSha === run.headSha
-        ? run.definition.jobs.map((job) => ({
-            ...job,
-            bases: [...job.bases],
-            needs: [...job.needs],
-          }))
-        : null,
+    workflow: definition
+      ? definition.jobs.map((job) => ({
+          ...job,
+          bases: [...job.bases],
+          needs: [...job.needs],
+        }))
+      : null,
   };
 }
 

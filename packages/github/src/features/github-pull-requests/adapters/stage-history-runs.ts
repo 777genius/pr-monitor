@@ -4,6 +4,7 @@ import { issueFor, readPages } from "./pagination.js";
 import { readHistoricalDefinition } from "./workflow-definition.js";
 import { hasText, InvalidResponse } from "./validation.js";
 import type { HistorySlice } from "./stage-history-types.js";
+import { readPullRequestDefinitions, workflowRunKey } from "./workflow-run-file.js";
 
 export function eligibleHistoryRun(run: WorkflowRun, slice: HistorySlice): boolean {
   const { board, policy } = slice.input;
@@ -110,7 +111,19 @@ export async function readHistoryRun(
       return null;
     }
     try {
-      const definition = await readHistoricalDefinition(prefix, completed, read);
+      const definition =
+        completed.event === "pull_request"
+          ? (
+              await readPullRequestDefinitions({
+                prefix,
+                runs: [completed],
+                read,
+                graphql: slice.input.definitionRead,
+                now: slice.input.now,
+                ...(slice.input.signal ? { signal: slice.input.signal } : {}),
+              })
+            ).get(workflowRunKey(completed))
+          : await readHistoricalDefinition(prefix, completed, read);
       return definition ? { ...completed, definition } : completed;
     } catch (error) {
       slice.cache.truncated = true;

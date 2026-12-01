@@ -6,6 +6,7 @@ import type {
   WorkflowRun,
 } from "@pr-monitor/core";
 import type { Read } from "./request-client.js";
+import type { GitHubGraphQLTransport } from "./transport.js";
 
 export const HISTORY_WINDOW_MS = 7 * 24 * 60 * 60_000;
 export const HISTORY_TTL_MS = 60 * 60_000;
@@ -33,6 +34,7 @@ export interface StageHistoryRead {
   board: RepositoryBoardSnapshot;
   policy: RepositoryBoardStageHistoryPolicy;
   read: Read;
+  definitionRead?: GitHubGraphQLTransport;
   signal: AbortSignal | undefined;
   now: () => string;
 }

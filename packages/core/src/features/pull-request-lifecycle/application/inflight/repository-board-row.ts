@@ -187,7 +187,7 @@ export function mapPullRequest(
     deploymentReports: deploymentReports(pr),
     queue: pr.queue
       ? {
-          position: pr.queue.position ?? 0,
+          position: pr.queue.position,
           state: pr.queue.state,
           etaSeconds: pr.queue.estimatedTimeToMerge,
         }

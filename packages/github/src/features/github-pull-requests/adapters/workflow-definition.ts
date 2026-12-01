@@ -109,7 +109,19 @@ async function readDefinitionAtHead(
   if (!hasText(path) || !workflowPath.test(path)) {
     return undefined;
   }
-  const commitSha = sha(run.headSha);
+  return await readDefinitionAtCommit(prefix, path, run.headSha, read);
+}
+
+export async function readDefinitionAtCommit(
+  prefix: string,
+  path: string,
+  revision: string,
+  read: Read,
+): Promise<Definition> {
+  if (!workflowPath.test(path)) {
+    throw new InvalidResponse();
+  }
+  const commitSha = sha(revision);
   const response = await read(prefix + "/contents/" + path + "?ref=" + commitSha);
   const body = record(response.body);
   if (

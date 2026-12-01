@@ -70,6 +70,7 @@ export interface WorkflowJob {
 
 export interface WorkflowRun {
   readonly id: number;
+  readonly nodeId?: string;
   readonly workflowId: number;
   /** Provider event and PR association, when present. Not inferred from branch names. */
   readonly event?: string;
@@ -90,6 +91,16 @@ export interface WorkflowRun {
     readonly commitSha: string;
     readonly blobSha: string;
     readonly path: string;
+    /** Provider proof of the executed file; its revision can differ from a PR head SHA. */
+    readonly runBinding?: {
+      readonly runId: number;
+      readonly runNodeId: string;
+      readonly workflowId: number;
+      readonly attempt: number;
+      readonly repositoryId: string;
+      readonly headSha: string;
+      readonly event: string;
+    };
     readonly jobs: readonly {
       readonly id: string;
       readonly label: string;

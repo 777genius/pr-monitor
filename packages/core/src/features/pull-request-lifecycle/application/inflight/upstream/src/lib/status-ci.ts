@@ -18,7 +18,13 @@ export function queueStatus(pr: Pr, context: StatusFacts): StatusValue {
       : state === "MERGEABLE"
         ? typeof ahead === "number" && ahead !== 0 && !Number.isNaN(ahead)
           ? `built green, merges after #${ahead}`
-          : "built green, merging"
+          : pos === 1
+            ? f.segments[0]?.kind === "queue"
+              ? "built green, merging"
+              : "built green, ready to merge"
+            : typeof pos === "number" && pos > 1
+              ? "built green, waiting for entries ahead"
+              : "built green, queue order unavailable"
         : state === "UNMERGEABLE"
           ? "can't merge, conflicts or failed checks"
           : f.overdueBy

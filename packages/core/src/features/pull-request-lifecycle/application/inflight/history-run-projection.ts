@@ -3,16 +3,12 @@ import type { RepositoryBoardStageHistory } from "../models/stage-history.js";
 import type { Span, StageKind } from "./upstream/src/model.js";
 import { completedRunEnd, projectLane, trainingEligible } from "./workflow-timing.js";
 import { hasText } from "./upstream/src/lib/text.js";
+import { boundWorkflowDefinition } from "./workflow-definition-binding.js";
 
 function definitionKey(run: WorkflowRun, history: RepositoryBoardStageHistory): string | null {
-  return run.definition?.commitSha === run.headSha && hasText(run.event)
-    ? JSON.stringify([
-        history.repositoryId,
-        run.workflowId,
-        run.definition.blobSha,
-        run.event,
-        "first",
-      ])
+  const definition = boundWorkflowDefinition(run);
+  return definition && hasText(run.event)
+    ? JSON.stringify([history.repositoryId, run.workflowId, definition.blobSha, run.event, "first"])
     : null;
 }
 

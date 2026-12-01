@@ -10,8 +10,9 @@ export function historyRun(input: {
   const start = input.start ?? "2026-11-30T09:00:00.000Z";
   const end = new Date(Date.parse(start) + (input.seconds ?? 600) * 1000).toISOString();
   const headSha = "a".repeat(40);
-  return workflowRun({
+  const run = workflowRun({
     id: input.id,
+    nodeId: `WFR_${input.id}`,
     repositoryId: "repo-node",
     headRepositoryId: "repo-node",
     event: "pull_request",
@@ -20,6 +21,7 @@ export function historyRun(input: {
     createdAt: start,
     startedAt: start,
     headSha,
+    definitionPath: ".github/workflows/ci.yml",
     definition: {
       path: ".github/workflows/ci.yml",
       commitSha: headSha,
@@ -42,6 +44,28 @@ export function historyRun(input: {
     ],
     ...input.overrides,
   });
+  return bindHistoryDefinition(run);
+}
+
+function bindHistoryDefinition(run: WorkflowRun): WorkflowRun {
+  if (run.event !== "pull_request" || !run.definition) {
+    return run;
+  }
+  return {
+    ...run,
+    definition: {
+      ...run.definition,
+      runBinding: {
+        runId: run.id,
+        runNodeId: run.nodeId!,
+        workflowId: run.workflowId,
+        attempt: run.attempt,
+        repositoryId: run.repositoryId!,
+        headSha: run.headSha,
+        event: run.event,
+      },
+    },
+  };
 }
 
 export function stageHistory(

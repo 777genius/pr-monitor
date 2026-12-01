@@ -79,6 +79,7 @@ export async function readBoardCi(
     reader: context.reader,
     verifyRead: context.verifyRead,
     queueRead: context.queueRead,
+    definitionRead: context.definitionRead,
   };
   const { state, targets, candidateCount } = selectCiTargets(board, context.previous);
   const slice: BoardSlice = {
