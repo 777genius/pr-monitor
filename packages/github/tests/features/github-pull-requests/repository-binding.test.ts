@@ -63,7 +63,7 @@ await test("a bound selected PR rejects missing or foreign identity before child
     );
     assert.deepEqual(result, { ok: false, error: identityError });
     assert.equal(api.calls.length, 1);
-    assert.ok(api.calls[0]?.path.endsWith("/pulls/3"));
+    assert.equal(api.calls[0]?.path.endsWith("/pulls/3"), true);
   }
 });
 
