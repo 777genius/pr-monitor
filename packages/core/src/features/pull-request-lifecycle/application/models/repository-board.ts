@@ -137,6 +137,22 @@ export interface RepositoryBoardSessionMessage {
   readonly at: string;
 }
 
+export interface RepositoryBoardSessionEvent {
+  readonly kind: "commit" | "push" | "gate";
+  readonly branch: string | null;
+  readonly at: string;
+  readonly label: string;
+  readonly ok: boolean;
+  readonly durationMs?: number;
+}
+
+export interface RepositoryBoardSessionCommand {
+  /** Safe classification label, never the raw shell command or its arguments. */
+  readonly command: string;
+  readonly branch: string | null;
+  readonly startedAt: string;
+}
+
 /**
  * Bounded metadata from a registered native session. Folder is relative to
  * the admitted worktree; message previews are redacted. No absolute paths,
@@ -167,6 +183,10 @@ export interface RepositoryBoardSessionActivity {
   readonly tokens: number | null;
   /** Latest request input/cache usage divided by the model input window; null when unknown. */
   readonly contextPct: number | null;
+  /** Completed local commit/push/quality-gate observations from paired tool results. */
+  readonly events?: readonly RepositoryBoardSessionEvent[];
+  /** Only transcript-backed pending commands in a fresh session; never a process scan. */
+  readonly commands?: readonly RepositoryBoardSessionCommand[];
   readonly observedAt: string;
 }
 
