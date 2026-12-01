@@ -22,6 +22,7 @@ import type {
   WorkflowJob,
   WorkflowRun,
 } from "@pr-monitor/core";
+import { assertRepositoryIdentity } from "./repository-binding.js";
 
 function executionStatus(value: unknown): ExecutionStatus {
   switch (value) {
@@ -57,11 +58,17 @@ function conclusion(value: unknown): Conclusion | null {
   }
 }
 
-export function mapPullRequest(value: unknown, repository: RepositoryKey): PullRequestSummary {
+export function mapPullRequest(
+  value: unknown,
+  repository: RepositoryKey,
+  expectedRepositoryId?: string,
+): PullRequestSummary {
   const row = record(value);
   const head = record(row.head);
   const base = record(row.base);
   const baseRepo = record(base.repo);
+  assertRepositoryIdentity(baseRepo.node_id, expectedRepositoryId);
+  const repositoryId = repositoryIdentity(baseRepo).nodeId;
   const baseOwner = record(baseRepo.owner);
   if (
     string(baseOwner.login).toLowerCase() !== repository.owner.toLowerCase() ||
@@ -76,6 +83,7 @@ export function mapPullRequest(value: unknown, repository: RepositoryKey): PullR
   const number = integer(row.number);
   return {
     repository,
+    ...(hasText(repositoryId) ? { repositoryId } : {}),
     number,
     title: string(row.title),
     url: `https://github.com/${repository.owner}/${repository.repo}/pull/${number}`,

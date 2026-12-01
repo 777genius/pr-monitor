@@ -3,6 +3,7 @@ import { issue, graphqlRoot, nullableString } from "./board-values.js";
 import { mapInventoryPullRequest } from "./board-inventory-mapping.js";
 import { rejectHttp } from "./errors.js";
 import { InvalidResponse, array, record, string, timestamp, hasText } from "./validation.js";
+import { assertRepositoryIdentity } from "./repository-binding.js";
 
 interface InventoryPage {
   states: readonly string[];
@@ -30,6 +31,7 @@ async function inventoryPage(context: BoardContext, state: BoardState, page: Inv
   }
   const root = graphqlRoot(response.body);
   const repository = record(root.data.repository);
+  assertRepositoryIdentity(repository.id, context.expectedRepositoryId);
   const id = string(repository.id, 256);
   if (!id) {
     throw new InvalidResponse();

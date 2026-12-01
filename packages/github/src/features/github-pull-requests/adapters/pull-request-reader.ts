@@ -16,6 +16,7 @@ import type { Read } from "./request-client.js";
 import { isRepositoryKey } from "./remote.js";
 import { InvalidResponse, timestamp } from "./validation.js";
 import { expandWorkflows } from "./workflow-details.js";
+import { assertRepositoryIdentity } from "./repository-binding.js";
 
 export async function listPullRequests(
   request: Parameters<PullRequestReader["list"]>[0],
@@ -31,12 +32,13 @@ export async function listPullRequests(
     return invalidRequest();
   }
   try {
+    assertRepositoryIdentity(context.expectedRepositoryId, context.expectedRepositoryId);
     const { owner, repo } = request.repository;
     const response = await context.read(
       `/repos/${owner}/${repo}/pulls?state=open&sort=updated&direction=desc&per_page=30&page=${page}`,
     );
     const items = responseItems(response.body).map((value) =>
-      mapPullRequest(value, request.repository),
+      mapPullRequest(value, request.repository, context.expectedRepositoryId),
     );
     return {
       ok: true,
@@ -86,9 +88,10 @@ export async function verifyHead(
   prefix: string,
   original: PullRequestSummary,
   read: Read,
+  expectedRepositoryId?: string,
 ): Promise<readonly SnapshotIssue[]> {
   const response = await read(`${prefix}/pulls/${original.number}`);
-  const current = mapPullRequest(response.body, original.repository);
+  const current = mapPullRequest(response.body, original.repository, expectedRepositoryId);
   if (current.number !== original.number) {
     throw new InvalidResponse();
   }
@@ -120,9 +123,10 @@ export async function getPullRequest(
     return invalidRequest();
   }
   try {
+    assertRepositoryIdentity(context.expectedRepositoryId, context.expectedRepositoryId);
     const prefix = `/repos/${repository.owner}/${repository.repo}`;
     const response = await context.read(`${prefix}/pulls/${number}`);
-    const pullRequest = mapPullRequest(response.body, repository);
+    const pullRequest = mapPullRequest(response.body, repository, context.expectedRepositoryId);
     if (pullRequest.number !== number) {
       throw new InvalidResponse();
     }
@@ -139,7 +143,9 @@ export async function getPullRequest(
       ...sources.reviews.issues,
       ...details.issues,
     ];
-    issues.push(...(await verifyHead(prefix, pullRequest, verifyRead)));
+    issues.push(
+      ...(await verifyHead(prefix, pullRequest, verifyRead, context.expectedRepositoryId)),
+    );
     return {
       ok: true,
       value: {

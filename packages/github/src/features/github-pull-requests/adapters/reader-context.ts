@@ -6,6 +6,7 @@ export interface ReaderContext extends ReadContext {
   readonly maxRuns: number;
   readonly maxAttempts: number;
   readonly observeDeployments: boolean;
+  readonly expectedRepositoryId?: string;
 }
 
 export interface Sources {

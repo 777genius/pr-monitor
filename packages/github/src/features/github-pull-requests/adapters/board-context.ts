@@ -14,6 +14,7 @@ export interface BoardContext {
   maxDetails: number;
   maxReviewPages: number;
   maxTimelinePages: number;
+  readonly expectedRepositoryId?: string;
 }
 
 export interface BoardCursor {

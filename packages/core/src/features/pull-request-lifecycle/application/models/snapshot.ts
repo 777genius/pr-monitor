@@ -11,6 +11,8 @@ export interface PullRequestKey {
 }
 
 export interface PullRequestSummary extends PullRequestKey {
+  /** Immutable base-repository identity from the same provider PR response, when available. */
+  readonly repositoryId?: string;
   readonly title: string;
   readonly url: string;
   readonly author: string;

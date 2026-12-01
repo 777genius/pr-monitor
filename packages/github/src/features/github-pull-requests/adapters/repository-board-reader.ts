@@ -14,6 +14,7 @@ import { continueDetails } from "./board-continuation.js";
 import { timestamp } from "./validation.js";
 import { isRepositoryKey } from "./remote.js";
 import { safeError } from "./errors.js";
+import { assertRepositoryIdentity } from "./repository-binding.js";
 
 function snapshot(context: BoardContext, state: BoardState): RepositoryBoardSnapshot {
   const { request, now } = context;
@@ -58,6 +59,7 @@ async function readBoard(
     cursors: new Map(),
   };
   try {
+    assertRepositoryIdentity(context.expectedRepositoryId, context.expectedRepositoryId);
     await readInventory(context, state, ["OPEN"], false);
     await readInventory(context, state, ["CLOSED", "MERGED"], true);
     await readDetails(context, state);
@@ -78,6 +80,7 @@ export function createRepositoryBoardReaderFromSources(
   options: GitHubReaderOptions,
 ): RepositoryBoardReader {
   const now = options.now ?? (() => new Date().toISOString());
+  const expectedRepositoryId = options.expectedRepositoryId;
   const maxCalls = boundedLimit(options.maxBoardGraphQLCalls, 40, 40);
   const limits = {
     maxPages: boundedLimit(options.maxBoardPages, 20, 40),
@@ -111,7 +114,16 @@ export function createRepositoryBoardReaderFromSources(
           },
         });
       }
-      return readBoard({ request, graphql, now, ...limits }, maxCalls);
+      return readBoard(
+        {
+          request,
+          graphql,
+          now,
+          ...limits,
+          ...(expectedRepositoryId !== undefined ? { expectedRepositoryId } : {}),
+        },
+        maxCalls,
+      );
     },
   };
 }

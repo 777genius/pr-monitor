@@ -35,6 +35,8 @@ export interface GitHubReaderOptions {
   readonly transport: GitHubTransport;
   readonly graphql?: GitHubGraphQLTransport;
   readonly now?: () => string;
+  /** Trusted host grant identity; mismatched inventory or PR responses fail before publication. */
+  readonly expectedRepositoryId?: string;
   /** Trusted host opt-in; deployment permissions may differ from Actions permissions. */
   readonly observeDeployments?: boolean;
   /** Bounded pagination per source; omitted pages are reported as partial. Default 3, maximum 10. */

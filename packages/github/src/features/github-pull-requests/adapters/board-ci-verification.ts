@@ -143,7 +143,11 @@ export async function verifyBoardHead(
   input: BoardCiRead,
 ): Promise<Verification> {
   const response = await input.verifyRead(`${input.prefix}/pulls/${pr.number}`);
-  const current = mapPullRequest(response.body, input.request.repository);
+  const current = mapPullRequest(
+    response.body,
+    input.request.repository,
+    input.reader.expectedRepositoryId,
+  );
   if (current.number !== pr.number) {
     throw new InvalidResponse();
   }

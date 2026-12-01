@@ -19,6 +19,7 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     maxAttempts: limit(options.maxAttempts, 2, 3),
   };
   const now = options.now ?? (() => new Date().toISOString());
+  const expectedRepositoryId = options.expectedRepositoryId;
   const sources = coordinateSources(options);
   const createRead = createRequestClient(sources, now);
   const context = (budget: number, signal?: AbortSignal): ReaderContext => ({
@@ -26,6 +27,7 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     observeDeployments: options.observeDeployments === true,
     now,
     read: createRead(budget, signal),
+    ...(expectedRepositoryId !== undefined ? { expectedRepositoryId } : {}),
     ...(signal ? { signal } : {}),
   });
   return {
