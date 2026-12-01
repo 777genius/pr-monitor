@@ -103,6 +103,8 @@ export interface RepositoryBoardCoverage {
   readonly timeline: Coverage;
   /** Native-only coverage across the selected repository's registered worktrees. */
   readonly localWorktrees?: Coverage;
+  /** Native-only coverage of opt-in local session summaries. */
+  readonly localSessions?: Coverage;
 }
 
 /** Native host observation of an admitted worktree; no filesystem paths or file names cross this boundary. */
