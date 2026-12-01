@@ -178,6 +178,7 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
   const now = Date.parse(board.generatedAt);
   const sessions: InflightSnapshot["sessions"] = [];
   const seen = new Set<string>();
+  const rowsByNumber = new Map(prs.map((row) => [row.number, row]));
   const clampIntervals = (
     intervals: readonly (readonly [string, string])[],
     start: number,
@@ -203,27 +204,39 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
     return { role: message.role, text: message.text.slice(0, 280), at: new Date(at).toISOString() };
   };
   for (const local of worktrees) {
-    if (!local.upstream) continue;
-    const matching = board.pullRequests.filter((pr) => pr.state === "open" &&
-      pr.headRepositoryId === board.repositoryId && pr.headBranch === local.branch &&
-      local.upstream!.ref === `origin/${pr.headBranch}` &&
-      local.upstream!.sha.toLowerCase() === pr.headSha.toLowerCase());
-    if (matching.length !== 1) continue;
-    const pr = matching[0]!;
-    const row = prs.find((item) => item.number === pr.number);
-    if (!row) continue;
-    const start = Math.max(Date.parse(pr.createdAt), Date.parse(board.windowStart));
     for (const source of board.localSessions.slice(0, 12)) {
       const sourceKey = JSON.stringify([local.worktreeId, source.id]);
       const observedAt = Date.parse(source.observedAt);
       if (source.worktreeId !== local.worktreeId || seen.has(sourceKey) || !source.id ||
           !Number.isFinite(observedAt) || observedAt > now + 5_000 || now - observedAt > 2 * 60_000) continue;
-      const activity = clampIntervals(source.activity, start);
+
+      const sourceBranches = new Set([
+        ...(source.branch ? [source.branch] : []),
+        ...Object.keys(source.branchActivity),
+      ]);
+      const explicitLinks = new Set((source.linkedPullRequestNumbers ?? [])
+        .filter((number) => Number.isSafeInteger(number) && number > 0));
+      const linkedRows = board.pullRequests.flatMap((pr) => {
+        if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return [];
+        const explicitlyLinked = explicitLinks.has(pr.number);
+        const branchLinked = sourceBranches.has(pr.headBranch);
+        if (!explicitlyLinked && !branchLinked) return [];
+        const row = rowsByNumber.get(pr.number);
+        return row ? [{ pr, row }] : [];
+      });
+      if (!linkedRows.length) continue;
+
+      const sessionWindowStart = Math.max(
+        Date.parse(board.windowStart),
+        Math.min(...linkedRows.map(({ pr }) => Date.parse(pr.createdAt))),
+      );
+      if (!Number.isFinite(sessionWindowStart)) continue;
+      const activity = clampIntervals(source.activity, sessionWindowStart);
       if (!activity.length) continue;
       const sourceStart = Date.parse(source.start);
       const sourceEnd = Date.parse(source.end);
       const sessionStart = Math.max(
-        start,
+        sessionWindowStart,
         Number.isFinite(sourceStart) ? sourceStart : Date.parse(activity[0]![0]),
         Date.parse(activity[0]![0]),
       );
@@ -240,14 +253,14 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
       const branchActivity: Record<string, Array<[string, string]>> = {};
       for (const [branch, intervals] of Object.entries(source.branchActivity).slice(0, 20)) {
         if (!branch || branch.length > 200 || /[\u0000-\u001f\u007f]/.test(branch)) continue;
-        const projected = clampIntervals(intervals, start);
+        const projected = clampIntervals(intervals, sessionWindowStart);
         if (projected.length) branchActivity[branch] = projected;
       }
       const recent = source.recent.slice(-6).flatMap((message) => {
-        const projected = clampMessage(message, start);
+        const projected = clampMessage(message, sessionWindowStart);
         return projected ? [projected] : [];
       });
-      const lastWords = clampMessage(source.lastWords, start);
+      const lastWords = clampMessage(source.lastWords, sessionWindowStart);
       seen.add(sourceKey);
       const id = sourceKey;
       const folder = source.folder
@@ -280,51 +293,13 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
         contextPct: Number.isFinite(source.contextPct) && source.contextPct !== null &&
           source.contextPct >= 0 && source.contextPct <= 100 ? source.contextPct : null,
       });
-      row.sessionIds.push(id);
-      if (row.evidenceCoverage) row.evidenceCoverage.agents = "partial";
+      for (const { row } of linkedRows) {
+        if (!row.sessionIds.includes(id)) row.sessionIds.push(id);
+        if (row.evidenceCoverage) row.evidenceCoverage.agents = "partial";
+      }
     }
   }
   return sessions;
-}
-
-function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightMarker[] {
-  if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return [];
-  const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
-  const branchMatches = worktrees.filter((candidate) => candidate.branch === pr.headBranch);
-  const exactMatches = branchMatches.filter((candidate) =>
-    candidate.upstream?.ref === `origin/${pr.headBranch}` &&
-    candidate.upstream.sha.toLowerCase() === pr.headSha.toLowerCase());
-  const selected = board.localWorktree
-    ? exactMatches.find((candidate) => candidate.worktreeId === board.localWorktree!.worktreeId)
-    : undefined;
-  const local = selected ?? (exactMatches.length === 1 ? exactMatches[0] : null);
-  if (!local) return [];
-  const wall = Date.parse(board.generatedAt);
-  const start = Date.parse(pr.createdAt);
-  const markers: InflightMarker[] = [];
-  const seen = new Set<string>();
-  for (const session of board.localSessions ?? []) {
-    const observedAt = Date.parse(session.observedAt);
-    if (session.worktreeId !== local.worktreeId || !Number.isFinite(observedAt) ||
-        observedAt > wall + 5_000 || wall - observedAt > 2 * 60_000) continue;
-    for (const event of session.events ?? []) {
-      const at = Date.parse(event.at);
-      if (event.branch !== pr.headBranch || !Number.isFinite(at) || at < start || at > wall) continue;
-      const key = JSON.stringify([event.kind, event.at, event.label]);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      markers.push({
-        kind: event.kind,
-        at: new Date(at).toISOString(),
-        label: event.label.slice(0, 80),
-        ok: event.ok,
-        ...(Number.isFinite(event.durationMs) && event.durationMs !== undefined && event.durationMs >= 0
-          ? { durationMs: Math.min(event.durationMs, 24 * 60 * 60 * 1_000) }
-          : {}),
-      });
-    }
-  }
-  return markers.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
 function workflowReports(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): NonNullable<InflightPr["workflowReports"]> {
