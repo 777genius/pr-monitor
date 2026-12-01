@@ -222,10 +222,16 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
       ]);
       const explicitLinks = new Set((source.linkedPullRequestNumbers ?? [])
         .filter((number) => Number.isSafeInteger(number) && number > 0));
-      const linkedRows = board.pullRequests.flatMap((pr) => {
-        if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return [];
+      const sameRepositoryOpen = board.pullRequests.filter((pr) =>
+        pr.state === "open" && pr.headRepositoryId === board.repositoryId);
+      const linkedRows = sameRepositoryOpen.flatMap((pr) => {
         const explicitlyLinked = explicitLinks.has(pr.number);
-        const branchLinked = sourceBranches.has(pr.headBranch);
+        const sameBranch = sameRepositoryOpen.filter((candidate) => candidate.headBranch === pr.headBranch);
+        const exactHead = sameBranch.filter((candidate) =>
+          local.upstream?.ref === `origin/${candidate.headBranch}` &&
+          local.upstream.sha.toLowerCase() === candidate.headSha.toLowerCase());
+        const branchLinked = sourceBranches.has(pr.headBranch) &&
+          (sameBranch.length === 1 || (exactHead.length === 1 && exactHead[0]?.number === pr.number));
         if (!explicitlyLinked && !branchLinked) return [];
         const row = rowsByNumber.get(pr.number);
         return row ? [{ pr, row }] : [];
@@ -321,7 +327,11 @@ function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnap
     const observedAt = Date.parse(session.observedAt);
     if (!Number.isFinite(observedAt) || observedAt > wall + 5_000 || wall - observedAt > 2 * 60_000) return false;
     const explicitlyLinked = session.linkedPullRequestNumbers?.includes(pr.number) === true;
-    const branchLinked = session.branch === pr.headBranch || Object.hasOwn(session.branchActivity, pr.headBranch);
+    const sameBranch = board.pullRequests.filter((candidate) =>
+      candidate.state === "open" && candidate.headRepositoryId === board.repositoryId &&
+      candidate.headBranch === pr.headBranch);
+    const branchLinked = sameBranch.length === 1 &&
+      (session.branch === pr.headBranch || Object.hasOwn(session.branchActivity, pr.headBranch));
     return explicitlyLinked || branchLinked;
   });
   const allowedWorktrees = new Set([
