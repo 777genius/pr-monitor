@@ -396,6 +396,16 @@ await test("local session activity is scoped to a unique tracked PR and does not
     .map((marker) => marker.kind), ["gate"]);
   const other = { ...activity, worktreeId: "other-worktree" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [other] })).sessions.length, 0);
+  const staleUpstream = {
+    ...localWorktree,
+    upstream: { ref: "origin/feature", sha: "f".repeat(40), ahead: 0 },
+  };
+  const unverifiedBranch = projectRepositoryBoardToInflight(board([item], {
+    localWorktree: staleUpstream, localWorktrees: [staleUpstream], localSessions: [activity],
+  }));
+  assert.equal(unverifiedBranch.sessions.length, 0);
+  assert.equal(unverifiedBranch.prs[0]?.sessionIds.length, 0);
+  assert.equal(unverifiedBranch.prs[0]?.markers.some((marker) => marker.kind === "commit"), false);
   assert.equal(projectRepositoryBoardToInflight(board([item, { ...item, number: 8 }], { localWorktree, localSessions: [activity] })).sessions.length, 0);
   const stale = { ...activity, observedAt: "2026-11-30T11:57:59Z" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [stale] })).sessions.length, 0);
