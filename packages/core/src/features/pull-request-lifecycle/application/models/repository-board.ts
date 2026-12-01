@@ -169,8 +169,7 @@ export interface RepositoryBoardSessionActivity {
   readonly title: string;
   readonly folder: string;
   readonly branch: string | null;
-  /** Transcript-derived state, not a claim that the agent process is alive. */
-  /** Transcript-derived state, not process liveness. */
+  /** Freshness-aware transcript/source state; not a raw process-liveness claim. */
   readonly state: "running" | "idle" | "waiting" | "unknown";
   readonly model: string | null;
   readonly start: string;
@@ -192,6 +191,8 @@ export interface RepositoryBoardSessionActivity {
   readonly events?: readonly RepositoryBoardSessionEvent[];
   /** Only transcript-backed pending commands in a fresh session; never a process scan. */
   readonly commands?: readonly RepositoryBoardSessionCommand[];
+  /** Conductor workspace links, retained as exact repository PR numbers. */
+  readonly linkedPullRequestNumbers?: readonly number[];
   readonly observedAt: string;
 }
 
