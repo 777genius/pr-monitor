@@ -3,7 +3,7 @@ import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { checkModule } from "./architecture.ts";
+import { checkModule, isOwnedStaticAssetReference } from "./architecture.ts";
 import { parseModuleProfile, profilePath, readModuleProfile } from "./module-profile.ts";
 
 const core = (await readModuleProfile()).find((module) => module.id === "core");
@@ -67,6 +67,57 @@ await test("the consumer gate rejects a domain-to-application edge", async () =>
   });
   try {
     await assert.rejects(checkModule(root, core), /layer-direction/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+await test("the consumer gate accepts only existing package-local CSS and PNG assets", async () => {
+  const root = await mkdtemp(join(tmpdir(), "pr-monitor-static-assets-"));
+  const sourceRoot = "packages/react/src";
+  const boardDirectory = join(root, sourceRoot, "features/inflight");
+  const assetsDirectory = join(boardDirectory, "assets");
+  try {
+    await mkdir(assetsDirectory, { recursive: true });
+    await mkdir(join(root, "packages/react"), { recursive: true });
+    await writeFile(join(boardDirectory, "InflightBoard.tsx"), "");
+    await writeFile(join(boardDirectory, "inflight.css"), "");
+    await writeFile(join(assetsDirectory, "conductor.png"), "fixture");
+    await writeFile(join(root, "packages/react/outside.css"), "");
+
+    const css = {
+      from: `${sourceRoot}/features/inflight/InflightBoard.tsx`,
+      specifier: "./inflight.css",
+      kind: "static",
+      mode: "runtime",
+    };
+    const png = {
+      from: `${sourceRoot}/features/inflight/components/icons.tsx`,
+      specifier: "../assets/conductor.png",
+      kind: "static",
+      mode: "runtime",
+    };
+    assert.equal(await isOwnedStaticAssetReference(root, sourceRoot, css), true);
+    assert.equal(await isOwnedStaticAssetReference(root, sourceRoot, png), true);
+    assert.equal(
+      await isOwnedStaticAssetReference(root, sourceRoot, { ...css, specifier: "./missing.css" }),
+      false,
+    );
+    assert.equal(
+      await isOwnedStaticAssetReference(root, sourceRoot, {
+        ...css,
+        specifier: "../../../outside.css",
+      }),
+      false,
+    );
+    assert.equal(
+      await isOwnedStaticAssetReference(root, sourceRoot, { ...css, specifier: "./script.js" }),
+      false,
+    );
+    assert.equal(
+      await isOwnedStaticAssetReference(root, sourceRoot, { ...css, kind: "dynamic" }),
+      false,
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
