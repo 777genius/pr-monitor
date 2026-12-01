@@ -6,4 +6,4 @@ The upstream Inflight source remains pinned and attributed in `INFLIGHT_SOURCE_M
 - `packages/core/src/features/pull-request-lifecycle/application/models/repository-board.ts`: define the bounded local-session projection contract, including per-branch activity, relative folder, redacted previews and nullable metrics.
 - `packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-projection.ts`: admit sessions only for the exact registered worktree/tracking-commit match; retain sessions that visited another branch; clamp timestamps to the PR evidence window; omit absolute paths and invalid metrics.
 
-The Desktop host adapter owns filesystem access and secret redaction. The React package receives only the bounded projection. Unknown cost/context values remain `null`; no synthetic zero values or process-liveness claims are introduced.
+The Desktop host adapter owns filesystem access and secret redaction. The React package receives only the bounded projection. Unknown cost/token/context values remain `null`; no synthetic zero values or process-liveness claims are introduced.
