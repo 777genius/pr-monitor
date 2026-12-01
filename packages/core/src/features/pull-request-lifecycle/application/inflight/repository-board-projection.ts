@@ -128,15 +128,38 @@ function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnaps
     behindMaster: baseVerified && local.defaultBase ? local.defaultBase.behind : null,
     trackingVerified,
     submodulesExcluded: true,
-    agentCommands: (board.localSessions ?? [])
-      .filter((session) => session.worktreeId === local.worktreeId && session.state === "running" &&
-        Number.isFinite(Date.parse(session.observedAt)) &&
-        Date.parse(session.observedAt) <= Date.parse(board.generatedAt) + 5_000 &&
-        Date.parse(board.generatedAt) - Date.parse(session.observedAt) <= 2 * 60_000)
-      .flatMap((session) => session.commands ?? [])
-      .filter((command) => command.branch === pr.headBranch && Number.isFinite(Date.parse(command.startedAt)))
-      .slice(0, 10)
-      .map((command) => ({ command: command.command.slice(0, 80), startedAt: command.startedAt })),
+    agentCommands: (() => {
+      const now = Date.parse(board.generatedAt);
+      const start = Date.parse(pr.createdAt);
+      const transcript = (board.localSessions ?? [])
+        .filter((session) => session.worktreeId === local.worktreeId && session.state === "running" &&
+          Number.isFinite(Date.parse(session.observedAt)) &&
+          Date.parse(session.observedAt) <= now + 5_000 &&
+          now - Date.parse(session.observedAt) <= 2 * 60_000)
+        .flatMap((session) => session.commands ?? [])
+        .filter((command) => command.branch === pr.headBranch && Number.isFinite(Date.parse(command.startedAt)) &&
+          Date.parse(command.startedAt) >= start && Date.parse(command.startedAt) <= now)
+        .map((command) => ({ command: command.command.slice(0, 80), startedAt: command.startedAt }));
+      const processes = (board.localProcesses ?? [])
+        .filter((process) => process.worktreeId === local.worktreeId && process.branch === pr.headBranch &&
+          Number.isSafeInteger(process.pid) && process.pid > 0 &&
+          Number.isFinite(Date.parse(process.observedAt)) &&
+          Date.parse(process.observedAt) <= now + 5_000 &&
+          now - Date.parse(process.observedAt) <= 2 * 60_000 &&
+          Number.isFinite(Date.parse(process.startedAt)) &&
+          Date.parse(process.startedAt) >= start && Date.parse(process.startedAt) <= now &&
+          process.command.trim().length > 0)
+        .map((process) => ({
+          command: `${process.tool}: ${process.command}`.slice(0, 80),
+          startedAt: process.startedAt,
+        }));
+      const unique = new Map<string, { command: string; startedAt: string }>();
+      for (const command of [...transcript, ...processes]) {
+        const key = JSON.stringify([command.command, command.startedAt]);
+        if (!unique.has(key)) unique.set(key, command);
+      }
+      return [...unique.values()].slice(0, 10);
+    })(),
     conflicts: mergeChecked && preview ? [...new Set(preview.paths)] : [],
     mergeChecked,
   };
@@ -178,9 +201,13 @@ function observedWorktrees(board: RepositoryBoardSnapshot): NonNullable<Reposito
     : board.localWorktree ? [board.localWorktree] : [];
 }
 
-function localAgentCoverage(board: RepositoryBoardSnapshot, hasSessions: boolean): "complete" | "partial" | "unavailable" {
-  if (board.coverage.localSessions === "complete" && board.coverage.localWorktrees === "complete") return "complete";
-  if (board.coverage.localSessions === "partial" || board.coverage.localWorktrees === "partial" || hasSessions) return "partial";
+function localAgentCoverage(board: RepositoryBoardSnapshot, hasEvidence: boolean): "complete" | "partial" | "unavailable" {
+  if (board.coverage.localSessions === "partial" ||
+      board.coverage.localWorktrees === "partial" ||
+      board.coverage.localProcesses === "partial") return "partial";
+  if (board.coverage.localWorktrees === "complete" && board.coverage.localProcesses === "complete" &&
+      (board.coverage.localSessions === "complete" || board.coverage.localSessions === "unavailable")) return "complete";
+  if (hasEvidence) return "partial";
   return "unavailable";
 }
 
