@@ -134,7 +134,7 @@ function Fact({ icon, tone, children, sub }: { icon: ReactNode; tone: string; ch
 }
 
 /** The branch on this machine against what CI and master have seen: the things that make a green check stale. */
-export function LocalCard({ local }: { local: LocalBranch }) {
+export function LocalCard({ local, now }: { local: LocalBranch; now: number }) {
   const name = local.worktree.split("/").at(-1) ?? "";
   // Claude Code's isolated subagent worktrees are named agent-<id>; the id means nothing to a person.
   const folder = name.startsWith("agent-") ? "subagent worktree" : name;
@@ -145,6 +145,16 @@ export function LocalCard({ local }: { local: LocalBranch }) {
         <span className="pill tone-muted">{folder}</span>
       </div>
       <div className="local-facts">
+        {local.agentCommands.slice(0, 5).map((command, index) => (
+          <Fact
+            key={`${command.startedAt}-${index}`}
+            icon={<AlertCircleIcon size={16} />}
+            tone="attention"
+            sub={`Started ${formatDuration(Math.max(0, now - ms(command.startedAt)))} ago`}
+          >
+            {command.command} running
+          </Fact>
+        ))}
         {local.unpushed === null ? (
           <Fact icon={<CloudUploadIcon size={16} />} tone="attention">
             {local.trackingVerified === false ? "Upstream not verified" : "Never pushed"}
