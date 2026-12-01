@@ -128,7 +128,15 @@ function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnaps
     behindMaster: baseVerified && local.defaultBase ? local.defaultBase.behind : null,
     trackingVerified,
     submodulesExcluded: true,
-    agentCommands: [],
+    agentCommands: (board.localSessions ?? [])
+      .filter((session) => session.worktreeId === local.worktreeId &&
+        Number.isFinite(Date.parse(session.observedAt)) &&
+        Date.parse(session.observedAt) <= Date.parse(board.generatedAt) + 5_000 &&
+        Date.parse(board.generatedAt) - Date.parse(session.observedAt) <= 2 * 60_000)
+      .flatMap((session) => session.commands ?? [])
+      .filter((command) => command.branch === pr.headBranch && Number.isFinite(Date.parse(command.startedAt)))
+      .slice(0, 10)
+      .map((command) => ({ command: command.command.slice(0, 80), startedAt: command.startedAt })),
     conflicts: mergeChecked && preview ? [...new Set(preview.paths)] : [],
     mergeChecked,
   };
@@ -279,6 +287,46 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
   return sessions;
 }
 
+function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightMarker[] {
+  if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return [];
+  const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
+  const branchMatches = worktrees.filter((candidate) => candidate.branch === pr.headBranch);
+  const exactMatches = branchMatches.filter((candidate) =>
+    candidate.upstream?.ref === `origin/${pr.headBranch}` &&
+    candidate.upstream.sha.toLowerCase() === pr.headSha.toLowerCase());
+  const selected = board.localWorktree
+    ? exactMatches.find((candidate) => candidate.worktreeId === board.localWorktree!.worktreeId)
+    : undefined;
+  const local = selected ?? (exactMatches.length === 1 ? exactMatches[0] : null);
+  if (!local) return [];
+  const wall = Date.parse(board.generatedAt);
+  const start = Date.parse(pr.createdAt);
+  const markers: InflightMarker[] = [];
+  const seen = new Set<string>();
+  for (const session of board.localSessions ?? []) {
+    const observedAt = Date.parse(session.observedAt);
+    if (session.worktreeId !== local.worktreeId || !Number.isFinite(observedAt) ||
+        observedAt > wall + 5_000 || wall - observedAt > 2 * 60_000) continue;
+    for (const event of session.events ?? []) {
+      const at = Date.parse(event.at);
+      if (event.branch !== pr.headBranch || !Number.isFinite(at) || at < start || at > wall) continue;
+      const key = JSON.stringify([event.kind, event.at, event.label]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      markers.push({
+        kind: event.kind,
+        at: new Date(at).toISOString(),
+        label: event.label.slice(0, 80),
+        ok: event.ok,
+        ...(Number.isFinite(event.durationMs) && event.durationMs !== undefined && event.durationMs >= 0
+          ? { durationMs: Math.min(event.durationMs, 24 * 60 * 60 * 1_000) }
+          : {}),
+      });
+    }
+  }
+  return markers.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
 function workflowReports(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): NonNullable<InflightPr["workflowReports"]> {
   if (pr.ci?.stale || (pr.state !== "open" && pr.state !== "merged")) return [];
   const expected = pr.state === "merged" ? pr.mergeCommitSha : pr.headSha;
@@ -358,7 +406,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
         }
       : null,
     spans,
-    markers: mapMarker(pr),
+    markers: [...mapMarker(pr), ...localMarkers(pr, board)].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
     sessionIds: [],
     needsYou: readiness.ready ? ["ready-to-merge"] : unresolvedThreads > 0 ? ["review-threads"] : [],
     local: localBranch(pr, board),
