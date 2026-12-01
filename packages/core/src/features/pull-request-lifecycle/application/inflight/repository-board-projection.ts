@@ -240,7 +240,7 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
               upstream.sha.toLowerCase() === candidate.headSha.toLowerCase())
           : [];
         const branchLinked = sourceBranches.has(pr.headBranch) &&
-          (sameBranch.length === 1 || (exactHead.length === 1 && exactHead[0]?.number === pr.number));
+          exactHead.length === 1 && exactHead[0]?.number === pr.number;
         if (!explicitlyLinked && !branchLinked) return [];
         const row = rowsByNumber.get(pr.number);
         return row ? [{ pr, row }] : [];
@@ -345,8 +345,7 @@ function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnap
       worktrees.some((local) =>
         local.upstream?.ref === `origin/${candidate.headBranch}` &&
         local.upstream.sha.toLowerCase() === candidate.headSha.toLowerCase()));
-    const branchLinked = (sameBranch.length === 1 ||
-      (exactHead.length === 1 && exactHead[0]?.number === pr.number)) &&
+    const branchLinked = exactHead.length === 1 && exactHead[0]?.number === pr.number &&
       (session.branch === pr.headBranch || Object.hasOwn(session.branchActivity, pr.headBranch));
     return explicitlyLinked || branchLinked;
   });
