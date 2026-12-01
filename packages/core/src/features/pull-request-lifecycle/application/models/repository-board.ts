@@ -177,7 +177,7 @@ export interface RepositoryBoardSessionActivity {
   readonly lastWords: RepositoryBoardSessionMessage | null;
   readonly recent: readonly RepositoryBoardSessionMessage[];
   readonly activityState: "talking" | "tool" | "waiting" | null;
-  /** Sum of known model-priced usage; null if any used model is unpriced. */
+  /** Session-level sum of known model-priced usage; null if any used model is unpriced. */
   readonly costUsd: number | null;
   /** Input, output and cache tokens observed in the bounded transcript. */
   readonly tokens: number | null;
