@@ -227,9 +227,12 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
       const linkedRows = sameRepositoryOpen.flatMap((pr) => {
         const explicitlyLinked = explicitLinks.has(pr.number);
         const sameBranch = sameRepositoryOpen.filter((candidate) => candidate.headBranch === pr.headBranch);
-        const exactHead = sameBranch.filter((candidate) =>
-          local.upstream?.ref === `origin/${candidate.headBranch}` &&
-          local.upstream.sha.toLowerCase() === candidate.headSha.toLowerCase());
+        const upstream = local.upstream;
+        const exactHead = upstream
+          ? sameBranch.filter((candidate) =>
+              upstream.ref === `origin/${candidate.headBranch}` &&
+              upstream.sha.toLowerCase() === candidate.headSha.toLowerCase())
+          : [];
         const branchLinked = sourceBranches.has(pr.headBranch) &&
           (sameBranch.length === 1 || (exactHead.length === 1 && exactHead[0]?.number === pr.number));
         if (!explicitlyLinked && !branchLinked) return [];
@@ -323,9 +326,12 @@ function localMarkers(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnap
     candidate.upstream.sha.toLowerCase() === pr.headSha.toLowerCase());
   const wall = Date.parse(board.generatedAt);
   const start = Date.parse(pr.createdAt);
+  if (!Number.isFinite(wall) || !Number.isFinite(start)) return [];
+  const registeredWorktrees = new Set(worktrees.map((local) => local.worktreeId));
   const sessions = (board.localSessions ?? []).filter((session) => {
     const observedAt = Date.parse(session.observedAt);
-    if (!Number.isFinite(observedAt) || observedAt > wall + 5_000 || wall - observedAt > 2 * 60_000) return false;
+    if (!registeredWorktrees.has(session.worktreeId) || !Number.isFinite(observedAt) ||
+        observedAt > wall + 5_000 || wall - observedAt > 2 * 60_000) return false;
     const explicitlyLinked = session.linkedPullRequestNumbers?.includes(pr.number) === true;
     const sameBranch = board.pullRequests.filter((candidate) =>
       candidate.state === "open" && candidate.headRepositoryId === board.repositoryId &&
@@ -423,7 +429,7 @@ function mapPullRequest(pr: RepositoryBoardPullRequest, board: RepositoryBoardSn
       queue: queueCoverage,
       production: "unavailable",
       reviews,
-      agents: localAgentCoverage(board, board.localSessions?.length > 0),
+      agents: localAgentCoverage(board, (board.localSessions?.length ?? 0) > 0),
     },
     checkFailureNames,
     checkPending,
@@ -537,7 +543,7 @@ export function projectRepositoryBoardToInflight(board: RepositoryBoardSnapshot)
       queue: board.coverage.metadata === "complete" && board.coverage.timeline === "complete" ? "complete" : "partial",
       production: board.production && registry.live.length ? "partial" : "unavailable",
       reviews: board.coverage.reviewThreads,
-      agents: localAgentCoverage(board, board.localSessions?.length > 0),
+      agents: localAgentCoverage(board, (board.localSessions?.length ?? 0) > 0),
     },
   };
 }
