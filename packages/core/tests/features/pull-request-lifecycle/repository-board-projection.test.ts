@@ -395,15 +395,21 @@ await test("local sessions and worktree evidence project independently for multi
     headSha: second.headSha, upstream: { ref: "origin/second", sha: second.headSha, ahead: 1 },
     uncommitted: 2, observedAt: generatedAt,
   };
+  const firstActivity = [["2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z"]] as const;
+  const secondActivity = [["2026-11-30T11:00:00Z", "2026-11-30T11:05:00Z"]] as const;
   const firstSession = {
-    id: "session-feature", worktreeId: firstWorktree.worktreeId,
-    branch: "feature", observedAt: generatedAt,
-    intervals: [["2026-11-30T10:00:00Z", "2026-11-30T10:05:00Z"]] as const,
+    id: "session-feature", worktreeId: firstWorktree.worktreeId, tool: "claude-code" as const,
+    title: "Feature work", folder: "repo", branch: "feature", state: "unknown" as const, model: null,
+    start: firstActivity[0]![0], end: firstActivity[0]![1], activity: firstActivity,
+    branchActivity: { feature: firstActivity }, lastWords: null, recent: [], activityState: null,
+    costUsd: null, tokens: null, contextPct: null, observedAt: generatedAt,
   };
   const secondSession = {
-    id: "session-second", worktreeId: secondWorktree.worktreeId,
-    branch: "second", observedAt: generatedAt,
-    intervals: [["2026-11-30T11:00:00Z", "2026-11-30T11:05:00Z"]] as const,
+    id: "session-second", worktreeId: secondWorktree.worktreeId, tool: "opencode" as const,
+    title: "Second work", folder: "repo", branch: "second", state: "unknown" as const, model: null,
+    start: secondActivity[0]![0], end: secondActivity[0]![1], activity: secondActivity,
+    branchActivity: { second: secondActivity }, lastWords: null, recent: [], activityState: null,
+    costUsd: null, tokens: null, contextPct: null, observedAt: generatedAt,
   };
   const projected = projectRepositoryBoardToInflight(board([first, second], {
     localWorktree: firstWorktree,
