@@ -209,6 +209,8 @@ export interface RepositoryBoardSnapshot {
   readonly pullRequests: readonly RepositoryBoardPullRequest[];
   /** Optional desktop-only local observation, never furnished by the GitHub reader. */
   readonly localWorktree?: RepositoryBoardWorktreeObservation;
+  /** All verified worktrees in the selected repository group; localWorktree remains the selected project. */
+  readonly localWorktrees?: readonly RepositoryBoardWorktreeObservation[];
   readonly localSessions?: readonly RepositoryBoardSessionActivity[];
   readonly production?: RepositoryBoardProductionObservation;
   readonly coverage: RepositoryBoardCoverage;
