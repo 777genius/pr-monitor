@@ -222,6 +222,9 @@ function localAgentCoverage(board: RepositoryBoardSnapshot, hasEvidence: boolean
   if (board.coverage.localSessions === "partial" ||
       board.coverage.localWorktrees === "partial" ||
       board.coverage.localProcesses === "partial") return "partial";
+  // A legacy host can fully qualify session evidence without supplying the optional process source.
+  if (board.coverage.localWorktrees === "complete" &&
+      board.coverage.localSessions === "complete" && board.coverage.localProcesses === undefined) return "complete";
   if (board.coverage.localWorktrees === "complete" && board.coverage.localProcesses === "complete" &&
       (board.coverage.localSessions === "complete" || board.coverage.localSessions === "unavailable")) return "complete";
   if (hasEvidence) return "partial";

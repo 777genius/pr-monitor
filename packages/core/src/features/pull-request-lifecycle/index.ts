@@ -32,6 +32,8 @@ export type {
   RepositoryBoardSnapshot,
   RepositoryBoardWorktreeObservation,
   RepositoryBoardSessionActivity,
+  RepositoryBoardLocalProcessObservation,
+  RepositoryBoardLocalProcessTool,
   RepositoryBoardProductionObservation,
   RepositoryBoardImageManifest,
   RepositoryBoardReadRequest,
