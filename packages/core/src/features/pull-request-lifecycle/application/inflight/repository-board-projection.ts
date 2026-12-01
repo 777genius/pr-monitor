@@ -284,7 +284,7 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
         .filter((part) => part && part !== "." && part !== "..")
         .slice(-3)
         .join("/")
-        .replace(/[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]/g, "")
+        .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "")
         .slice(0, 120) || local.label;
       sessions.push({
         id,
