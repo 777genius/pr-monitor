@@ -96,10 +96,18 @@ function ciSpans(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot)
 }
 
 function localBranch(pr: RepositoryBoardPullRequest, board: RepositoryBoardSnapshot): InflightPr["local"] {
-  const local = board.localWorktree;
-  // Same branch in a fork is not proof of identity. The host has independently checked origin.
-  if (!local || pr.state !== "open" || pr.headRepositoryId !== board.repositoryId || local.branch !== pr.headBranch)
-    return null;
+  if (pr.state !== "open" || pr.headRepositoryId !== board.repositoryId) return null;
+  const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
+  const branchMatches = worktrees.filter((candidate) => candidate.branch === pr.headBranch);
+  const exactMatches = branchMatches.filter((candidate) =>
+    candidate.upstream?.ref === `origin/${pr.headBranch}` &&
+    candidate.upstream.sha.toLowerCase() === pr.headSha.toLowerCase());
+  const local = exactMatches.length === 1
+    ? exactMatches[0]!
+    : exactMatches.length === 0 && branchMatches.length === 1
+      ? branchMatches[0]!
+      : null;
+  if (!local) return null;
   const upstream = local.upstream;
   const trackingVerified = upstream !== null &&
     upstream.ref === `origin/${pr.headBranch}` &&
@@ -154,24 +162,14 @@ function readyEvidence(pr: RepositoryBoardPullRequest, board: RepositoryBoardSna
 }
 
 function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[]): InflightSnapshot["sessions"] {
-  const local = board.localWorktree;
-  if (!local || !local.upstream || !board.localSessions?.length) return [];
-  // A current registered worktree, exact repository and tracking commit establish the
-  // narrow admission boundary. A session may have visited another branch inside it.
-  const matching = board.pullRequests.filter((pr) => pr.state === "open" &&
-    pr.headRepositoryId === board.repositoryId && pr.headBranch === local.branch &&
-    local.upstream!.ref === `origin/${pr.headBranch}` &&
-    local.upstream!.sha.toLowerCase() === pr.headSha.toLowerCase());
-  if (matching.length !== 1) return [];
-  const pr = matching[0]!;
-  const row = prs.find((item) => item.number === pr.number);
-  if (!row) return [];
-  const start = Math.max(Date.parse(pr.createdAt), Date.parse(board.windowStart));
+  const worktrees = board.localWorktrees ?? (board.localWorktree ? [board.localWorktree] : []);
+  if (!worktrees.length || !board.localSessions?.length) return [];
   const now = Date.parse(board.generatedAt);
   const sessions: InflightSnapshot["sessions"] = [];
   const seen = new Set<string>();
   const clampIntervals = (
     intervals: readonly (readonly [string, string])[],
+    start: number,
   ): Array<[string, string]> => {
     const projected: Array<[string, string]> = [];
     for (const [first, last] of intervals.slice(0, 300)) {
@@ -186,81 +184,95 @@ function projectLocalSessions(board: RepositoryBoardSnapshot, prs: InflightPr[])
   };
   const clampMessage = (
     message: { role: "user" | "agent"; text: string; at: string } | null,
+    start: number,
   ) => {
     if (!message || !message.text.trim()) return null;
     const at = Date.parse(message.at);
     if (!Number.isFinite(at) || at < start || at > now) return null;
     return { role: message.role, text: message.text.slice(0, 280), at: new Date(at).toISOString() };
   };
-  for (const source of board.localSessions.slice(0, 12)) {
-    const observedAt = Date.parse(source.observedAt);
-    if (source.worktreeId !== local.worktreeId || seen.has(source.id) || !source.id ||
-        !Number.isFinite(observedAt) || observedAt > now + 5_000 || now - observedAt > 2 * 60_000) continue;
-    const activity = clampIntervals(source.activity);
-    if (!activity.length) continue;
-    const sourceStart = Date.parse(source.start);
-    const sourceEnd = Date.parse(source.end);
-    const sessionStart = Math.max(
-      start,
-      Number.isFinite(sourceStart) ? sourceStart : Date.parse(activity[0]![0]),
-      Date.parse(activity[0]![0]),
-    );
-    const activityEnd = activity.reduce(
-      (latest, interval) => interval[1] > latest ? interval[1] : latest,
-      activity[0]![1],
-    );
-    const sessionEnd = Math.min(
-      now,
-      Number.isFinite(sourceEnd) ? sourceEnd : Date.parse(activityEnd),
-      Date.parse(activityEnd),
-    );
-    if (!Number.isFinite(sessionStart) || !Number.isFinite(sessionEnd) || sessionEnd < sessionStart) continue;
-    const branchActivity: Record<string, Array<[string, string]>> = {};
-    for (const [branch, intervals] of Object.entries(source.branchActivity).slice(0, 20)) {
-      if (!branch || branch.length > 200 || /[\u0000-\u001f\u007f]/.test(branch)) continue;
-      const projected = clampIntervals(intervals);
-      if (projected.length) branchActivity[branch] = projected;
+  for (const local of worktrees) {
+    if (!local.upstream) continue;
+    const matching = board.pullRequests.filter((pr) => pr.state === "open" &&
+      pr.headRepositoryId === board.repositoryId && pr.headBranch === local.branch &&
+      local.upstream!.ref === `origin/${pr.headBranch}` &&
+      local.upstream!.sha.toLowerCase() === pr.headSha.toLowerCase());
+    if (matching.length !== 1) continue;
+    const pr = matching[0]!;
+    const row = prs.find((item) => item.number === pr.number);
+    if (!row) continue;
+    const start = Math.max(Date.parse(pr.createdAt), Date.parse(board.windowStart));
+    for (const source of board.localSessions.slice(0, 12)) {
+      const sourceKey = JSON.stringify([local.worktreeId, source.id]);
+      const observedAt = Date.parse(source.observedAt);
+      if (source.worktreeId !== local.worktreeId || seen.has(sourceKey) || !source.id ||
+          !Number.isFinite(observedAt) || observedAt > now + 5_000 || now - observedAt > 2 * 60_000) continue;
+      const activity = clampIntervals(source.activity, start);
+      if (!activity.length) continue;
+      const sourceStart = Date.parse(source.start);
+      const sourceEnd = Date.parse(source.end);
+      const sessionStart = Math.max(
+        start,
+        Number.isFinite(sourceStart) ? sourceStart : Date.parse(activity[0]![0]),
+        Date.parse(activity[0]![0]),
+      );
+      const activityEnd = activity.reduce(
+        (latest, interval) => interval[1] > latest ? interval[1] : latest,
+        activity[0]![1],
+      );
+      const sessionEnd = Math.min(
+        now,
+        Number.isFinite(sourceEnd) ? sourceEnd : Date.parse(activityEnd),
+        Date.parse(activityEnd),
+      );
+      if (!Number.isFinite(sessionStart) || !Number.isFinite(sessionEnd) || sessionEnd < sessionStart) continue;
+      const branchActivity: Record<string, Array<[string, string]>> = {};
+      for (const [branch, intervals] of Object.entries(source.branchActivity).slice(0, 20)) {
+        if (!branch || branch.length > 200 || /[\u0000-\u001f\u007f]/.test(branch)) continue;
+        const projected = clampIntervals(intervals, start);
+        if (projected.length) branchActivity[branch] = projected;
+      }
+      const recent = source.recent.slice(-6).flatMap((message) => {
+        const projected = clampMessage(message, start);
+        return projected ? [projected] : [];
+      });
+      const lastWords = clampMessage(source.lastWords, start);
+      seen.add(sourceKey);
+      const id = sourceKey;
+      const folder = source.folder
+        .replaceAll("\\", "/")
+        .split("/")
+        .filter((part) => part && part !== "." && part !== "..")
+        .slice(-3)
+        .join("/")
+        .replace(/[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]/g, "")
+        .slice(0, 120) || local.label;
+      sessions.push({
+        id,
+        tool: source.tool,
+        title: source.title.trim().slice(0, 120) || "Local session",
+        folder,
+        branch: source.branch?.trim().slice(0, 200) || null,
+        state: source.state,
+        model: source.model?.trim().slice(0, 120) || null,
+        start: new Date(sessionStart).toISOString(),
+        end: new Date(sessionEnd).toISOString(),
+        activity,
+        branchActivity,
+        lastWords,
+        recent,
+        activity_state: source.activityState,
+        costUsd: Number.isFinite(source.costUsd) && source.costUsd !== null && source.costUsd >= 0
+          ? Math.round(source.costUsd * 10_000) / 10_000 : null,
+        tokens: Number.isSafeInteger(source.tokens) && source.tokens !== null && source.tokens >= 0
+          ? source.tokens : null,
+        contextPct: Number.isFinite(source.contextPct) && source.contextPct !== null &&
+          source.contextPct >= 0 && source.contextPct <= 100 ? source.contextPct : null,
+      });
+      row.sessionIds.push(id);
+      if (row.evidenceCoverage) row.evidenceCoverage.agents = "partial";
     }
-    const recent = source.recent.slice(-6).flatMap((message) => {
-      const projected = clampMessage(message);
-      return projected ? [projected] : [];
-    });
-    const lastWords = clampMessage(source.lastWords);
-    const id = JSON.stringify([local.worktreeId, source.id]);
-    seen.add(source.id);
-    const folder = source.folder
-      .replaceAll("\\", "/")
-      .split("/")
-      .filter((part) => part && part !== "." && part !== "..")
-      .slice(-3)
-      .join("/")
-      .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "")
-      .slice(0, 120) || local.label;
-    sessions.push({
-      id,
-      tool: source.tool,
-      title: source.title.trim().slice(0, 120) || "Local session",
-      folder,
-      branch: source.branch?.trim().slice(0, 200) || null,
-      state: source.state,
-      model: source.model?.trim().slice(0, 120) || null,
-      start: new Date(sessionStart).toISOString(),
-      end: new Date(sessionEnd).toISOString(),
-      activity,
-      branchActivity,
-      lastWords,
-      recent,
-      activity_state: source.activityState,
-      costUsd: Number.isFinite(source.costUsd) && source.costUsd !== null && source.costUsd >= 0
-        ? Math.round(source.costUsd * 10_000) / 10_000 : null,
-      tokens: Number.isSafeInteger(source.tokens) && source.tokens !== null && source.tokens >= 0
-        ? source.tokens : null,
-      contextPct: Number.isFinite(source.contextPct) && source.contextPct !== null &&
-        source.contextPct >= 0 && source.contextPct <= 100 ? source.contextPct : null,
-    });
-    row.sessionIds.push(id);
   }
-  if (sessions.length && row.evidenceCoverage) row.evidenceCoverage.agents = "partial";
   return sessions;
 }
 
