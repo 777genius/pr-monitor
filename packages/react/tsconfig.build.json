@@ -3,6 +3,7 @@
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "skipLibCheck": true,
     "rootDir": "src",
     "outDir": "dist",
     "declaration": true,

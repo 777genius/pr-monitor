@@ -82,7 +82,7 @@ export function RefreshButton({ refresh, wall, onRefresh }: { refresh: RefreshSt
   return (
     <Tooltip isOpen={open} onOpenChange={setHovered} delay={200} closeDelay={0}>
       {/* The button is the tooltip's trigger itself; wrapping it would nest one focusable button in another. */}
-      <Button size="sm" variant="tertiary" isPending={pressed} onPress={press} className={error ? "tone-danger" : undefined}>
+      <Button size="sm" variant="tertiary" isPending={pressed} onPress={press} {...(error ? { className: "tone-danger" } : {})}>
         {!pressed && <RefreshIcon size={15} />}
         {pressed ? "Refreshing" : error ? "Refresh failed" : "Refresh"}
       </Button>

@@ -85,3 +85,7 @@ This repository is the source of an unpublished `0.1.0` package cohort. Host int
 - [Seven implementation review passes](docs/reviews/seven-pass-review-2026-11-28.md)
 - [Foundation bootstrap evidence](docs/reviews/foundation-bootstrap-review.md)
 - [Agent instructions](AGENTS.md)
+
+## Browser declaration compatibility
+
+The Inflight browser entrypoint uses HeroUI 3.2.8 and React Aria Components 1.22.1. With the pinned native TypeScript compiler and `exactOptionalPropertyTypes`, these dependencies report TS2320 inside their published declarations (including `GroupProps`, `OverlayArrowProps`, and HeroUI variant interfaces). The browser build and mixed source graph therefore use `skipLibCheck`; source checking, exact optional properties, strict indexed access, typed lint, and packed-consumer checks remain enabled. The independent `tsconfig.node-quality.json` check retains `skipLibCheck: false` and NodeNext for Core, GitHub, the legacy React timeline and tooling. The Core/GitHub builds also retain strict declaration checking. Remove the browser compatibility setting after the pinned dependency declarations pass the same native compiler without it. No runtime dependency version or declaration shim is changed.
