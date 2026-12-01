@@ -150,7 +150,7 @@ export function mapJob(value: unknown): WorkflowJob {
 }
 
 function repositoryIdentity(value: unknown): { nodeId?: string; databaseId?: number } {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) {return {};}
   const row = value as Record<string, unknown>;
   return {
     ...(typeof row.node_id === "string" && row.node_id.length > 0 && row.node_id.length <= 512 ? { nodeId: row.node_id } : {}),
@@ -159,7 +159,7 @@ function repositoryIdentity(value: unknown): { nodeId?: string; databaseId?: num
 }
 
 function pullRequestRefs(value: unknown): NonNullable<WorkflowRun["pullRequestRefs"]> {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {return [];}
   return array(value).flatMap((item) => {
     try {
       const row = record(item);
@@ -167,7 +167,7 @@ function pullRequestRefs(value: unknown): NonNullable<WorkflowRun["pullRequestRe
       const base = record(row.base);
       const headRepo = repositoryIdentity(head.repo);
       const baseRepo = repositoryIdentity(base.repo);
-      if (!headRepo.databaseId || !baseRepo.databaseId) return [];
+      if (!headRepo.databaseId || !baseRepo.databaseId) {return [];}
       return [{ number: integer(row.number), headSha: sha(head.sha), headRepositoryDatabaseId: headRepo.databaseId, baseRepositoryDatabaseId: baseRepo.databaseId }];
     } catch {
       return [];

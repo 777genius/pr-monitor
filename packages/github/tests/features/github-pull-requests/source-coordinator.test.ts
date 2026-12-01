@@ -57,7 +57,7 @@ await test("shared concurrency is capped at four and a cancelled queued read nev
   cancel.abort();
   await cancelled;
   assert.equal(calls, 4);
-  for (const release of releases) release();
+  for (const release of releases) {release();}
   await Promise.all(all);
   assert.equal(maximum, 4);
 });

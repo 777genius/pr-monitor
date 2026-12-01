@@ -63,7 +63,7 @@ export function createFetchGraphQLTransport(options: FetchTransportOptions = {})
   const fetcher = options.fetch ?? globalThis.fetch;
   return async (request) => {
     const query = GRAPHQL_DOCUMENTS[request.operation];
-    if (!query) throw new InvalidResponse();
+    if (!query) {throw new InvalidResponse();}
     const token = await options.getToken?.(request.signal);
     const response = await fetcher("https://api.github.com/graphql", {
       method: "POST",
@@ -82,10 +82,10 @@ export function createFetchGraphQLTransport(options: FetchTransportOptions = {})
     const headers: Record<string, string> = {};
     for (const name of ["retry-after", "x-ratelimit-remaining", "x-ratelimit-reset"]) {
       const value = response.headers.get(name);
-      if (value !== null) headers[name] = value;
+      if (value !== null) {headers[name] = value;}
     }
     if (response.status !== 200) {
-      await response.body?.cancel().catch(() => undefined);
+      await response.body?.cancel().catch(() => {});
       return { status: response.status, headers, body: null };
     }
     return { status: response.status, headers, body: await readBoundedJson(response) };

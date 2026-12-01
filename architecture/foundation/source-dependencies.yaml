@@ -172,6 +172,7 @@ boundaries:
       packages:
         - "@pr-monitor/core"
         - react
+        - react-aria
         - "@heroui/react"
         - "@heroui/styles"
         - "@theexperiencecompany/gaia-icons"
@@ -283,6 +284,7 @@ boundaries:
         - "@get-modular/conformance"
         - "@get-modular/resources"
         - yaml
+        - postcss
         - "@pr-monitor/core"
         - "@pr-monitor/github"
         - "@pr-monitor/react"
@@ -300,6 +302,5 @@ boundaries:
         - node:module
         - node:test
         - node:url
-      runtimeReferences:
-        - ../dist/features/inflight/lib/claude-code-mark.js
+      runtimeReferences: []
     entrypoints: []

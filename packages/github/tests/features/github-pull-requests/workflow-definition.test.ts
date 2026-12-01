@@ -14,7 +14,7 @@ await test("declaration parser preserves diamond, matrix and reusable job groups
 
 await test("rejects duplicate, cyclic, missing or aliased declarations", () => {
   for (const source of ["jobs: {build: {}, build: {}}", "jobs: {a: {needs: b}, b: {needs: a}}", "jobs: {a: {needs: missing}}", "jobs: {a: &job {}, b: *job}"])
-    assert.throws(() => parseWorkflowJobs(source));
+    {assert.throws(() => parseWorkflowJobs(source));}
 });
 
 await test("workflow content allowlist requires a pinned revision and a single workflow file", () => {
@@ -22,7 +22,7 @@ await test("workflow content allowlist requires a pinned revision and a single w
   const ref = "a".repeat(40);
   assert.ok(isGitHubReadPath(prefix + ".github/workflows/ci.yml?ref=" + ref));
   for (const suffix of [".github/workflows/ci.yml", ".github/workflows/ci.yml?ref=main", ".github/workflows/ci.yml?ref=" + ref + "&page=1", "src/secret.ts?ref=" + ref, ".github/workflows/../config.yml?ref=" + ref])
-    assert.equal(isGitHubReadPath(prefix + suffix), false);
+    {assert.equal(isGitHubReadPath(prefix + suffix), false);}
 });
 
 await test("only a push execution may load the pinned workflow definition", async () => {

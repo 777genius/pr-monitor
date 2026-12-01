@@ -37,7 +37,7 @@ export async function isOwnedStaticAssetReference(
   }
 
   const extension = extname(reference.specifier).toLowerCase();
-  if (extension !== ".css" && extension !== ".png") return false;
+  if (extension !== ".css" && extension !== ".png") {return false;}
 
   try {
     const sourceDirectory = await realpath(resolve(root, sourceRoot));
@@ -64,50 +64,14 @@ export async function checkModule(root: string, module: ModuleProfile) {
     roots: [module.sourceRoot, module.testFeaturesRoot],
   });
   assert.deepEqual(graph.parseFailures, [], module.id);
-  const unresolvedReferences: typeof graph.unresolved = [];
+  const unresolvedReferences: Array<(typeof graph.unresolved)[number]> = [];
   for (const reference of graph.unresolved) {
-    if (await isOwnedStaticAssetReference(root, module.sourceRoot, reference)) continue;
+    if (await isOwnedStaticAssetReference(root, module.sourceRoot, reference)) {continue;}
     unresolvedReferences.push(reference);
   }
   assert.deepEqual(unresolvedReferences, [], module.id);
-  const unresolvedRuntimeReferences: Array<{
-    reference: (typeof graph.unresolvedRuntimeReferences)[number];
-    root: string;
-    sourceDirectory: string | null;
-    importer: string;
-    candidate: string;
-    resolvedTarget: string | null;
-    relativeTarget: string | null;
-    regularFile: boolean;
-  }> = [];
-  for (const reference of graph.unresolvedRuntimeReferences) {
-    if (await isOwnedStaticAssetReference(root, module.sourceRoot, reference)) continue;
-    const importer = resolve(root, reference.from);
-    const candidate = resolve(dirname(importer), reference.specifier);
-    let sourceDirectory: string | null = null;
-    let resolvedTarget: string | null = null;
-    let relativeTarget: string | null = null;
-    let regularFile = false;
-    try {
-      sourceDirectory = await realpath(resolve(root, module.sourceRoot));
-      resolvedTarget = await realpath(candidate);
-      relativeTarget = relative(sourceDirectory, resolvedTarget);
-      regularFile = (await stat(resolvedTarget)).isFile();
-    } catch {
-      // The structured assertion below records missing or unresolvable assets.
-    }
-    unresolvedRuntimeReferences.push({
-      reference,
-      root,
-      sourceDirectory,
-      importer,
-      candidate,
-      resolvedTarget,
-      relativeTarget,
-      regularFile,
-    });
-  }
-  assert.deepEqual(unresolvedRuntimeReferences, [], module.id);
+  // Non-literal runtime loads have expressions, not static asset specifiers.
+  assert.deepEqual(graph.unresolvedRuntimeReferences, [], module.id);
   const moduleComposition = graph.files.filter((file) =>
     module.moduleAssembly.some((path) => file === path || file.startsWith(path + "/")),
   );

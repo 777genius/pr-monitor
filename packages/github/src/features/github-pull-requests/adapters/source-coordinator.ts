@@ -28,18 +28,18 @@ function createSlots() {
       waiter.resolve(release);
     }
   };
-  return (signal?: AbortSignal): Promise<Release> => {
+  return (signal?: AbortSignal): Release | Promise<Release> => {
     signal?.throwIfAborted();
     if (active < MAX_ACTIVE) {
       active++;
-      return Promise.resolve(release);
+      return release;
     }
     if (queue.length >= MAX_WAITING)
-      return Promise.reject(new SourceFailure({ kind: "unknown", message: "The concurrent read budget was reached.", retryAt: null }, true));
+      {return Promise.reject(new SourceFailure({ kind: "unknown", message: "The concurrent read budget was reached.", retryAt: null }, true));}
     return new Promise((resolve, reject) => {
       const onAbort = () => {
         const index = queue.indexOf(waiter);
-        if (index >= 0) queue.splice(index, 1);
+        if (index >= 0) {queue.splice(index, 1);}
         reject(signal?.reason);
       };
       const clean = () => signal?.removeEventListener("abort", onAbort);
@@ -50,16 +50,16 @@ function createSlots() {
       };
       queue.push(waiter);
       signal?.addEventListener("abort", onAbort, { once: true });
-      if (signal?.aborted) onAbort();
+      if (signal?.aborted) {onAbort();}
     });
   };
 }
 
 function graphRateLimited(body: unknown): boolean {
-  if (!body || typeof body !== "object" || !("errors" in body) || !Array.isArray(body.errors)) return false;
+  if (!body || typeof body !== "object" || !("errors" in body) || !Array.isArray(body.errors)) {return false;}
   return body.errors.some((error: unknown) => {
-    if (!error || typeof error !== "object") return false;
-    if ("type" in error && error.type === "RATE_LIMITED") return true;
+    if (!error || typeof error !== "object") {return false;}
+    if ("type" in error && error.type === "RATE_LIMITED") {return true;}
     const ext = "extensions" in error ? error.extensions : null;
     return !!ext && typeof ext === "object" &&
       (("type" in ext && ext.type === "RATE_LIMITED") || ("code" in ext && ext.code === "RATE_LIMITED"));
@@ -79,21 +79,22 @@ export function coordinateSources(options: GitHubReaderOptions): GitHubReaderOpt
     try {
       rejectHttp({ ...response, status: 429 }, at);
     } catch (error) {
-      if (!(error instanceof SourceFailure) || error.safe.kind !== "rate_limited") throw error;
+      if (!(error instanceof SourceFailure) || error.safe.kind !== "rate_limited") {throw error;}
       const retryAt = error.safe.retryAt && Date.parse(error.safe.retryAt) > Date.parse(at)
         ? error.safe.retryAt : new Date(Date.parse(at) + 60_000).toISOString();
       if (!cooldown?.retryAt || Date.parse(cooldown.retryAt) < Date.parse(retryAt))
-        cooldown = { ...error.safe, retryAt };
+        {cooldown = { ...error.safe, retryAt };}
       return new SourceFailure(cooldown);
     }
   };
   const ensureAvailable = () => {
     if (cooldown?.retryAt && Date.parse(cooldown.retryAt) > Date.parse(timestamp(now())))
-      throw new SourceFailure(cooldown);
+      {throw new SourceFailure(cooldown);}
   };
   const execute = async (signal: AbortSignal | undefined, call: () => Promise<GitHubResponse>, graph: boolean) => {
     ensureAvailable();
-    const release = await acquire(signal);
+    const slot = acquire(signal);
+    const release = typeof slot === "function" ? slot : await slot;
     try {
       signal?.throwIfAborted();
       ensureAvailable();
@@ -101,8 +102,8 @@ export function coordinateSources(options: GitHubReaderOptions): GitHubReaderOpt
       const limited = response.status === 429 ||
         (response.status === 403 && (header(response, "x-ratelimit-remaining") === "0" || header(response, "retry-after") !== undefined)) ||
         (graph && response.status === 200 && graphRateLimited(response.body));
-      if (limited) throw remember(response) ?? new Error("Rate limited");
-      if (response.status === 200 && header(response, "x-ratelimit-remaining") === "0") remember(response);
+      if (limited) {throw remember(response) ?? new Error("Rate limited");}
+      if (response.status === 200 && header(response, "x-ratelimit-remaining") === "0") {remember(response);}
       signal?.throwIfAborted();
       return response;
     } finally {

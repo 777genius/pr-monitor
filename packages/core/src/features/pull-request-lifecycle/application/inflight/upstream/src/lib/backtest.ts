@@ -1,3 +1,4 @@
+import { hasText } from "./text.js";
 import type { Snapshot, Span, StageKind } from "../model.js";
 import { buildFlow, estimateEnd } from "./flow.js";
 import { comparableJobHistory, historyForSpan } from "./history.js";
@@ -9,7 +10,7 @@ export const CALIBRATED_STAGES: CalibratedStage[] = ["checks", "queue"];
 /** A finished run as it looked at `at`: later jobs not yet started, running ones not yet finished. */
 export function asOf(span: Span, at: number): Span {
   const lanes = (span.lanes ?? []).flatMap((l) =>
-    Date.parse(l.start) <= at ? [l.end && Date.parse(l.end) <= at ? l : { ...l, end: null, outcome: "running" as const }] : [],
+    Date.parse(l.start) <= at ? [hasText(l.end) && Date.parse(l.end) <= at ? l : { ...l, end: null, outcome: "running" as const }] : [],
   );
   return { ...span, end: null, outcome: "running", lanes };
 }
@@ -26,12 +27,12 @@ export interface Sample {
 function withoutRun(durations: Record<string, number[]>, span: Span): Record<string, number[]> {
   const out = { ...durations };
   for (const l of span.lanes ?? []) {
-    if (l.outcome !== "success" || !l.end) continue;
+    if (l.outcome !== "success" || !hasText(l.end)) {continue;}
     const key = `${span.kind}:${l.name}`;
     const own = Math.round((Date.parse(l.end) - Date.parse(l.start)) / 1000);
     const list = out[key];
     const i = list?.indexOf(own) ?? -1;
-    if (list && i >= 0) out[key] = list.toSpliced(i, 1);
+    if (list && i >= 0) {out[key] = list.toSpliced(i, 1);}
   }
   return out;
 }
@@ -40,11 +41,11 @@ function withoutRun(durations: Record<string, number[]>, span: Span): Record<str
 export function samples(snap: Pick<Snapshot, "prs" | "workflow" | "jobDurations">): Sample[] {
   const out: Sample[] = [];
   for (const pr of snap.prs)
-    for (const s of pr.spans) {
-      if (!CALIBRATED_STAGES.includes(s.kind as CalibratedStage) || s.outcome !== "success" || !s.end || !s.lanes?.length) continue;
+    {for (const s of pr.spans) {
+      if (!CALIBRATED_STAGES.includes(s.kind as CalibratedStage) || s.outcome !== "success" || !hasText(s.end) || !((s.lanes?.length ?? 0) > 0)) continue;
       const start = Date.parse(s.start);
       const end = Date.parse(s.end);
-      if (s.historyKey !== undefined && (!s.historyKey || !s.id || !s.trainingEligible)) continue;
+      if (s.historyKey !== undefined && (!hasText(s.historyKey) || !hasText(s.id) || !(s.trainingEligible === true))) continue;
       const legacyHistory = s.historyKey === undefined ? withoutRun(snap.jobDurations, s) : {};
       for (const cut of BACKTEST_CUTS) {
         const at = start + (end - start) * cut;
@@ -56,7 +57,7 @@ export function samples(snap: Pick<Snapshot, "prs" | "workflow" | "jobDurations"
         const estimated = estimateEnd(buildFlow(replay, snap.workflow, legacyHistory, at), at).end;
         out.push({ kind: s.kind as CalibratedStage, cut, at, estimated, actual: end });
       }
-    }
+    }}
   return out;
 }
 

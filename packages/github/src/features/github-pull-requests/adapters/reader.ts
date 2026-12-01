@@ -282,7 +282,7 @@ async function readBoardCi(
   save: (state: BoardCiState) => void,
 ): ReturnType<RepositoryBoardReader["read"]> {
   const result = await inventory.read(request);
-  if (!result.ok) return result;
+  if (!result.ok) {return result;}
   const board = result.value;
   const prefix = `/repos/${request.repository.owner}/${request.repository.repo}`;
   const candidates = board.pullRequests.filter((pr) => pr.state === "open" ||
@@ -294,10 +294,10 @@ async function readBoardCi(
     for (const pr of candidates) {
       const key = boardCiKey(pr);
       const lastVisit = previous.visited.get(key);
-      if (lastVisit !== undefined) visited.set(key, lastVisit);
+      if (lastVisit !== undefined) {visited.set(key, lastVisit);}
       const old = previous.observed.get(key);
       if (old?.observedAt && Date.parse(old.observedAt) >= cutoff && Date.parse(old.observedAt) <= Date.parse(board.generatedAt))
-        observed.set(key, old);
+        {observed.set(key, old);}
     }
   }
   const priority = (pr: RepositoryBoardPullRequest): number =>
@@ -305,7 +305,7 @@ async function readBoardCi(
   const targets = [...candidates].sort((a, b) => priority(a) - priority(b)).slice(0, 4);
   const enriched = new Map<number, BoardCi>();
   const issues = [...board.issues];
-  if (targets.length < candidates.length) issues.push(truncated("workflows"));
+  if (targets.length < candidates.length) {issues.push(truncated("workflows"));}
   for (const pr of targets) {
     request.signal?.throwIfAborted();
     visited.set(boardCiKey(pr), Date.parse(timestamp(context.now())));
@@ -322,23 +322,23 @@ async function readBoardCi(
       key: "workflow_runs",
       map: (value) => {
         const run = mapRun(value, request.repository);
-        if (run.headSha !== targetSha.toLowerCase()) throw new InvalidResponse();
+        if (run.headSha !== targetSha.toLowerCase()) {throw new InvalidResponse();}
         return run;
       },
     }, context);
     const applicable = runs.items.filter((run) => {
-      if (run.repositoryId !== board.repositoryId) return false;
-      if (mergeBuild) return run.event === "push" && run.headBranch === board.defaultBranch &&
+      if (run.repositoryId !== board.repositoryId) {return false;}
+      if (mergeBuild) {return run.event === "push" && run.headBranch === board.defaultBranch &&
         run.headRepositoryId === board.repositoryId &&
-        pr.mergedAt !== null && Date.parse(run.createdAt) >= Date.parse(pr.mergedAt);
+        pr.mergedAt !== null && Date.parse(run.createdAt) >= Date.parse(pr.mergedAt);}
       if (run.event !== "pull_request" || !pr.headRepositoryId ||
           run.headRepositoryId !== pr.headRepositoryId ||
-          (run.headBranch !== undefined && run.headBranch !== pr.headBranch)) return false;
-      if (run.pullRequestNumbers?.length) return !!run.repositoryDatabaseId && !!run.headRepositoryDatabaseId &&
+          (run.headBranch !== undefined && run.headBranch !== pr.headBranch)) {return false;}
+      if (run.pullRequestNumbers?.length) {return !!run.repositoryDatabaseId && !!run.headRepositoryDatabaseId &&
         run.pullRequestRefs?.some((relation) => relation.number === pr.number &&
           relation.headSha === targetSha.toLowerCase() &&
           relation.baseRepositoryDatabaseId === run.repositoryDatabaseId &&
-          relation.headRepositoryDatabaseId === run.headRepositoryDatabaseId) === true;
+          relation.headRepositoryDatabaseId === run.headRepositoryDatabaseId) === true;}
       // Missing relation is common for fork runs. Require exact repository/head,
       // branch corroboration and a complete inventory before using this fallback.
       return !ambiguousHead && board.coverage.openPullRequests === "complete" &&
@@ -364,7 +364,7 @@ async function readBoardCi(
         attempted.add(definitionKey);
         try {
           const definition = await readPushDefinition(prefix, run, context.read);
-          if (definition) definitions.set(definitionKey, definition);
+          if (definition) {definitions.set(definitionKey, definition);}
         } catch (error) {
           sourceIssues.push(issueFor("workflows", error, request.signal));
         }
@@ -375,17 +375,17 @@ async function readBoardCi(
     const deployments = mergeBuild && context.observeDeployments && request.includeDeployments === true && pr.mergedAt
       ? await readMergeDeployments(prefix, targetSha, pr.mergedAt, context)
       : undefined;
-    if (deployments) sourceIssues.push(...deployments.issues.map((issue): SnapshotIssue =>
+    if (deployments) {sourceIssues.push(...deployments.issues.map((issue): SnapshotIssue =>
       issue.code === "forbidden"
         ? { ...issue, code: "source_permission_missing", message: "Deployment reports are unavailable with the current GitHub permissions." }
         : issue
-    ));
+    ));}
     const stop = sourceIssues.find((issue) =>
       issue.code === "unauthorized" || issue.code === "forbidden" ||
       issue.code === "rate_limited" || issue.code === "aborted"
     );
     if (stop && (stop.code === "unauthorized" || stop.code === "forbidden" || stop.code === "rate_limited" || stop.code === "aborted"))
-      return { ok: false, error: { kind: stop.code, message: stop.message, retryAt: stop.retryAt } };
+      {return { ok: false, error: { kind: stop.code, message: stop.message, retryAt: stop.retryAt } };}
     issues.push(...sourceIssues);
     // Recheck the current head using the same bounded client before publishing associated evidence.
     let headIssues: readonly SnapshotIssue[];
@@ -394,7 +394,7 @@ async function readBoardCi(
       const response = await verifyRead(`${prefix}/pulls/${pr.number}`);
       const current = mapPullRequest(response.body, request.repository);
       const raw = record(response.body);
-      if (current.number !== pr.number) throw new InvalidResponse();
+      if (current.number !== pr.number) {throw new InvalidResponse();}
       headIssues = current.state === "merged" && current.baseBranch === board.defaultBranch &&
         typeof raw.merge_commit_sha === "string" && raw.merge_commit_sha.toLowerCase() === targetSha.toLowerCase()
         ? [] : [{ section: "head", code: "head_changed", message: "Merge commit evidence changed during the read.", retryAt: null }];
@@ -402,7 +402,7 @@ async function readBoardCi(
       const response = await verifyRead(`${prefix}/pulls/${pr.number}`);
       const current = mapPullRequest(response.body, request.repository);
       const merge = mapMerge(response.body);
-      if (current.number !== pr.number) throw new InvalidResponse();
+      if (current.number !== pr.number) {throw new InvalidResponse();}
       const unchanged = current.headSha === pr.headSha.toLowerCase() &&
         current.state === pr.state && current.baseBranch === pr.baseBranch &&
         current.draft === pr.draft;
@@ -437,7 +437,7 @@ async function readBoardCi(
     generatedAt: timestamp(context.now()),
     pullRequests: board.pullRequests.map((pr) => {
       const ci = enriched.get(pr.number);
-      if (ci) return { ...pr, ci };
+      if (ci) {return { ...pr, ci };}
       const old = observed.get(boardCiKey(pr));
       // A prior tick cannot prove a run is still running or that a new attempt has not begun.
       return old ? { ...pr, ci: { ...old, stale: true, coverage: "partial", mergeStateConfirmed: false, checks: [], checksCoverage: "unavailable", runs: old.runs.filter((run) => run.status === "completed") } } : pr;
@@ -473,26 +473,26 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
       getPullRequest(request, context(99, request.signal), createRead(1, request.signal)),
     repositoryBoard: async (request) => {
       if (request.includeDeployments !== undefined && typeof request.includeDeployments !== "boolean")
-        return invalidRequest();
+        {return invalidRequest();}
       const key = JSON.stringify([request.repository.owner.toLowerCase(), request.repository.repo.toLowerCase(), request.includeDeployments === true]);
       const generation = {};
       boardGenerations.set(key, generation);
       try {
         // One budget across all REST workflow reads and final head checks in this slice.
         const result = await readBoardCi(request, repositoryBoard, context(56, request.signal), createRead(4, request.signal), boardStates.get(key), (state) => {
-          if (boardGenerations.get(key) !== generation) return;
+          if (boardGenerations.get(key) !== generation) {return;}
           // Most hosts use one reader per grant; bound generic multi-repository consumers too.
           boardStates.delete(key);
           boardStates.set(key, state);
-          if (boardStates.size > 8) boardStates.delete(boardStates.keys().next().value!);
+          if (boardStates.size > 8) {boardStates.delete(boardStates.keys().next().value!);}
         });
-        if (!result.ok && boardGenerations.get(key) === generation) boardStates.delete(key);
+        if (!result.ok && boardGenerations.get(key) === generation) {boardStates.delete(key);}
         return result;
       } catch (error) {
-        if (boardGenerations.get(key) === generation) boardStates.delete(key);
+        if (boardGenerations.get(key) === generation) {boardStates.delete(key);}
         return { ok: false, error: safeError(error, request.signal) };
       } finally {
-        if (boardGenerations.get(key) === generation) boardGenerations.delete(key);
+        if (boardGenerations.get(key) === generation) {boardGenerations.delete(key);}
       }
     },
   };

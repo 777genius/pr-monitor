@@ -7,3 +7,8 @@ export function tokens(text: string, pattern: RegExp): Array<{ part: string; at:
     return piece;
   });
 }
+
+/** True only for a supplied, nonempty text value; whitespace is retained. */
+export function hasText(value: string | null | undefined): value is string {
+  return typeof value === "string" && value.length > 0;
+}

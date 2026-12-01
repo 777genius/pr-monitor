@@ -1,5 +1,4 @@
 import type {
-  ReaderError,
   ReaderResult,
   RepositoryBoardPullRequest,
   RepositoryBoardReadRequest,
@@ -24,9 +23,9 @@ import { isRepositoryKey } from "./remote.js";
 import { coordinateSources } from "./source-coordinator.js";
 
 function boundedLimit(value: number | undefined, fallback: number, maximum: number): number {
-  if (value === undefined) return fallback;
+  if (value === undefined) {return fallback;}
   if (!Number.isSafeInteger(value) || value < 1 || value > maximum)
-    throw new RangeError("Repository board limit is invalid.");
+    {throw new RangeError("Repository board limit is invalid.");}
   return value;
 }
 
@@ -35,10 +34,10 @@ function nullableString(value: unknown, maximum = 4096): string | null {
 }
 
 function nullableNumber(value: unknown): number | null {
-  if (value === null || value === undefined) return null;
+  if (value === null || value === undefined) {return null;}
   // GitHub legitimately returns zero additions, deletions and review threads.
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
-    throw new InvalidResponse();
+    {throw new InvalidResponse();}
   return value;
 }
 
@@ -58,7 +57,7 @@ function graphqlRoot(body: unknown): { readonly data: Record<string, unknown>; r
 function mapInventoryPullRequest(value: unknown, repository: RepositoryBoardPullRequest["repository"]): RepositoryBoardPullRequest {
   const row = record(value);
   const state = row.state;
-  if (state !== "OPEN" && state !== "CLOSED" && state !== "MERGED") throw new InvalidResponse();
+  if (state !== "OPEN" && state !== "CLOSED" && state !== "MERGED") {throw new InvalidResponse();}
   const headRepository = row.headRepository === null || row.headRepository === undefined ? null : record(row.headRepository);
   const author = row.author === null || row.author === undefined ? null : record(row.author);
   const mergeable =
@@ -101,7 +100,7 @@ function mapInventoryPullRequest(value: unknown, repository: RepositoryBoardPull
 }
 
 function mapQueue(value: unknown): RepositoryBoardPullRequest["queue"] {
-  if (value === null || value === undefined) return null;
+  if (value === null || value === undefined) {return null;}
   const row = record(value);
   return {
     id: string(row.id, 256),
@@ -119,7 +118,7 @@ function mapReviewThreads(value: unknown): {
   readonly endCursor: string | null;
 } {
   if (value === null || value === undefined)
-    return { items: [], count: null, complete: false, hasNextPage: false, endCursor: null };
+    {return { items: [], count: null, complete: false, hasNextPage: false, endCursor: null };}
   const connection = record(value);
   const page = record(connection.pageInfo);
   const items = array(connection.nodes).map((node) => {
@@ -160,7 +159,7 @@ function mapTimeline(value: unknown): {
   readonly startCursor: string | null;
 } {
   if (value === null || value === undefined)
-    return { items: [], complete: false, startCursor: null };
+    {return { items: [], complete: false, startCursor: null };}
   const connection = record(value);
   const page = record(connection.pageInfo);
   const items = array(connection.nodes).map((eventValue) => {
@@ -208,7 +207,7 @@ function mapDetails(
 
 function chunks<T>(items: readonly T[], size: number): T[][] {
   const result: T[][] = [];
-  for (let index = 0; index < items.length; index += size) result.push(items.slice(index, index + size));
+  for (let index = 0; index < items.length; index += size) {result.push(items.slice(index, index + size));}
   return result;
 }
 
@@ -233,9 +232,9 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
   return {
     async read(request: RepositoryBoardReadRequest): Promise<ReaderResult<RepositoryBoardSnapshot>> {
       if (!isRepositoryKey(request.repository) || !Number.isFinite(Date.parse(request.windowStart)))
-        return { ok: false, error: { kind: "invalid_request", message: "A valid repository and history window are required.", retryAt: null } };
+        {return { ok: false, error: { kind: "invalid_request", message: "A valid repository and history window are required.", retryAt: null } };}
       if (!graphql)
-        return { ok: false, error: { kind: "unknown", message: "Repository-level GitHub reads are unavailable in this host.", retryAt: null } };
+        {return { ok: false, error: { kind: "unknown", message: "Repository-level GitHub reads are unavailable in this host.", retryAt: null } };}
       const issues: SnapshotIssue[] = [];
       let remainingCalls = maxCalls;
       let repositoryId: string | null = null;
@@ -258,24 +257,24 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
             variables: { owner: request.repository.owner, name: request.repository.repo, states, first: 100, after },
             ...(request.signal ? { signal: request.signal } : {}),
           });
-          if (response.status !== 200) rejectHttp(response, timestamp(now()));
+          if (response.status !== 200) {rejectHttp(response, timestamp(now()));}
           const root = graphqlRoot(response.body);
           const repository = record(root.data.repository);
           const id = string(repository.id, 256);
-          if (!id) throw new InvalidResponse();
-          if (repositoryId !== null && repositoryId !== id) throw new InvalidResponse();
+          if (!id) {throw new InvalidResponse();}
+          if (repositoryId !== null && repositoryId !== id) {throw new InvalidResponse();}
           repositoryId = id;
           const defaultRef = repository.defaultBranchRef;
-          if (defaultRef !== null && defaultRef !== undefined) defaultBranch = string(record(defaultRef).name, 512);
+          if (defaultRef !== null && defaultRef !== undefined) {defaultBranch = string(record(defaultRef).name, 512);}
           const connection = record(repository.pullRequests);
           const nodes = array(connection.nodes).map((node) => mapInventoryPullRequest(node, request.repository));
           for (const pr of nodes) {
             if (!history || Date.parse(pr.updatedAt) >= Date.parse(request.windowStart))
-              inventory.set(pr.nodeId, { ...pr, repository: request.repository });
+              {inventory.set(pr.nodeId, { ...pr, repository: request.repository });}
           }
           if (root.hasErrors) {
             issues.push(issue("repository", "unknown", "GitHub returned incomplete repository inventory data."));
-            if (history) historyCoverage = "partial"; else openCoverage = "partial";
+            if (history) {historyCoverage = "partial";} else {openCoverage = "partial";}
           }
           const pageInfo = record(connection.pageInfo);
           const hasNext = pageInfo.hasNextPage === true;
@@ -294,10 +293,10 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
           }
           after = cursor;
           if (page === maxPages)
-            issues.push(issue("repository", "truncated", "The repository inventory page limit was reached."));
+            {issues.push(issue("repository", "truncated", "The repository inventory page limit was reached."));}
         }
         if (!complete) {
-          if (history) historyCoverage = "partial"; else openCoverage = "partial";
+          if (history) {historyCoverage = "partial";} else {openCoverage = "partial";}
         }
       };
       try {
@@ -326,11 +325,11 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
               variables: { ids: batch.map((pr) => pr.nodeId) },
               ...(request.signal ? { signal: request.signal } : {}),
             });
-            if (response.status !== 200) rejectHttp(response, timestamp(now()));
+            if (response.status !== 200) {rejectHttp(response, timestamp(now()));}
             const root = graphqlRoot(response.body);
             const nodes = array(root.data.nodes);
             const byId = new Map(nodes.flatMap((node) => {
-              if (node === null || node === undefined) return [];
+              if (node === null || node === undefined) {return [];}
               const row = record(node);
               return [[string(row.id, 256), row] as const];
             }));
@@ -366,14 +365,14 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
         }
         for (let round = 0; remainingCalls > 0 && round < Math.max(maxReviewPages, maxTimelinePages); round++) {
           const pending = [...cursors.entries()].filter(([, cursor]) => cursor.reviewAfter || cursor.timelineBefore);
-          if (pending.length === 0) break;
+          if (pending.length === 0) {break;}
           for (let offset = 0; remainingCalls > 0 && offset < pending.length; offset += 3) {
             const batch = pending.slice(offset, offset + Math.min(3, remainingCalls));
             const results = await Promise.all(batch.map(async ([id, cursor]) => {
               const includeReview = cursor.reviewAfter !== null && cursor.reviewPages < maxReviewPages;
               const includeTimeline = cursor.timelineBefore !== null && cursor.timelinePages < maxTimelinePages;
               if (!includeReview && !includeTimeline)
-                return { id, cursor, includeReview, includeTimeline, node: null, hasErrors: false };
+                {return { id, cursor, includeReview, includeTimeline, node: null, hasErrors: false };}
               remainingCalls--;
               const response = await graphql({
                 operation: "repository-board-continuation",
@@ -386,14 +385,14 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
                 },
                 ...(request.signal ? { signal: request.signal } : {}),
               });
-              if (response.status !== 200) rejectHttp(response, timestamp(now()));
+              if (response.status !== 200) {rejectHttp(response, timestamp(now()));}
               const root = graphqlRoot(response.body);
               const node = root.data.node;
               return { id, cursor, includeReview, includeTimeline, node: node ? record(node) : null, hasErrors: root.hasErrors };
             }));
             for (const result of results) {
               const existing = inventory.get(result.id);
-              if (!existing) continue;
+              if (!existing) {continue;}
               const nextCursor = { ...result.cursor };
               if (result.hasErrors) {
                 nextCursor.trustworthy = false;
@@ -443,7 +442,7 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
               if (result.node && result.includeTimeline) {
                 const page = mapTimeline(result.node.timelineItems);
                 const merged = new Map(existing.timeline.map((event) => [event.id, event]));
-                for (const event of page.items) merged.set(event.id, event);
+                for (const event of page.items) {merged.set(event.id, event);}
                 const timeline = [...merged.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
                 inventory.set(result.id, { ...inventory.get(result.id)!, timeline, timelineComplete: nextCursor.trustworthy && page.complete });
                 nextCursor.timelineBefore = page.complete ? null : page.startCursor;
@@ -466,7 +465,7 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
           }
         }
         if (remainingCalls === 0 && [...cursors.values()].some((cursor) => cursor.reviewAfter || cursor.timelineBefore))
-          issues.push(issue("repository", "truncated", "The repository GraphQL continuation budget was reached."));
+          {issues.push(issue("repository", "truncated", "The repository GraphQL continuation budget was reached."));}
         const finalRows = [...inventory.values()];
         detailCoverage.reviews = detailCoverage.reviews === "partial" || finalRows.some((pr) => !pr.reviewThreadsComplete) ? "partial" : "complete";
         detailCoverage.timeline = detailCoverage.timeline === "partial" || finalRows.some((pr) => !pr.timelineComplete) ? "partial" : "complete";
@@ -491,7 +490,7 @@ export function createRepositoryBoardReaderFromSources(options: GitHubReaderOpti
         };
       } catch (error) {
         const safe = safeError(error, request.signal);
-        return { ok: false, error: safe as ReaderError };
+        return { ok: false, error: safe };
       }
     },
   };

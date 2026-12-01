@@ -30,12 +30,12 @@ await test("repository board projection does not invent CI, production, agent sp
   const projected = projectRepositoryBoardToInflight(board([pr()]));
   assert.equal(projected.prs.length, 1);
   assert.deepEqual(projected.prs[0]?.spans, []);
-  assert.equal(projected.prs[0]?.evidenceCoverage?.checks, "unavailable");
-  assert.equal(projected.prs[0]?.evidenceCoverage?.production, "unavailable");
+  assert.equal(projected.prs[0].evidenceCoverage?.checks, "unavailable");
+  assert.equal(projected.prs[0].evidenceCoverage?.production, "unavailable");
   assert.deepEqual(projected.sessions, []);
   const row = buildInflightRows(projected, Date.parse(generatedAt))[0];
   assert.equal(row?.forecast.landsAt, null);
-  assert.equal(row?.status.fact, "CI evidence unavailable");
+  assert.equal(row.status.fact, "CI evidence unavailable");
 });
 await test("queue and unresolved review evidence survive while partial thread counts remain lower bounds", () => {
   const item = pr({
@@ -50,14 +50,14 @@ await test("queue and unresolved review evidence survive while partial thread co
   }));
   const value = projected.prs[0]!;
   assert.equal(value.queue?.position, 2);
-  assert.equal(value.queue?.etaSeconds, 240);
+  assert.equal(value.queue.etaSeconds, 240);
   assert.equal(value.markers.some((marker) => marker.kind === "enqueued"), true);
   assert.equal(value.reviewThreadsComplete, false);
   assert.equal(value.unresolvedThreads, 1);
   assert.deepEqual(value.needsYou, ["review-threads"]);
   const row = buildInflightRows(projected, Date.parse(generatedAt))[0];
   assert.equal(row?.status.kind, "queued");
-  assert.equal(row?.forecast.landsAt, null);
+  assert.equal(row.forecast.landsAt, null);
 });
 await test("merged PR without production evidence is not called nothing-to-deploy", () => {
   const item = pr({
@@ -67,8 +67,8 @@ await test("merged PR without production evidence is not called nothing-to-deplo
   const projected = projectRepositoryBoardToInflight(board([item]));
   const row = buildInflightRows(projected, Date.parse(generatedAt))[0];
   assert.equal(row?.status.kind, "merged");
-  assert.equal(row?.status.fact, "production evidence unavailable");
-  assert.equal(row?.forecast.landsAt, null);
+  assert.equal(row.status.fact, "production evidence unavailable");
+  assert.equal(row.forecast.landsAt, null);
 });
 
 await test("force-pushed head SHA remains visible as a commit marker without inventing a marker for deleted refs", () => {
@@ -99,10 +99,10 @@ await test("workflow spans retain attempts and never use updatedAt as their end"
   const spans = projected.prs[0]!.spans;
   assert.equal(spans.length, 2);
   assert.equal(spans[0]?.end, "2026-11-30T09:04:00.000Z");
-  assert.equal(spans[0]?.current, false);
+  assert.equal(spans[0].current, false);
   assert.equal(spans[1]?.current, true);
-  assert.notEqual(spans[0]?.id, spans[1]?.id);
-  assert.equal(spans[1]?.workflow, null);
+  assert.notEqual(spans[0].id, spans[1].id);
+  assert.equal(spans[1].workflow, null);
   const row = buildInflightRows(projected, Date.parse(generatedAt))[0]!;
   assert.equal(row.status.kind, "checks");
   assert.equal(row.forecast.overdueBy, 0);
@@ -129,7 +129,7 @@ await test("partial jobs, stale heads and queued reruns without attempt timestam
   assert.deepEqual(projected.prs[0]?.spans, []);
   const row = buildInflightRows(projected, Date.parse(generatedAt))[0];
   assert.equal(row?.status.kind, "failed");
-  assert.match(row?.status.fact ?? "", /Tests/);
+  assert.match(row.status.fact ?? "", /Tests/);
 });
 
 await test("missing agent and production evidence is not presented as confirmed absence", () => {
@@ -139,9 +139,29 @@ await test("missing agent and production evidence is not presented as confirmed 
   const rows = buildInflightRows(projected, Date.parse(generatedAt));
   assert.equal(rows[0]?.status.kind, "failed");
   assert.equal(summarizeInflightRows(rows).needYou.failing, 0);
-  assert.match(agentAbsence(undefined, rows[0]!.pr).short, /incomplete/);
-  assert.match(waitingOn(rows[0]!.status, false, rows[0]!.pr) ?? "", /unknown/);
+  assert.match(agentAbsence(undefined, rows[0].pr).short, /incomplete/);
+  assert.match(waitingOn(rows[0].status, false, rows[0].pr) ?? "", /unknown/);
   assert.match(statusMeaning(rows[1]!.status, rows[1]!.pr), /incomplete/);
+});
+
+await test("complete transcript scans without process evidence never claim an unattended failure", () => {
+  const failed = pr({ ci: { runs: [workflowRun()], coverage: "complete" } });
+  for (const localProcesses of [undefined, "unavailable"] as const) {
+    const projected = projectRepositoryBoardToInflight(board([failed], {
+      coverage: {
+        openPullRequests: "complete", historyPullRequests: "complete", metadata: "complete",
+        reviewThreads: "complete", timeline: "complete", localWorktrees: "complete",
+        localSessions: "complete", ...(localProcesses === undefined ? {} : { localProcesses }),
+      },
+      localSessions: [], localProcesses: [],
+    }));
+    const rows = buildInflightRows(projected, Date.parse(generatedAt));
+    assert.equal(projected.evidenceCoverage?.agents, "partial");
+    assert.equal(rows[0]?.pr.evidenceCoverage?.agents, "partial");
+    assert.equal(summarizeInflightRows(rows).needYou.failing, 0);
+    assert.match(agentAbsence(undefined, rows[0].pr).short, /incomplete/);
+    assert.match(waitingOn(rows[0].status, false, rows[0].pr) ?? "", /unknown/);
+  }
 });
 
 await test("retained stale CI attempts are history and never a current failure", () => {
@@ -162,15 +182,15 @@ await test("native worktree observations require exact repository and branch ide
   };
   const value = projectRepositoryBoardToInflight(board([item, pr({ number: 8 })], { localWorktree }));
   assert.equal(value.prs[0]?.local?.unpushed, 2);
-  assert.equal(value.prs[0]?.local?.uncommitted, 3);
-  assert.equal(value.prs[0]?.local?.behindMaster, null);
-  assert.equal(value.prs[0]?.local?.mergeChecked, false);
+  assert.equal(value.prs[0].local?.uncommitted, 3);
+  assert.equal(value.prs[0].local?.behindMaster, null);
+  assert.equal(value.prs[0].local?.mergeChecked, false);
   assert.equal(value.prs[1]?.local, null);
   const stale = projectRepositoryBoardToInflight(board([item], { localWorktree: {
     ...localWorktree, upstream: { ...localWorktree.upstream, sha: "c".repeat(40) },
   } }));
   assert.equal(stale.prs[0]?.local?.unpushed, null);
-  assert.equal(stale.prs[0]?.local?.trackingVerified, false);
+  assert.equal(stale.prs[0].local?.trackingVerified, false);
 });
 
 await test("stack relations require an exact destination-repository base branch and SHA", () => {
@@ -270,7 +290,7 @@ await test("ready-to-queue requires a fresh provider-clean state and complete ex
     pr({ ci, draft: true }),
     pr({ ci, reviewThreadsComplete: false }),
     pr({ ci: { ...ci, runs: [{ ...success, jobs: [] }] } }),
-  ]) assert.notEqual(buildInflightRows(projectRepositoryBoardToInflight(board([changed])), Date.parse(generatedAt))[0]?.status.kind, "green");
+  ]) {assert.notEqual(buildInflightRows(projectRepositoryBoardToInflight(board([changed])), Date.parse(generatedAt))[0]?.status.kind, "green");}
 });
 
 await test("a successful reported deployment never establishes current production identity", () => {
@@ -299,7 +319,7 @@ await test("local default-branch distance requires the exact provider base SHA a
   for (const base of [
     { ...observation.defaultBase, sha: "f".repeat(40) },
     { ...observation.defaultBase, ref: "origin/other" },
-  ]) assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree: { ...observation, defaultBase: base } })).prs[0]?.local?.behindMaster, null);
+  ]) {assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree: { ...observation, defaultBase: base } })).prs[0]?.local?.behindMaster, null);}
 });
 
 await test("conflict preview is native, bound to both exact commits and the provider base", () => {
@@ -312,14 +332,14 @@ await test("conflict preview is native, bound to both exact commits and the prov
   };
   const local = projectRepositoryBoardToInflight(board([item], { localWorktree })).prs[0]?.local;
   assert.equal(local?.mergeChecked, true);
-  assert.deepEqual(local?.conflicts, ["src/file.ts"]);
+  assert.deepEqual(local.conflicts, ["src/file.ts"]);
   for (const conflictPreview of [
     { ...localWorktree.conflictPreview, headSha: "e".repeat(40) },
     { ...localWorktree.conflictPreview, baseSha: "f".repeat(40) },
   ]) {
     const stale = projectRepositoryBoardToInflight(board([item], { localWorktree: { ...localWorktree, conflictPreview } })).prs[0]?.local;
     assert.equal(stale?.mergeChecked, false);
-    assert.deepEqual(stale?.conflicts, []);
+    assert.deepEqual(stale.conflicts, []);
   }
 });
 
@@ -369,21 +389,21 @@ await test("local session activity is scoped to a unique tracked PR and does not
   assert.equal(legacyCollection.prs[0]?.sessionIds.length, 1);
   assert.equal(projected.sessions[0]?.state, "unknown");
   assert.equal(projected.prs[0]?.sessionIds.length, 1);
-  assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "partial");
-  assert.deepEqual(projected.sessions[0]?.recent, [
+  assert.equal(projected.prs[0].evidenceCoverage?.agents, "partial");
+  assert.deepEqual(projected.sessions[0].recent, [
     { role: "user", text: "Implement the board", at: "2026-11-30T10:00:00.000Z" },
     { role: "agent", text: "Implemented the board.", at: "2026-11-30T10:05:00.000Z" },
   ]);
-  assert.equal(projected.sessions[0]?.title, "Implement the board");
-  assert.equal(projected.sessions[0]?.tool, "claude-code");
-  assert.equal(projected.sessions[0]?.model, "claude-sonnet");
-  assert.equal(projected.sessions[0]?.costUsd, 0.12);
-  assert.equal(projected.sessions[0]?.tokens, 12_345);
-  assert.equal(projected.sessions[0]?.contextPct, 42);
-  assert.deepEqual(projected.sessions[0]?.branchActivity[item.headBranch], [
+  assert.equal(projected.sessions[0].title, "Implement the board");
+  assert.equal(projected.sessions[0].tool, "claude-code");
+  assert.equal(projected.sessions[0].model, "claude-sonnet");
+  assert.equal(projected.sessions[0].costUsd, 0.12);
+  assert.equal(projected.sessions[0].tokens, 12_345);
+  assert.equal(projected.sessions[0].contextPct, 42);
+  assert.deepEqual(projected.sessions[0].branchActivity[item.headBranch], [
     ["2026-11-30T10:00:00.000Z", "2026-11-30T10:05:00.000Z"],
   ]);
-  assert.deepEqual(projected.prs[0]?.markers.filter((marker) => ["commit", "push", "gate"].includes(marker.kind))
+  assert.deepEqual(projected.prs[0].markers.filter((marker) => ["commit", "push", "gate"].includes(marker.kind))
     .map((marker) => [marker.kind, marker.label, marker.ok]), [
       ["commit", "git commit", true],
       ["push", "git push", false],
@@ -405,7 +425,16 @@ await test("local session activity is scoped to a unique tracked PR and does not
   }));
   assert.equal(unverifiedBranch.sessions.length, 0);
   assert.equal(unverifiedBranch.prs[0]?.sessionIds.length, 0);
-  assert.equal(unverifiedBranch.prs[0]?.markers.some((marker) => marker.kind === "commit"), false);
+  assert.equal(unverifiedBranch.prs[0].markers.some((marker) => marker.kind === "commit"), false);
+  const anotherWorktree = { ...localWorktree, worktreeId: "other-tracked-worktree" };
+  const independentlyTracked = projectRepositoryBoardToInflight(board([item], {
+    localWorktree: staleUpstream,
+    localWorktrees: [staleUpstream, anotherWorktree],
+    localSessions: [activity],
+  }));
+  assert.equal(independentlyTracked.sessions.length, 0);
+  assert.deepEqual(independentlyTracked.prs[0]?.markers.filter((marker) =>
+    ["commit", "push", "gate"].includes(marker.kind)), []);
   assert.equal(projectRepositoryBoardToInflight(board([item, { ...item, number: 8 }], { localWorktree, localSessions: [activity] })).sessions.length, 0);
   const stale = { ...activity, observedAt: "2026-11-30T11:57:59Z" };
   assert.equal(projectRepositoryBoardToInflight(board([item], { localWorktree, localSessions: [stale] })).sessions.length, 0);
@@ -424,7 +453,7 @@ await test("only fresh running sessions contribute transcript-backed pending com
   const commandSession = {
     id: "session-command", worktreeId: localWorktree.worktreeId, tool: "claude-code" as const,
     title: "Local session", folder: "worktree", branch: item.headBranch, state: "running" as const, model: null,
-    start: activity[0]![0], end: activity[0]![1], activity,
+    start: activity[0][0], end: activity[0][1], activity,
     branchActivity: { [item.headBranch]: activity }, lastWords: null, recent: [], activityState: "tool" as const,
     costUsd: null, tokens: null, contextPct: null, observedAt: generatedAt,
     commands: [{ command: "quality check", branch: item.headBranch, startedAt: "2026-11-30T11:58:00Z" }],
@@ -440,12 +469,21 @@ await test("only fresh running sessions contribute transcript-backed pending com
   assert.deepEqual(running.prs[0]?.local?.agentCommands, [
     { command: "quality check", startedAt: "2026-11-30T11:58:00Z" },
   ]);
-  assert.equal(running.prs[0]?.evidenceCoverage?.agents, "complete");
+  assert.equal(running.prs[0].evidenceCoverage?.agents, "partial");
   const stale = projectRepositoryBoardToInflight(board([item], {
     coverage, localWorktree, localWorktrees: [localWorktree],
     localSessions: [{ ...commandSession, state: "unknown" as const }],
   }));
   assert.deepEqual(stale.prs[0]?.local?.agentCommands, []);
+  const unverifiedWorktree = {
+    ...localWorktree, upstream: { ...localWorktree.upstream, sha: "f".repeat(40) },
+  };
+  const unverified = projectRepositoryBoardToInflight(board([item], {
+    coverage, localWorktree: unverifiedWorktree, localWorktrees: [unverifiedWorktree],
+    localSessions: [commandSession],
+  }));
+  assert.equal(unverified.prs[0]?.local?.trackingVerified, false);
+  assert.deepEqual(unverified.prs[0].local?.agentCommands, []);
 });
 
 await test("fresh native process observations are scoped to the exact worktree and keep host identity private", () => {
@@ -482,12 +520,21 @@ await test("fresh native process observations are scoped to the exact worktree a
   assert.deepEqual(projected.prs[0]?.local?.agentCommands, [
     { command: "claude-code: pnpm test --filter pr-monitor", startedAt: valid.startedAt },
   ]);
-  assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "complete");
+  assert.equal(projected.prs[0].evidenceCoverage?.agents, "complete");
   assert.equal(projected.sources.localAt, valid.observedAt);
   const serialized = JSON.stringify(projected);
   assert.equal(serialized.includes('"pid":12345'), false);
   assert.equal(serialized.includes(valid.id), false);
   assert.equal(serialized.includes(valid.folder), false);
+  const unverifiedWorktree = {
+    ...localWorktree, upstream: { ...localWorktree.upstream, sha: "f".repeat(40) },
+  };
+  const unverified = projectRepositoryBoardToInflight(board([item], {
+    coverage, localWorktree: unverifiedWorktree, localWorktrees: [unverifiedWorktree],
+    localProcesses: [valid],
+  }));
+  assert.equal(unverified.prs[0]?.local?.trackingVerified, false);
+  assert.deepEqual(unverified.prs[0].local?.agentCommands, []);
 });
 
 await test("native process commands are deduplicated, bounded, and contribute partial evidence when coverage is incomplete", () => {
@@ -554,9 +601,9 @@ await test("local sessions and worktree evidence project independently for multi
   const firstSession = {
     id: "session-feature", worktreeId: firstWorktree.worktreeId, tool: "claude-code" as const,
     title: "Feature work", folder: "repo", branch: "feature", state: "unknown" as const, model: null,
-    start: firstActivity[0]![0], end: firstActivity[0]![1], activity: firstActivity,
+    start: firstActivity[0][0], end: firstActivity[0][1], activity: firstActivity,
     branchActivity: { feature: firstActivity, second: firstActivity }, lastWords: null, recent: [], activityState: null,
-    costUsd: null, tokens: null, contextPct: null, linkedPullRequestNumbers: [7],
+    costUsd: null, tokens: null, contextPct: null, linkedPullRequestNumbers: [7, 8],
     events: [{
       kind: "gate" as const, branch: "second", at: "2026-11-30T11:02:00Z",
       label: "tests", ok: true, durationMs: 2_000,
@@ -566,7 +613,7 @@ await test("local sessions and worktree evidence project independently for multi
   const secondSession = {
     id: "session-second", worktreeId: secondWorktree.worktreeId, tool: "opencode" as const,
     title: "Second work", folder: "repo", branch: "second", state: "unknown" as const, model: null,
-    start: secondActivity[0]![0], end: secondActivity[0]![1], activity: secondActivity,
+    start: secondActivity[0][0], end: secondActivity[0][1], activity: secondActivity,
     branchActivity: { second: secondActivity }, lastWords: null, recent: [], activityState: null,
     costUsd: null, tokens: null, contextPct: null, linkedPullRequestNumbers: [8], observedAt: generatedAt,
   };
@@ -574,6 +621,7 @@ await test("local sessions and worktree evidence project independently for multi
     coverage: {
       openPullRequests: "complete", historyPullRequests: "complete", metadata: "complete",
       reviewThreads: "complete", timeline: "complete", localWorktrees: "complete", localSessions: "complete",
+      localProcesses: "complete",
     },
     localWorktree: firstWorktree,
     localWorktrees: [firstWorktree, secondWorktree],
@@ -583,12 +631,12 @@ await test("local sessions and worktree evidence project independently for multi
   assert.equal(projected.prs[0]?.sessionIds.length, 1);
   assert.equal(projected.prs[1]?.sessionIds.length, 2);
   assert.equal(projected.evidenceCoverage?.agents, "complete");
-  assert.equal(projected.prs[0]?.evidenceCoverage?.agents, "complete");
-  assert.equal(projected.prs[1]?.evidenceCoverage?.agents, "complete");
-  assert.equal(projected.prs[0]?.local?.worktree, "feature-worktree");
-  assert.equal(projected.prs[1]?.local?.worktree, "second-worktree");
-  assert.equal(projected.prs[1]?.local?.unpushed, 1);
-  assert.deepEqual(projected.prs[1]?.markers.filter((marker) => marker.kind === "gate")
+  assert.equal(projected.prs[0].evidenceCoverage?.agents, "complete");
+  assert.equal(projected.prs[1].evidenceCoverage?.agents, "complete");
+  assert.equal(projected.prs[0].local?.worktree, "feature-worktree");
+  assert.equal(projected.prs[1].local?.worktree, "second-worktree");
+  assert.equal(projected.prs[1].local?.unpushed, 1);
+  assert.deepEqual(projected.prs[1].markers.filter((marker) => marker.kind === "gate")
     .map((marker) => [marker.label, marker.ok]), [["tests", true]]);
 });
 
@@ -639,7 +687,7 @@ await test("registry latest remains registry evidence rather than production hea
   ], { production: { environment: "production", observedAt: generatedAt, health: null,
     registry: { image: "example/project", commit: mergeSha, tag: mergeSha, candidate: manifest, latest: manifest, commitMatch: "tag-only", relation: "same-digest" } } }));
   assert.equal(snapshot.registry.builds[mergeSha]?.[0]?.observationState, "registry-latest");
-  assert.equal(snapshot.registry.builds[mergeSha]?.[0]?.live, false);
+  assert.equal(snapshot.registry.builds[mergeSha][0].live, false);
   assert.equal(snapshot.registry.live[0]?.source, "registry");
   assert.notEqual(buildInflightRows(snapshot, Date.parse(generatedAt))[0]?.status.kind, "live");
 });
@@ -675,11 +723,11 @@ await test("native production observations expire against wall clock without mut
   const expired = expireProductionObservation(snapshot, at + 120_001);
   assert.equal(expired.generatedAt, snapshot.generatedAt);
   assert.equal(expired.prs[0]?.productionEvidence?.state, "unknown");
-  assert.equal(expired.prs[0]?.productionEvidence?.commit, mergeSha);
+  assert.equal(expired.prs[0].productionEvidence?.commit, mergeSha);
   assert.equal(expired.registry.builds[mergeSha]?.[0]?.observationState, "unknown");
-  assert.equal(expired.registry.builds[mergeSha]?.[0]?.live, false);
+  assert.equal(expired.registry.builds[mergeSha][0].live, false);
   assert.equal(expired.registry.live[0]?.healthy, null);
-  assert.equal(expired.registry.live[0]?.status, "last observation expired");
+  assert.equal(expired.registry.live[0].status, "last observation expired");
   assert.notEqual(buildInflightRows(expired, at)[0]?.status.kind, "live");
   assert.equal(snapshot.prs[0]?.productionEvidence?.state, "observed-live");
   assert.equal(snapshot.registry.builds[mergeSha]?.[0]?.live, true);
@@ -695,5 +743,5 @@ await test("a target health observation expires at its own timestamp even withou
   assert.equal(snapshot.registry.live[0]?.observedAt, healthAt);
   const expired = expireProductionObservation(snapshot, Date.parse(healthAt) + 120_001);
   assert.equal(expired.registry.live[0]?.healthy, null);
-  assert.equal(expired.registry.live[0]?.status, "last observation expired");
+  assert.equal(expired.registry.live[0].status, "last observation expired");
 });

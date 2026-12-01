@@ -1,3 +1,4 @@
+import { hasText } from "./text.js";
 import type { Lane, Outcome, Span, WorkflowJob } from "../model.js";
 import { ms } from "./time.js";
 
@@ -41,20 +42,20 @@ export interface Flow {
 function matchScore(name: string, bases: string[]): number {
   let best = 0;
   for (const base of bases) {
-    if (name === base) return 100;
-    if (name.startsWith(`${base} / `)) best = Math.max(best, 96);
-    else if (name.startsWith(`${base} (`)) best = Math.max(best, 88);
+    if (name === base) {return 100;}
+    if (name.startsWith(`${base} / `)) {best = Math.max(best, 96);}
+    else if (name.startsWith(`${base} (`)) {best = Math.max(best, 88);}
   }
   return best;
 }
 
 function rollup(jobs: Lane[]): NodeStatus {
   const has = (o: Outcome) => jobs.some((j) => j.outcome === o);
-  if (!jobs.length) return "pending";
-  if (has("failure")) return "failure";
-  if (has("running")) return "running";
-  if (has("queued")) return "queued";
-  if (jobs.every((j) => j.outcome === "cancelled")) return "cancelled";
+  if (!jobs.length) {return "pending";}
+  if (has("failure")) {return "failure";}
+  if (has("running")) {return "running";}
+  if (has("queued")) {return "queued";}
+  if (jobs.every((j) => j.outcome === "cancelled")) {return "cancelled";}
   return "success";
 }
 
@@ -69,14 +70,14 @@ interface Group {
 /** Drop edge a→c whenever c is already reachable from a through another edge; it says nothing new. */
 function reduce(edges: Array<[string, string]>): Array<[string, string]> {
   const out = new Map<string, Set<string>>();
-  for (const [a, b] of edges) out.set(a, (out.get(a) ?? new Set()).add(b));
+  for (const [a, b] of edges) {out.set(a, (out.get(a) ?? new Set()).add(b));}
   const reachable = (from: string, to: string, skip: string): boolean => {
     const stack = [...(out.get(from) ?? [])].filter((n) => n !== skip);
     const seen = new Set<string>();
     while (stack.length) {
       const n = stack.pop()!;
-      if (n === to) return true;
-      if (seen.has(n)) continue;
+      if (n === to) {return true;}
+      if (seen.has(n)) {continue;}
       seen.add(n);
       stack.push(...(out.get(n) ?? []));
     }
@@ -102,7 +103,7 @@ const MIN_REMAINING_MS = 60_000;
 export function remainingFor(history: number[], elapsedMs: number): number {
   const elapsed = elapsedMs / 1000;
   const longer = history.flatMap((d) => (d > elapsed ? [d - elapsed] : []));
-  if (longer.length) return Math.max(MIN_REMAINING_MS, quantile(longer.sort((a, b) => a - b), 0.5) * 1000);
+  if (longer.length) {return Math.max(MIN_REMAINING_MS, quantile(longer.sort((a, b) => a - b), 0.5) * 1000);}
   return Math.max(MIN_REMAINING_MS, elapsedMs * BEYOND_HISTORY_SHARE);
 }
 
@@ -116,7 +117,7 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
   for (const def of workflow) {
     const g = { id: def.id, label: def.label, needs: [...new Set(def.needs)], gated: def.gated, jobs: [] as Lane[] };
     // Duplicate definition IDs cannot establish a unique graph.
-    if (alias.has(def.id)) return buildFlow({ ...span, workflow: null }, [], jobDurations, now);
+    if (alias.has(def.id)) {return buildFlow({ ...span, workflow: null }, [], jobDurations, now);}
     groups.push(g);
     alias.set(def.id, g);
   }
@@ -135,10 +136,10 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
         ambiguous = true;
       }
     }
-    if (best && !ambiguous) best.jobs.push(lane);
+    if (best && !ambiguous) {best.jobs.push(lane);}
     else {
       let id = `job:${lane.id ?? lane.name}:${index}`;
-      while (groups.some((g) => g.id === id)) id += ":";
+      while (groups.some((g) => g.id === id)) {id += ":";}
       groups.push({ id, label: lane.name, needs: [], gated: false, jobs: [lane] });
     }
   }
@@ -150,12 +151,12 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
   // A job that never ran at this stage in the window (deploys in the merge queue) is not coming either.
   const ranHere = (g: Group) =>
     Object.keys(jobDurations).some((key) => key.startsWith(`${span.kind}:`) && matchScore(key.slice(span.kind.length + 1), basesOf.get(g.id) ?? [g.label]) > 0);
-  const visible = groups.filter((g) => g.jobs.length || (running && !g.gated && !wasSkipped(g) && ranHere(g)));
+  const visible = groups.filter((g) => g.jobs.length > 0 || (running && !g.gated && !wasSkipped(g) && ranHere(g)));
   const ids = new Set(visible.map((g) => g.id));
   const parentsOf = (g: Group, seen = new Set<string>()): string[] =>
     g.needs.flatMap((n) => {
       const target = alias.get(n);
-      if (!target || seen.has(target.id)) return [];
+      if (!target || seen.has(target.id)) {return [];}
       seen.add(target.id);
       return ids.has(target.id) ? [target.id] : parentsOf(target, seen);
     });
@@ -176,16 +177,16 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
     for (const next of successors.get(roots[index]!) ?? []) {
       const count = (indegree.get(next) ?? 1) - 1;
       indegree.set(next, count);
-      if (count === 0) roots.push(next);
+      if (count === 0) {roots.push(next);}
     }
   }
   if (visited !== visible.length)
-    return buildFlow({ ...span, workflow: null }, [], jobDurations, now);
+    {return buildFlow({ ...span, workflow: null }, [], jobDurations, now);}
   const reduced = reduce(raw);
 
   const layer = new Map<string, number>();
   const depth = (id: string): number => {
-    if (layer.has(id)) return layer.get(id)!;
+    if (layer.has(id)) {return layer.get(id)!;}
     const ps = reduced.flatMap(([a, b]) => (b === id ? [a] : []));
     const d = ps.length ? Math.max(...ps.map(depth)) + 1 : 0;
     layer.set(id, d);
@@ -195,7 +196,7 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
 
   const nodes: FlowNode[] = visible.map((g) => {
     const starts = g.jobs.map((j) => ms(j.start));
-    const ends = g.jobs.map((j) => (j.end ? ms(j.end) : null));
+    const ends = g.jobs.map((j) => (hasText(j.end) ? ms(j.end) : null));
     // Every job this group has ever run at this stage, pooled: the history for a job with no record of its own
     // (a new matrix leg) and for a group that has not started yet.
     const pooled = Object.entries(jobDurations)
@@ -213,7 +214,7 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
       jobs: g.jobs,
       failed: g.jobs.filter((j) => j.outcome === "failure"),
       start: starts.length ? Math.min(...starts) : null,
-      end: ends.length && ends.every((e) => e !== null) ? Math.max(...(ends as number[])) : null,
+      end: ends.length && ends.every((e) => e !== null) ? Math.max(...(ends)) : null,
       usual: usuals.length ? Math.max(...usuals) : null,
       jobHistory,
       history: pooled,
@@ -246,7 +247,7 @@ export function buildFlow(span: Span, workflow: WorkflowJob[], jobDurations: Rec
       return p && p.start !== null ? [p] : [];
     });
     const prev = parents.sort((a, b) => finishOf(b) - finishOf(a))[0];
-    if (!prev) break;
+    if (!prev) {break;}
     criticalEdges.add(`${prev.id}>${cur.id}`);
     cur = prev;
   }
@@ -315,11 +316,11 @@ export function estimateEnd(flow: Flow, now: number): Estimate {
   const ordered = flow.nodes.toSorted((a, b) => a.layer - b.layer);
   for (const n of ordered) {
     const usual = n.usual !== null ? n.usual * 1000 : UNKNOWN_JOB_MS;
-    if (n.end !== null) finish.set(n.id, n.end);
+    if (n.end !== null) {finish.set(n.id, n.end);}
     else if (n.start !== null) {
       // Each running job finishes on its own history; the node ends with the last of them.
-      const ends = n.jobs.map((j, i) => (j.end ? ms(j.end) : now + remainingFor(n.jobHistory[i] ?? [], now - ms(j.start))));
-      if (n.usual !== null && n.start + usual < now) overrunning.push(n.label);
+      const ends = n.jobs.map((j, i) => (hasText(j.end) ? ms(j.end) : now + remainingFor(n.jobHistory[i] ?? [], now - ms(j.start))));
+      if (n.usual !== null && n.start + usual < now) {overrunning.push(n.label);}
       finish.set(n.id, Math.max(now, ...ends));
     } else {
       const ready = Math.max(now, ...parents(n.id).map((p) => finish.get(p) ?? now));

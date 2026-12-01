@@ -1,3 +1,4 @@
+import { hasText } from "./text.js";
 import type { Lane, Pr, Session, Snapshot, Span, StageKind } from "../model.js";
 import { SECTION_MEANING, SUMMARY_MEANING } from "./explain.js";
 import { buildFlow, estimateEnd, type Progress, progressOf } from "./flow.js";
@@ -139,11 +140,11 @@ export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
   const { medians, p90 } = snap;
   const verifyMs = medians.verify * 1000;
   const deployMs = medians.deploy * 1000;
-  if (pr.evidenceCoverage?.checks === "unavailable" && live?.kind === "checks") return none;
-  if (pr.evidenceCoverage?.queue === "unavailable" && (live?.kind === "queue" || pr.queue)) return none;
-  if (pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete" && (pr.state === "merged" || live?.kind === "verify" || live?.kind === "deploy")) return none;
-  if (pr.queue && (medians.queue <= 0 || medians.verify <= 0 || medians.deploy <= 0)) return none;
-  if (!live && awaitingMasterRun(pr, now) && pr.mergedAt) {
+  if (pr.evidenceCoverage?.checks === "unavailable" && live?.kind === "checks") {return none;}
+  if (pr.evidenceCoverage?.queue === "unavailable" && (live?.kind === "queue" || pr.queue)) {return none;}
+  if (pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete" && (pr.state === "merged" || live?.kind === "verify" || live?.kind === "deploy")) {return none;}
+  if (pr.queue && (medians.queue <= 0 || medians.verify <= 0 || medians.deploy <= 0)) {return none;}
+  if (!live && awaitingMasterRun(pr, now) && hasText(pr.mergedAt)) {
     const verifyEnd = Math.max(now + 60_000, ms(pr.mergedAt) + verifyMs);
     return {
       segments: [
@@ -157,13 +158,13 @@ export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
   }
   if (!live) {
     // Passed its queue run and waits for the entries ahead; the queue pass sets when.
-    if (pr.queue) return { segments: [{ kind: "queue", start: now, end: now, overdue: false }], landsAt: now + verifyMs + deployMs, overdueBy: 0, overrunning: [] };
+    if (pr.queue) {return { segments: [{ kind: "queue", start: now, end: now, overdue: false }], landsAt: now + verifyMs + deployMs, overdueBy: 0, overrunning: [] };}
     return none;
   }
   const key = MEDIAN_OF[live.kind];
-  if (!key) return none;
+  if (!key) {return none;}
   const elapsed = now - ms(live.start);
-  const est = live.lanes?.length ? estimateEnd(buildFlow(live, snap.workflow, snap.jobDurations, now), now) : null;
+  const est = ((live.lanes?.length ?? 0) > 0) ? estimateEnd(buildFlow(live, snap.workflow, snap.jobDurations, now), now) : null;
   // The job-graph estimate, stretched by the factor that made last window's estimates for this stage unbiased.
   const factor = live.kind === "checks" || live.kind === "queue" ? snap.etaFactor[live.kind] : 1;
   const end = est ? now + (est.end - now) * factor : Math.max(ms(live.start) + medians[key] * 1000, now + 60_000);
@@ -186,7 +187,7 @@ export function forecast(pr: Pr, now: number, snap: Snapshot): Forecast {
  * no build yet), so a waiting entry's build starts when the entry that many places ahead of it merges.
  */
 function applyQueueOrder(rows: Row[], now: number, snap: Snapshot): void {
-  if (snap.medians.queue <= 0 || snap.medians.verify <= 0 || snap.medians.deploy <= 0) return;
+  if (snap.medians.queue <= 0 || snap.medians.verify <= 0 || snap.medians.deploy <= 0) {return;}
   const queued = rows.filter((r) => r.pr.queue).sort((a, b) => a.pr.queue!.position - b.pr.queue!.position);
   const building = queued.filter((r) => r.pr.queue!.state !== "QUEUED").length;
   const queueRunMs = snap.medians.queue * 1000;
@@ -219,45 +220,45 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
   const agentOn = agentOnBranch(sessions, pr.branch, pr.local);
   const live = runningSpan(pr);
   const since = (iso: string) => formatDuration(now - ms(iso));
-  const eta = f.landsAt ? `live ${formatIn(f.landsAt, now)}` : null;
-  if (pr.state === "closed") return { kind: "closed", text: "Closed", fact: null, next: null, tone: "muted" };
+  const eta = (typeof f.landsAt === "number" && f.landsAt !== 0 && !Number.isNaN(f.landsAt)) ? `live ${formatIn(f.landsAt, now)}` : null;
+  if (pr.state === "closed") {return { kind: "closed", text: "Closed", fact: null, next: null, tone: "muted" };}
   if (pr.state === "merged") {
     const production = pr.productionEvidence;
     if (production?.state === "observed-live")
-      return { kind: "live", text: "Live", fact: formatClock(ms(production.observedAt)), next: null, tone: "ship" };
+      {return { kind: "live", text: "Live", fact: formatClock(ms(production.observedAt)), next: null, tone: "ship" };}
     if (pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete") {
       if (production?.state === "unhealthy")
-        return { kind: "merged", text: "Health degraded", fact: "selected target reports this commit; unhealthy", next: null, tone: "attention" };
+        {return { kind: "merged", text: "Health degraded", fact: "selected target reports this commit; unhealthy", next: null, tone: "attention" };}
       const failed = pr.spans.findLast((span) => span.kind === "verify" && span.current === true && span.outcome === "failure");
       const reportedFailure = pr.workflowReports?.find((run) => run.kind === "verify" && run.status === "completed" && ["failure", "timed_out", "startup_failure"].includes(run.conclusion ?? ""));
-      if (failed || reportedFailure) return { kind: "failed", text: "Default-branch CI failed", fact: failed?.label ?? reportedFailure?.label ?? null, next: "fix default-branch CI", tone: "danger" };
-      if (live?.kind === "verify") return { kind: "building", text: "Building", fact: "default-branch CI; deployment unknown", next: null, tone: "ship" };
+      if (failed || reportedFailure) {return { kind: "failed", text: "Default-branch CI failed", fact: failed?.label ?? reportedFailure?.label ?? null, next: "fix default-branch CI", tone: "danger" };}
+      if (live?.kind === "verify") {return { kind: "building", text: "Building", fact: "default-branch CI; deployment unknown", next: null, tone: "ship" };}
       const built = pr.spans.some((span) => span.kind === "verify" && span.current === true && span.outcome === "success");
       const report = production ? pr.deploymentReports?.filter((item) => item.environment === production.environment).toSorted((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || b.id - a.id)[0] : undefined;
       if (report?.state === "success")
-        return { kind: "merged", text: "Deployment reported", fact: production?.state === "different-commit" ? "selected target reports a different commit" : "GitHub reports success; live state unknown", next: null, tone: "muted" };
+        {return { kind: "merged", text: "Deployment reported", fact: production?.state === "different-commit" ? "selected target reports a different commit" : "GitHub reports success; live state unknown", next: null, tone: "muted" };}
       if (production?.state === "different-commit")
-        return { kind: "merged", text: "Merged", fact: "selected target reports a different commit", next: null, tone: "muted" };
+        {return { kind: "merged", text: "Merged", fact: "selected target reports a different commit", next: null, tone: "muted" };}
       return { kind: "merged", text: "Merged", fact: built ? "build observed; production evidence unavailable" : "production evidence unavailable", next: null, tone: "muted" };
     }
     const deploy = lastSpanOf(pr, ["deploy"]);
-    if (deploy?.outcome === "success" && deploy.end)
-      return { kind: "live", text: "Live", fact: formatClock(ms(deploy.end)), next: null, tone: "ship" };
-    if (live?.kind === "deploy") return { kind: "deploying", text: "Deploying", fact: eta, next: eta, tone: "ship" };
+    if (deploy?.outcome === "success" && hasText(deploy.end))
+      {return { kind: "live", text: "Live", fact: formatClock(ms(deploy.end)), next: null, tone: "ship" };}
+    if (live?.kind === "deploy") {return { kind: "deploying", text: "Deploying", fact: eta, next: eta, tone: "ship" };}
     if (live?.kind === "verify") {
       // Name the job master is on, so "Building" says what it is building; the bar calls this stage "Build" too.
-      const step = live.lanes?.flatMap((l) => (l.end ? [] : [l.name.split(" / ").at(-1)])).at(-1);
-      return { kind: "building", text: "Building", fact: step ? `on ${step}` : eta, next: eta, tone: "ship" };
+      const step = live.lanes?.flatMap((l) => (hasText(l.end) ? [] : [l.name.split(" / ").at(-1)])).at(-1);
+      return { kind: "building", text: "Building", fact: hasText(step) ? `on ${step}` : eta, next: eta, tone: "ship" };
     }
     if (awaitingMasterRun(pr, now))
-      return {
+      {return {
         kind: "building",
         text: "Merged",
         fact: `${formatDuration(now - ms(pr.mergedAt!))} ago, master's run not started`,
         next: eta,
         tone: "ship",
-      };
-    if (pr.shippedBy?.outcome === "failure") return { kind: "failed", text: "Master run failed", fact: null, next: "fix master", tone: "danger" };
+      };}
+    if (pr.shippedBy?.outcome === "failure") {return { kind: "failed", text: "Master run failed", fact: null, next: "fix master", tone: "danger" };}
     return { kind: "merged", text: "Merged", fact: "nothing to deploy", next: null, tone: "muted" };
   }
   if (pr.queue || live?.kind === "queue") {
@@ -268,7 +269,7 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
       state === "QUEUED"
         ? "waiting for a build slot"
         : state === "MERGEABLE"
-          ? ahead
+          ? (typeof ahead === "number" && ahead !== 0 && !Number.isNaN(ahead))
             ? `built green, merges after #${ahead}`
             : "built green, merging"
           : state === "UNMERGEABLE"
@@ -278,25 +279,25 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
               : eta;
     return {
       kind: "queued",
-      text: pos ? `${ordinal(pos)} in queue` : "In queue",
+      text: (typeof pos === "number" && pos !== 0 && !Number.isNaN(pos)) ? `${ordinal(pos)} in queue` : "In queue",
       fact,
       next: eta,
       tone: f.overdueBy ? "attention" : "queue",
     };
   }
   const independentFailure = pr.spans.findLast((s) => s.current === true && s.kind === "checks" && s.outcome === "failure");
-  if (live?.kind === "checks" && !independentFailure && !pr.checkFailureNames?.length) {
+  if (live?.kind === "checks" && !independentFailure && !((pr.checkFailureNames?.length ?? 0) > 0)) {
     const end = f.segments[0]?.end;
     return {
       kind: "checks",
       text: "Checks running",
-      fact: f.overdueBy ? `${formatDuration(f.overdueBy)} over usual` : end ? `done ${formatIn(end, now)}` : since(live.start),
-      next: end ? `done ${formatIn(end, now)}` : null,
+      fact: f.overdueBy ? `${formatDuration(f.overdueBy)} over usual` : (typeof end === "number" && end !== 0 && !Number.isNaN(end)) ? `done ${formatIn(end, now)}` : since(live.start),
+      next: (typeof end === "number" && end !== 0 && !Number.isNaN(end)) ? `done ${formatIn(end, now)}` : null,
       tone: f.overdueBy ? "attention" : "neutral",
     };
   }
   const lastCi = independentFailure ?? pr.spans.findLast((s) => s.current !== false && (s.kind === "checks" || s.kind === "queue"));
-  if (lastCi?.outcome === "failure" || pr.checkFailureNames?.length) {
+  if (lastCi?.outcome === "failure" || ((pr.checkFailureNames?.length ?? 0) > 0)) {
     const lanes = [...new Set([...failedLanes(lastCi).map(shortJob), ...(pr.checkFailureNames ?? [])])];
     const where = lanes.length ? lanes.slice(0, 2).join(", ") + (lanes.length > 2 ? ` +${lanes.length - 2}` : "") : "see the run";
     return {
@@ -307,10 +308,10 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
       tone: agentOn ? "neutral" : "danger",
     };
   }
-  if (pr.checkPending)
-    return { kind: "checks", text: "Checks pending", fact: "commit checks are pending", next: null, tone: "neutral" };
+  if ((pr.checkPending === true))
+    {return { kind: "checks", text: "Checks pending", fact: "commit checks are pending", next: null, tone: "neutral" };}
   if (pr.isDraft && lastCi?.outcome === "success" && (!pr.evidenceCoverage || pr.evidenceCoverage.checks === "complete"))
-    return { kind: "draft", text: "Draft", fact: "checks green, still a draft", next: agentOn ? "agent working" : "mark ready", tone: "neutral" };
+    {return { kind: "draft", text: "Draft", fact: "checks green, still a draft", next: agentOn ? "agent working" : "mark ready", tone: "neutral" };}
   if (pr.needsYou.includes("ready-to-merge")) {
     const ready = lastSpanOf(pr, ["ready"]);
     const wait = ready ? since(ready.start) : null;
@@ -319,8 +320,8 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
     return {
       kind: "green",
       text: "Ready",
-      fact: wait ? `ready for ${wait}` : null,
-      next: blocked ? `lands with #${parent!.number}'s stack` : "add to the queue",
+      fact: hasText(wait) ? `ready for ${wait}` : null,
+      next: blocked ? `lands with #${parent.number}'s stack` : "add to the queue",
       tone: "ready",
     };
   }
@@ -328,20 +329,20 @@ function statusOf(pr: Pr, sessions: Session[], f: Forecast, now: number, parent:
     const n = pr.unresolvedThreads;
     return { kind: "threads", text: "In review", fact: `${n} open ${n === 1 ? "thread" : "threads"}`, next: "resolve threads", tone: "attention" };
   }
-  if (pr.isDraft) return { kind: "draft", text: "Draft", fact: agentOn ? "agent working" : `idle ${since(pr.markers.at(-1)?.at ?? pr.createdAt)}`, next: null, tone: "muted" };
-  if (agentOn) return { kind: "working", text: "Agent working", fact: "no CI yet", next: "agent working", tone: "neutral" };
+  if (pr.isDraft) {return { kind: "draft", text: "Draft", fact: agentOn ? "agent working" : `idle ${since(pr.markers.at(-1)?.at ?? pr.createdAt)}`, next: null, tone: "muted" };}
+  if (agentOn) {return { kind: "working", text: "Agent working", fact: "no CI yet", next: "agent working", tone: "neutral" };}
   if (pr.evidenceCoverage?.checks === "unavailable" || pr.evidenceCoverage?.checks === "partial")
-    return { kind: "open", text: "Open", fact: pr.evidenceCoverage.checks === "partial" ? "CI evidence partial" : "CI evidence unavailable", next: null, tone: "muted" };
+    {return { kind: "open", text: "Open", fact: pr.evidenceCoverage.checks === "partial" ? "CI evidence partial" : "CI evidence unavailable", next: null, tone: "muted" };}
   return { kind: "open", text: "Open", fact: `idle ${since(pr.markers.at(-1)?.at ?? pr.createdAt)}`, next: null, tone: "muted" };
 }
 
 export function status(pr: Pr, sessions: Session[], f: Forecast, now: number, parent: Pr | undefined, ahead: number | null): Status {
   const st = statusOf(pr, sessions, f, now, parent, ahead);
   const live = runningSpan(pr);
-  if (st.kind === "queued") return { ...st, brief: st.text };
-  if (st.kind === "checks" && live) return { ...st, brief: `running ${formatDuration(now - ms(live.start))}` };
+  if (st.kind === "queued") {return { ...st, brief: st.text };}
+  if (st.kind === "checks" && live) {return { ...st, brief: `running ${formatDuration(now - ms(live.start))}` };}
   // A merged PR still waiting for master's run says why; a running build says which job it is on.
-  if (st.kind === "building" || st.kind === "deploying") return { ...st, brief: st.text === "Merged" ? "waiting for master" : st.text };
+  if (st.kind === "building" || st.kind === "deploying") {return { ...st, brief: st.text === "Merged" ? "waiting for master" : st.text };}
   return { ...st, brief: st.fact === st.next ? null : st.fact };
 }
 
@@ -358,7 +359,7 @@ function stacks(prs: Pr[]): Map<number, StackInfo> {
   };
   const members = new Map<number, Array<[number, number]>>();
   for (const p of prs) {
-    if (p.stackParent === null && p.stackChildren.length === 0) continue;
+    if (p.stackParent === null && p.stackChildren.length === 0) {continue;}
     const [root, depth] = rootOf(p);
     const list = members.get(root) ?? [];
     list.push([p.number, depth]);
@@ -369,7 +370,7 @@ function stacks(prs: Pr[]): Map<number, StackInfo> {
     .sort((a, b) => a - b)
     .forEach((root, i) => {
       const list = members.get(root)!;
-      for (const [n, depth] of list) out.set(n, { root, index: i + 1, hue: STACK_HUES[i % STACK_HUES.length]!, depth, size: list.length });
+      for (const [n, depth] of list) {out.set(n, { root, index: i + 1, hue: STACK_HUES[i % STACK_HUES.length]!, depth, size: list.length });}
     });
   return out;
 }
@@ -390,7 +391,7 @@ export function buildRows(snap: Snapshot, now: number): Row[] {
       stack: stackOf.get(pr.number) ?? null,
       ejections: pr.markers.filter((m) => m.kind === "ejected").length,
       failedRuns: pr.spans.filter((s) => (s.kind === "checks" || s.kind === "queue") && s.outcome === "failure").length,
-      progress: live?.lanes?.length ? progressOf(buildFlow(live, snap.workflow, snap.jobDurations, now)) : null,
+      progress: live !== undefined && (live.lanes?.length ?? 0) > 0 ? progressOf(buildFlow(live, snap.workflow, snap.jobDurations, now)) : null,
       queueAhead: null,
     };
   });
@@ -455,7 +456,7 @@ function keepStacksTogether(sorted: Row[]): Row[] {
   const out: Row[] = [];
   const placed = new Set<number>();
   for (const r of sorted) {
-    if (placed.has(r.pr.number)) continue;
+    if (placed.has(r.pr.number)) {continue;}
     const members = r.stack
       ? sorted.filter((m) => m.stack?.root === r.stack!.root).sort((a, b) => a.stack!.depth - b.stack!.depth)
       : [r];
@@ -469,20 +470,20 @@ function keepStacksTogether(sorted: Row[]): Row[] {
 
 function sectionSummary(key: SectionKey, rows: Row[], now: number): string | null {
   const first = rows[0];
-  if (!first) return null;
+  if (!first) {return null;}
   if (key === "shipping" || key === "queue") {
     const last = Math.max(...rows.map((r) => r.forecast.landsAt ?? 0));
     return last ? `all live ${formatEta(last, now)}` : null;
   }
-  if (key === "ready") return `longest ready for ${formatDuration(now - waitStart(first))}`;
-  if (key === "checks") return first.status.next;
+  if (key === "ready") {return `longest ready for ${formatDuration(now - waitStart(first))}`;}
+  if (key === "checks") {return first.status.next;}
   if (key === "failing") {
-    const unknown = rows.filter((r) => r.pr.evidenceCoverage && r.pr.evidenceCoverage.agents !== "complete").length;
+    const unknown = rows.filter((r) => r.pr.evidenceCoverage !== undefined && r.pr.evidenceCoverage.agents !== "complete").length;
     const alone = rows.filter((r) => r.status.tone === "danger" && (!r.pr.evidenceCoverage || r.pr.evidenceCoverage.agents === "complete")).length;
-    if (unknown) return [alone ? `${alone} unattended` : null, `${unknown} agent status unknown`].filter(Boolean).join(" · ");
+    if (unknown) {return [alone ? `${alone} unattended` : null, `${unknown} agent status unknown`].filter(Boolean).join(" · ");}
     return alone ? `${alone} nobody is fixing` : "agents on all of them";
   }
-  if (key === "review") return `${rows.reduce((n, r) => n + r.pr.unresolvedThreads, 0)} open threads`;
+  if (key === "review") {return `${rows.reduce((n, r) => n + r.pr.unresolvedThreads, 0)} open threads`;}
   if (key === "landed") {
     const lives = rows.map((r) => lastSpanOf(r.pr, ["deploy"])?.end).filter((e): e is string => Boolean(e));
     return lives.length ? `last deploy ${formatClock(Math.max(...lives.map(ms)))}` : null;
@@ -505,9 +506,9 @@ const isHistory = (r: Row) => sectionOf(r) === "landed" || sectionOf(r) === "qui
 const PIPELINE = new Map(SECTIONS.map((s, i) => [s.key, i]));
 
 function comparator(order: OrderBy): (a: Row, b: Row) => number {
-  if (order === "activity") return (a, b) => lastActivity(b) - lastActivity(a);
-  if (order === "created") return (a, b) => ms(b.pr.createdAt) - ms(a.pr.createdAt);
-  if (order === "number") return (a, b) => b.pr.number - a.pr.number;
+  if (order === "activity") {return (a, b) => lastActivity(b) - lastActivity(a);}
+  if (order === "created") {return (a, b) => ms(b.pr.createdAt) - ms(a.pr.createdAt);}
+  if (order === "number") {return (a, b) => b.pr.number - a.pr.number;}
   return (a, b) => PIPELINE.get(sectionOf(a))! - PIPELINE.get(sectionOf(b))! || SORT[sectionOf(a)](a, b);
 }
 
@@ -560,10 +561,10 @@ function conversationGroups(rows: Row[], order: OrderBy): Group[] {
 
 /** Group and order the board the way Linear's display options do; finished work always folds at the bottom. */
 export function groupRows(rows: Row[], now: number, group: GroupBy, order: OrderBy): Group[] {
-  if (group === "stage") return stageGroups(rows, now, order);
+  if (group === "stage") {return stageGroups(rows, now, order);}
   const active = rows.filter((r) => !isHistory(r));
   const history = stageGroups(rows.filter(isHistory), now, order);
-  if (group === "conversation") return [...conversationGroups(active, order), ...history];
+  if (group === "conversation") {return [...conversationGroups(active, order), ...history];}
   const all: Group = {
     key: "all",
     title: "Open work",
@@ -596,14 +597,14 @@ export interface Summary {
 /** When a landed PR went live, or merged for one that never deployed. */
 const liveAt = (r: Row): number => {
   const d = lastSpanOf(r.pr, ["deploy"]);
-  return d?.end && d.outcome === "success" ? ms(d.end) : ms(r.pr.mergedAt ?? r.pr.createdAt);
+  return d !== undefined && hasText(d.end) && d.outcome === "success" ? ms(d.end) : ms(r.pr.mergedAt ?? r.pr.createdAt);
 };
 
 export function summarize(rows: Row[]): Summary {
   const inSection = (k: SectionKey) => rows.filter((r) => sectionOf(r) === k);
   const deploys = rows.flatMap((r) => {
     const d = lastSpanOf(r.pr, ["deploy"]);
-    return d?.outcome === "success" && d.end ? [d] : [];
+    return d?.outcome === "success" && hasText(d.end) ? [d] : [];
   });
   const ready = inSection("ready");
   const failing = inSection("failing").filter((r) => r.status.tone === "danger" && (!r.pr.evidenceCoverage || r.pr.evidenceCoverage.agents === "complete"));
@@ -619,7 +620,7 @@ export function summarize(rows: Row[]): Summary {
     },
     next: rows
       .flatMap((r) =>
-        r.forecast.landsAt
+        (typeof r.forecast.landsAt === "number" && r.forecast.landsAt !== 0 && !Number.isNaN(r.forecast.landsAt))
           ? [{ pr: r.pr.number, at: r.forecast.landsAt, title: r.pr.title, stage: r.status.text, position: r.pr.queue?.position ?? Number.MAX_SAFE_INTEGER }]
           : [],
       )
@@ -648,7 +649,7 @@ export function deploys(rows: Row[]): Deploy[] {
   const byRun = new Map<number, Deploy>();
   for (const r of rows) {
     const d = lastSpanOf(r.pr, ["deploy"]);
-    if (!r.pr.shippedBy || d?.outcome !== "success" || !d.end) continue;
+    if (!r.pr.shippedBy || d?.outcome !== "success" || !hasText(d.end)) {continue;}
     const entry = byRun.get(r.pr.shippedBy.runId) ?? { at: ms(d.end), start: ms(d.start), url: r.pr.shippedBy.url, sha: r.pr.shippedBy.sha, jobs: d.lanes ?? [], prs: [] };
     entry.prs.push({ number: r.pr.number, title: r.pr.title });
     byRun.set(r.pr.shippedBy.runId, entry);

@@ -9,7 +9,7 @@ const states = new Set<string>(["error", "failure", "inactive", "in_progress", "
 function mapDeployment(value: unknown, expected: string): Deployment {
   const row = record(value);
   const commit = sha(row.sha);
-  if (commit !== expected.toLowerCase()) throw new InvalidResponse();
+  if (commit !== expected.toLowerCase()) {throw new InvalidResponse();}
   return { id: integer(row.id), sha: commit, environment: string(row.environment, 256), createdAt: timestamp(row.created_at) };
 }
 
@@ -36,7 +36,7 @@ export async function readMergeDeployments(prefix: string, commit: string, merge
   for (const candidate of candidates.slice(0, 3)) {
     const statuses = await readPages({ section: "deployments", path: prefix + "/deployments/" + candidate.id + "/statuses", map: mapStatus }, context);
     issues.push(...statuses.issues);
-    if (statuses.coverage !== "complete") coverage = "partial";
+    if (statuses.coverage !== "complete") {coverage = "partial";}
     const unique = [...new Map(statuses.items.map((item) => [item.id, item])).values()]
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id);
     items.push({ ...candidate, statuses: unique, coverage: statuses.coverage });

@@ -125,7 +125,7 @@ await test("repository board keeps every open PR and only the recent closed/merg
   });
   const result = await reader.read({ repository, windowStart });
   assert.equal(result.ok, true);
-  if (!result.ok) return;
+  if (!result.ok) {return;}
   assert.deepEqual(result.value.pullRequests.map((item) => item.number), [2, 1]);
   assert.equal(result.value.defaultBranch, "main");
   assert.equal(result.value.repositoryId, "repository-node-1");
@@ -203,7 +203,7 @@ await test("review thread truncation is partial and never reported as zero threa
   });
   const result = await reader.read({ repository, windowStart });
   assert.equal(result.ok, true);
-  if (!result.ok) return;
+  if (!result.ok) {return;}
   const item = result.value.pullRequests[0]!;
   assert.equal(item.reviewThreadCount, 101);
   assert.equal(item.reviewThreads.length, 1);
@@ -229,7 +229,7 @@ await test("repository board explicitly reports missing GraphQL capability", asy
   const reader = createRepositoryBoardReader({ transport: async () => ok({}), now: () => now });
   const result = await reader.read({ repository, windowStart });
   assert.equal(result.ok, false);
-  if (!result.ok) assert.match(result.error.message, /repository-level GitHub reads are unavailable/i);
+  if (!result.ok) {assert.match(result.error.message, /repository-level GitHub reads are unavailable/i);}
 });
 
 
@@ -306,7 +306,7 @@ await test("review threads and timeline events continue through their GraphQL cu
   });
   const result = await reader.read({ repository, windowStart });
   assert.equal(result.ok, true);
-  if (!result.ok) return;
+  if (!result.ok) {return;}
   const item = result.value.pullRequests[0]!;
   assert.equal(item.reviewThreadCount, 2);
   assert.equal(item.reviewThreads.length, 2);
@@ -346,12 +346,12 @@ await test("zero-valued PR counters and an empty complete review connection are 
 await test("host reader joins inventory to exact PR-head workflow attempts through the REST transport", async () => {
   const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
   const api = fixture((request) => {
-    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
+    if (request.path.includes("/actions/runs?")) {return ok({ workflow_runs: [
       { ...boardRun, event: "pull_request", pull_requests: [relation(3)] },
       { ...run, id: 41, event: "push" },
       { ...boardRun, id: 42, event: "pull_request", pull_requests: [relation(7)] },
-    ] });
-    return undefined;
+    ] });}
+    return;
   });
   const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
   assert.ok(reader.repositoryBoard);
@@ -370,11 +370,11 @@ await test("host reader joins inventory to exact PR-head workflow attempts throu
 await test("a head change during CI enrichment withholds the old attempt evidence", async () => {
   const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
   const api = fixture((request) => {
-    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
+    if (request.path.includes("/actions/runs?")) {return ok({ workflow_runs: [
       { ...boardRun, event: "pull_request", pull_requests: [relation(3)] },
-    ] });
-    if (request.path.endsWith("/pulls/3")) return ok({ ...pull, head: { ...pull.head, sha: "c".repeat(40) } });
-    return undefined;
+    ] });}
+    if (request.path.endsWith("/pulls/3")) {return ok({ ...pull, head: { ...pull.head, sha: "c".repeat(40) } });}
+    return;
   });
   const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
   assert.ok(reader.repositoryBoard);
@@ -424,11 +424,11 @@ await test("bounded CI refresh rotates across open PRs and never treats retained
   const { graphql } = createReader({ open: rows });
   const api = fixture((request) => {
     const url = new URL(request.path, "https://api.github.com");
-    if (url.pathname.endsWith("/actions/runs")) return ok({ workflow_runs: [] });
+    if (url.pathname.endsWith("/actions/runs")) {return ok({ workflow_runs: [] });}
     const number = Number(url.pathname.split("/").at(-1));
     const row = rows.find((entry) => entry.number === number);
-    if (row) return ok({ ...pull, number, head: { ...pull.head, sha: row.headRefOid } });
-    return undefined;
+    if (row) {return ok({ ...pull, number, head: { ...pull.head, sha: row.headRefOid } });}
+    return;
   });
   const reader = createGitHubReader({ transport: api.transport, graphql, now: () => new Date(observedAt).toISOString() });
   assert.ok(reader.repositoryBoard);
@@ -452,13 +452,13 @@ await test("merged inventory correlates only exact default-branch push builds", 
   const mergeSha = merged.mergeCommit!.oid;
   const { graphql } = createReader({ closed: [merged] });
   const api = fixture((request) => {
-    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
+    if (request.path.includes("/actions/runs?")) {return ok({ workflow_runs: [
       { ...boardRun, head_repository: targetRepo, head_sha: mergeSha, run_attempt: 1, event: "push", head_branch: "main" },
       { ...run, id: 41, head_sha: mergeSha, run_attempt: 1, event: "push", head_branch: "other" },
       { ...run, id: 42, head_sha: mergeSha, run_attempt: 1, event: "pull_request", head_branch: "main" },
-    ] });
-    if (request.path.endsWith("/pulls/3")) return ok({ ...pull, state: "closed", merged_at: merged.mergedAt, merge_commit_sha: mergeSha });
-    return undefined;
+    ] });}
+    if (request.path.endsWith("/pulls/3")) {return ok({ ...pull, state: "closed", merged_at: merged.mergedAt, merge_commit_sha: mergeSha });}
+    return;
   });
   const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
   assert.ok(reader.repositoryBoard);
@@ -471,12 +471,12 @@ await test("merged inventory correlates only exact default-branch push builds", 
 await test("board collects external commit status and check-run facts alongside workflow evidence", async () => {
   const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
   const api = fixture((request) => {
-    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [] });
-    if (request.path.includes("/statuses?")) return ok([{
+    if (request.path.includes("/actions/runs?")) {return ok({ workflow_runs: [] });}
+    if (request.path.includes("/statuses?")) {return ok([{
       id: 77, context: "External CI", state: "failure", target_url: "https://github.com/example/project/pull/3",
       updated_at: now, created_at: now,
-    }]);
-    return undefined;
+    }]);}
+    return;
   });
   const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
   assert.ok(reader.repositoryBoard);
@@ -500,9 +500,9 @@ await test("a response with an unfulfilled total_count never proves complete wor
 await test("board revalidates fresh provider merge state before admitting ready evidence", async () => {
   const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
   const api = fixture((request) => {
-    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [] });
-    if (request.path.endsWith("/pulls/3")) return ok({ ...pull, mergeable_state: "blocked" });
-    return undefined;
+    if (request.path.includes("/actions/runs?")) {return ok({ workflow_runs: [] });}
+    if (request.path.endsWith("/pulls/3")) {return ok({ ...pull, mergeable_state: "blocked" });}
+    return;
   });
   const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
   assert.ok(reader.repositoryBoard);
@@ -516,10 +516,10 @@ await test("deployment reports require both host capability and explicit request
   const mergeSha = merged.mergeCommit!.oid;
   const { graphql } = createReader({ closed: [merged] });
   const api = fixture((request) => {
-    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [] });
-    if (request.path.endsWith("/pulls/3")) return ok({ ...pull, state: "closed", merged_at: merged.mergedAt, merge_commit_sha: mergeSha });
-    if (request.path.includes("/deployments?")) return { status: 403, headers: {}, body: {} };
-    return undefined;
+    if (request.path.includes("/actions/runs?")) {return ok({ workflow_runs: [] });}
+    if (request.path.endsWith("/pulls/3")) {return ok({ ...pull, state: "closed", merged_at: merged.mergedAt, merge_commit_sha: mergeSha });}
+    if (request.path.includes("/deployments?")) {return { status: 403, headers: {}, body: {} };}
+    return;
   });
   const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now, observeDeployments: true });
   assert.ok(reader.repositoryBoard);
@@ -541,14 +541,14 @@ await test("deployment reports require both host capability and explicit request
 await test("workflow association rejects wrong repository and incomplete explicit PR relations", async () => {
   const { graphql } = createReader({ open: [pr("open-3", 3, "OPEN", now)] });
   const api = fixture((request) => {
-    if (request.path.includes("/actions/runs?")) return ok({ workflow_runs: [
+    if (request.path.includes("/actions/runs?")) {return ok({ workflow_runs: [
       { ...boardRun, event: "pull_request", run_attempt: 1, pull_requests: [relation(3)] },
       { ...boardRun, id: 41, run_attempt: 1, event: "pull_request", head_repository: { id: 99, node_id: "other-fork" }, pull_requests: [relation(3)] },
       { ...boardRun, id: 42, run_attempt: 1, event: "pull_request", repository: { id: 99, node_id: "other-base" }, pull_requests: [relation(3)] },
       { ...boardRun, id: 43, run_attempt: 1, event: "pull_request", pull_requests: [{ number: 3 }] },
       { ...boardRun, id: 44, run_attempt: 1, event: "pull_request", pull_requests: [relation(7)] },
-    ] });
-    return undefined;
+    ] });}
+    return;
   });
   const reader = createGitHubReader({ transport: api.transport, graphql, now: () => now });
   assert.ok(reader.repositoryBoard);

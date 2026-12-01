@@ -47,15 +47,15 @@ export function statusMeaning(status: Status, pr: Pr): string {
     case "deploying":
       return "Merged and built; the deploy job is putting it live now.";
     case "building":
-      if (pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete") return "A verified default-branch CI run is active. Deployment has not been established.";
+      if (pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete") {return "A verified default-branch CI run is active. Deployment has not been established.";}
       return status.text === "Merged"
         ? "Merged, but master's build for the merge commit has not started yet."
         : "Merged. Master is building the merge commit; the deploy follows.";
     case "merged":
       return pr.evidenceCoverage && pr.evidenceCoverage.production !== "complete" ? "Merged; production evidence is incomplete." : "Merged, but no deploy ran: nothing in it ships to production.";
     case "queued":
-      if (pr.queue?.state === "QUEUED") return "In the merge queue, not building yet: GitHub builds a few entries at a time, so it waits for a slot.";
-      if (pr.queue?.state === "MERGEABLE") return "Its merge-queue build passed. It merges as soon as the entries ahead of it merge.";
+      if (pr.queue?.state === "QUEUED") {return "In the merge queue, not building yet: GitHub builds a few entries at a time, so it waits for a slot.";}
+      if (pr.queue?.state === "MERGEABLE") {return "Its merge-queue build passed. It merges as soon as the entries ahead of it merge.";}
       return "Building in the merge queue: tested on top of master and every entry ahead of it.";
     case "checks":
       return "CI is running on the latest push.";
@@ -64,7 +64,7 @@ export function statusMeaning(status: Status, pr: Pr): string {
     case "ejected":
       return `The merge queue threw it out: ${status.fact} failed when tested on top of master.`;
     case "green":
-      return status.next?.startsWith("lands with")
+      return (status.next?.startsWith("lands with") === true)
         ? "Checks passed, but it sits on a PR below it in the stack, which has to land first. Queue the stack together."
         : "Checks passed and nothing blocks it. It waits for someone to add it to the merge queue.";
     case "threads":
@@ -82,8 +82,8 @@ export function statusMeaning(status: Status, pr: Pr): string {
 
 export function waitingOn(status: Status, agentOn: boolean, pr?: Pr): string | null {
   const incompleteAgents = pr?.evidenceCoverage !== undefined && pr.evidenceCoverage.agents !== "complete";
-  if (status.kind === "failed" || status.kind === "ejected") return agentOn ? "the agent on the branch" : incompleteAgents ? "a fix; agent activity is unknown" : "a fix, and no agent is on it";
-  if (status.kind === "open" && incompleteAgents) return null;
+  if (status.kind === "failed" || status.kind === "ejected") {return agentOn ? "the agent on the branch" : incompleteAgents ? "a fix; agent activity is unknown" : "a fix, and no agent is on it";}
+  if (status.kind === "open" && incompleteAgents) {return null;}
   return WAITING_ON[status.kind] ?? null;
 }
 
@@ -102,18 +102,18 @@ export const prStateLabel = (pr: Pr): string => (pr.state === "open" ? (pr.isDra
 /** Why nobody is fixing a failing PR, said so it never contradicts the agent chip beside it. */
 export function agentAbsence(lead: Session | undefined, pr: Pr): { short: string; detail: string } {
   if (pr.evidenceCoverage && pr.evidenceCoverage.agents !== "complete")
-    return { short: "agent evidence incomplete", detail: "The available agent sources cannot establish whether an agent is working on this branch." };
+    {return { short: "agent evidence incomplete", detail: "The available agent sources cannot establish whether an agent is working on this branch." };}
   if (!lead)
-    return {
+    {return {
       short: "no agent on it",
       detail: "No Conductor, Claude Code or OpenCode session on this device has worked on this branch lately, so nothing here is fixing or watching it.",
-    };
+    };}
   if (lead.state === "running" && lead.branch !== pr.branch)
-    return {
+    {return {
       short: "agent on another branch",
       detail: `"${lead.title}" worked on this branch earlier, but it is working on ${lead.branch ?? "another branch"} now, so nothing is fixing this one.`,
-    };
+    };}
   if (lead.state === "waiting")
-    return { short: "agent waiting for you", detail: `"${lead.title}" worked on this branch and is waiting for a reply before it does anything else.` };
+    {return { short: "agent waiting for you", detail: `"${lead.title}" worked on this branch and is waiting for a reply before it does anything else.` };}
   return { short: "agent idle", detail: `"${lead.title}" worked on this branch but has finished its turn, so nothing is fixing it until someone asks.` };
 }
