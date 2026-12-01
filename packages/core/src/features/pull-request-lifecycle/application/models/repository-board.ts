@@ -123,13 +123,48 @@ export interface RepositoryBoardWorktreeObservation {
   readonly observedAt: string;
 }
 
-/** Historical activity from a registered native session, with no transcript content or inferred live state. */
+export type RepositoryBoardSessionTool =
+  | "conductor"
+  | "claude-code"
+  | "opencode"
+  | "bb"
+  | "local-session";
+
+export interface RepositoryBoardSessionMessage {
+  readonly role: "user" | "agent";
+  /** Bounded, redacted display text; never a raw transcript line. */
+  readonly text: string;
+  readonly at: string;
+}
+
+/**
+ * Bounded metadata from a registered native session. Folder is relative to
+ * the admitted worktree; message previews are redacted. No absolute paths,
+ * raw transcript, tool arguments, or process-liveness claims cross this boundary.
+ */
 export interface RepositoryBoardSessionActivity {
   readonly id: string;
   readonly worktreeId: string;
-  readonly branch: string;
+  readonly tool: RepositoryBoardSessionTool;
+  readonly title: string;
+  readonly folder: string;
+  readonly branch: string | null;
+  /** Transcript-derived state, not a claim that the agent process is alive. */
+  readonly state: "running" | "idle" | "waiting" | "unknown";
+  readonly model: string | null;
+  readonly start: string;
+  readonly end: string;
+  readonly activity: readonly (readonly [string, string])[];
+  readonly branchActivity: Readonly<
+    Record<string, readonly (readonly [string, string])[]>
+  >;
+  readonly lastWords: RepositoryBoardSessionMessage | null;
+  readonly recent: readonly RepositoryBoardSessionMessage[];
+  readonly activityState: "talking" | "tool" | "waiting" | null;
+  readonly costUsd: number | null;
+  readonly tokens: number | null;
+  readonly contextPct: number | null;
   readonly observedAt: string;
-  readonly intervals: readonly (readonly [string, string])[];
 }
 
 /** Native, explicitly configured production evidence. Registry tags never prove live state. */
