@@ -64,7 +64,12 @@ export async function checkModule(root: string, module: ModuleProfile) {
     roots: [module.sourceRoot, module.testFeaturesRoot],
   });
   assert.deepEqual(graph.parseFailures, [], module.id);
-  assert.deepEqual(graph.unresolved, [], module.id);
+  const unresolvedReferences: typeof graph.unresolved = [];
+  for (const reference of graph.unresolved) {
+    if (await isOwnedStaticAssetReference(root, module.sourceRoot, reference)) continue;
+    unresolvedReferences.push(reference);
+  }
+  assert.deepEqual(unresolvedReferences, [], module.id);
   const unresolvedRuntimeReferences: Array<{
     reference: (typeof graph.unresolvedRuntimeReferences)[number];
     root: string;
