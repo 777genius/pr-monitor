@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { UNSAFE_PortalProvider } from "react-aria/PortalProvider";
 import { useBoardOverlayBoundary } from "../../../src/features/inflight/lib/context.js";
 
-test("overlay collision bounds use their existing portal identity without accessing the DOM during SSR", () => {
+await test("overlay collision bounds use their existing portal identity without accessing the DOM during SSR", () => {
   // Opaque element identities: this test does not simulate browser positioning.
   const first = {} as HTMLElement;
   const second = {} as HTMLElement;
