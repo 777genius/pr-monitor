@@ -8241,10 +8241,10 @@ index 0000000000000000000000000000000000000000..f603662ca1f6b52453ca0421bcaa64f4
 +}
 diff --git a/packages/react/scripts/copy-assets.mjs b/packages/react/scripts/copy-assets.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..a0583fde5ea58913d8d6eb47e4affccb243896fa
+index 0000000000000000000000000000000000000000..fabbafeba8726cffa7538bc159e74324c69ddac2
 --- /dev/null
 +++ b/packages/react/scripts/copy-assets.mjs
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,174 @@
 +import assert from "node:assert/strict";
 +import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 +import { createRequire } from "node:module";
@@ -8400,6 +8400,9 @@ index 0000000000000000000000000000000000000000..a0583fde5ea58913d8d6eb47e4affccb
 +    return;
 +  }
 +  rule.selector = rule.selector
++    // :scope is not a functional pseudo-class. Keep the host condition in :is()
++    // so the whole selector list remains valid and the board root gets its theme.
++    .replaceAll(":host(", ":scope:is(")
 +    .replace(/:(root|host)\b/g, ":scope")
 +    .replace(/(^|[\s,(>+~])(?:html|body)(?=[\s,.[#):>+~]|$)/g, "$1:scope");
 +});
@@ -8417,10 +8420,10 @@ index 0000000000000000000000000000000000000000..a0583fde5ea58913d8d6eb47e4affccb
 +output.append(...registered, scopedStyles);
 +await writeFile(join(destination, "heroui-scoped.css"), output.toString());
 diff --git a/packages/react/src/features/inflight/InflightBoard.tsx b/packages/react/src/features/inflight/InflightBoard.tsx
-index 858b47f55e209dd4345e0cd5fcac3e2fc152d307..a82ba27fcff428c8a28718f9255940b176e74cb4 100644
+index 858b47f55e209dd4345e0cd5fcac3e2fc152d307..b517c1233abdcd8a6e19af9a59f8a7efee8f6923 100644
 --- a/packages/react/src/features/inflight/InflightBoard.tsx
 +++ b/packages/react/src/features/inflight/InflightBoard.tsx
-@@ -1,210 +1,65 @@
+@@ -1,210 +1,76 @@
 -import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 -import { DetailPanel } from "./components/DetailPanel.tsx";
 -import { RunSheet } from "./components/RunSheet.tsx";
@@ -8453,8 +8456,38 @@ index 858b47f55e209dd4345e0cd5fcac3e2fc152d307..a82ba27fcff428c8a28718f9255940b1
 -interface OpenRun {
 -  pr: number;
 -  spanStart: string;
--}
--
++import { useCallback, useState } from "react";
++import { UNSAFE_PortalProvider } from "react-aria/PortalProvider";
++import { DetailPanel } from "./components/DetailPanel.js";
++import { RunSheet } from "./components/RunSheet.js";
++import { Timeline } from "./components/Timeline.js";
++import { TopBar } from "./components/TopBar.js";
++import type { InflightBoardProps } from "./lib/board-props.js";
++import { useBoardState } from "./lib/board-state.js";
++import { ExternalLinkProvider, SessionActionsProvider, SnapshotContext } from "./lib/context.js";
++
++export type { InflightBoardProps } from "./lib/board-props.js";
++
++function BoardPanels({ state }: { state: ReturnType<typeof useBoardState> }) {
++  const { selectedRow, runPr, runSpan, snap, now, selection } = state;
++  return (
++    <>
++      {selectedRow && (
++        <DetailPanel
++          row={selectedRow}
++          snap={snap}
++          now={now}
++          onClose={selection.closePanel}
++          onOpenRun={selection.openRun}
++        />
++      )}
++      {runPr && runSpan && (
++        <RunSheet pr={runPr} span={runSpan} snap={snap} now={now} onClose={selection.closeRun} />
++      )}
++    </>
++  );
+ }
+ 
 -function Board({ snap, stream, refresh, loadError, onRefresh }: { snap: Snapshot; stream: StreamHealth | null; refresh: RefreshState | null; loadError: string | null; onRefresh: () => Promise<void> }) {
 -  const now = ms(snap.generatedAt);
 -  const clock = useWallClock();
@@ -8534,39 +8567,19 @@ index 858b47f55e209dd4345e0cd5fcac3e2fc152d307..a82ba27fcff428c8a28718f9255940b1
 -      const t = scale.start + ((el.scrollLeft + offset) / scale.pxPerMin) * MINUTE;
 -      anchor.current = { t, offset };
 -      setPxPerMin(clampZoom(pxPerMin * factor));
--    },
++function BoardView(props: Readonly<InflightBoardProps>) {
++  const state = useBoardState(props);
++  const { rootRef } = state;
++  const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
++  const captureRoot = useCallback(
++    (element: HTMLDivElement | null) => {
++      rootRef.current = element;
++      setPortalContainer(element);
+     },
 -    [pxPerMin, scale],
-+import { UNSAFE_PortalProvider } from "react-aria/PortalProvider";
-+import { DetailPanel } from "./components/DetailPanel.js";
-+import { RunSheet } from "./components/RunSheet.js";
-+import { Timeline } from "./components/Timeline.js";
-+import { TopBar } from "./components/TopBar.js";
-+import type { InflightBoardProps } from "./lib/board-props.js";
-+import { useBoardState } from "./lib/board-state.js";
-+import { ExternalLinkProvider, SessionActionsProvider, SnapshotContext } from "./lib/context.js";
-+
-+export type { InflightBoardProps } from "./lib/board-props.js";
-+
-+function BoardPanels({ state }: { state: ReturnType<typeof useBoardState> }) {
-+  const { selectedRow, runPr, runSpan, snap, now, selection } = state;
-+  return (
-+    <>
-+      {selectedRow && (
-+        <DetailPanel
-+          row={selectedRow}
-+          snap={snap}
-+          now={now}
-+          onClose={selection.closePanel}
-+          onOpenRun={selection.openRun}
-+        />
-+      )}
-+      {runPr && runSpan && (
-+        <RunSheet pr={runPr} span={runSpan} snap={snap} now={now} onClose={selection.closeRun} />
-+      )}
-+    </>
++    [rootRef],
    );
-+}
- 
+-
 -  const onWheel = useEffectEvent((e: WheelEvent) => {
 -    if (!(e.ctrlKey || e.metaKey)) return;
 -    e.preventDefault();
@@ -8616,8 +8629,7 @@ index 858b47f55e209dd4345e0cd5fcac3e2fc152d307..a82ba27fcff428c8a28718f9255940b1
 -  const selectedRow = rows.find((r) => r.pr.number === selected);
 -  const runPr = run ? rows.find((r) => r.pr.number === run.pr)?.pr : undefined;
 -  const runSpan = runPr?.spans.find((s) => s.start === run?.spanStart);
-+function BoardView(props: Readonly<InflightBoardProps>) {
-+  const state = useBoardState(props);
++  const getContainer = useCallback(() => portalContainer, [portalContainer]);
    return (
 -    <SnapshotContext.Provider value={snap}>
 -      <TopBar
@@ -8656,7 +8668,7 @@ index 858b47f55e209dd4345e0cd5fcac3e2fc152d307..a82ba27fcff428c8a28718f9255940b1
 +    <div
 +      className="inflight-board"
 +      data-theme="dark"
-+      ref={state.rootRef}
++      ref={captureRoot}
 +      tabIndex={-1}
 +      onPointerDown={(event) => {
 +        const target = event.target as HTMLElement;
@@ -8665,7 +8677,7 @@ index 858b47f55e209dd4345e0cd5fcac3e2fc152d307..a82ba27fcff428c8a28718f9255940b1
 +        }
 +      }}
 +    >
-+      <UNSAFE_PortalProvider getContainer={() => state.rootRef.current}>
++      <UNSAFE_PortalProvider getContainer={getContainer}>
 +        <ExternalLinkProvider value={props.onOpenUrl}>
 +          <SessionActionsProvider value={props.sessionActions ?? null}>
 +            <SnapshotContext.Provider value={state.snap}>
@@ -10401,13 +10413,14 @@ index 57ebc6090d936c7701dd31e150008e7d4ac10332..94222ea706f062d45fe0e5dc8cf57028
    );
  }
 diff --git a/packages/react/src/features/inflight/components/RefreshButton.tsx b/packages/react/src/features/inflight/components/RefreshButton.tsx
-index cbf940d66b9ed0edb2be05f223f5e7c35a4ac1f1..445686abf655956a64350baeb2ae371ad4dfd964 100644
+index cbf940d66b9ed0edb2be05f223f5e7c35a4ac1f1..4453cab982f97b8d4d9ef198bd643d4d3a508067 100644
 --- a/packages/react/src/features/inflight/components/RefreshButton.tsx
 +++ b/packages/react/src/features/inflight/components/RefreshButton.tsx
-@@ -1,24 +1,35 @@
+@@ -1,24 +1,36 @@
 +import { hasText } from "../lib/values.js";
  import { Button, Tooltip } from "@heroui/react";
 -import { AlertCircleIcon, CheckmarkCircle02Icon, Loading03Icon, RefreshIcon } from "@theexperiencecompany/gaia-icons/solid-rounded";
++import { useBoardOverlayBoundary } from "../lib/context.js";
 +import {
 +  AlertCircleIcon,
 +  CheckmarkCircle02Icon,
@@ -10449,7 +10462,7 @@ index cbf940d66b9ed0edb2be05f223f5e7c35a4ac1f1..445686abf655956a64350baeb2ae371a
        </span>
        <span className="refresh-name">{step.name}</span>
        <span className="refresh-detail num">{step.detail}</span>
-@@ -27,27 +38,50 @@ function StepRow({ step, wall }: { step: RefreshStep; wall: number }) {
+@@ -27,27 +39,50 @@ function StepRow({ step, wall }: { step: RefreshStep; wall: number }) {
    );
  }
  
@@ -10508,7 +10521,7 @@ index cbf940d66b9ed0edb2be05f223f5e7c35a4ac1f1..445686abf655956a64350baeb2ae371a
      </div>
    );
  }
-@@ -58,15 +92,29 @@ const TICK_MS = 1_000;
+@@ -58,15 +93,30 @@ const TICK_MS = 1_000;
  function useTicking(active: boolean, wall: number): number {
    const [now, setNow] = useState(wall);
    useEffect(() => {
@@ -10539,10 +10552,11 @@ index cbf940d66b9ed0edb2be05f223f5e7c35a4ac1f1..445686abf655956a64350baeb2ae371a
 +  wall: number;
 +  onRefresh: () => Promise<void>;
 +}) {
++  const boundary = useBoardOverlayBoundary();
    const [hovered, setHovered] = useState(false);
    const [pressed, setPressed] = useState(false);
    const [error, setError] = useState<string | null>(null);
-@@ -76,15 +124,25 @@ export function RefreshButton({ refresh, wall, onRefresh }: { refresh: RefreshSt
+@@ -76,17 +126,31 @@ export function RefreshButton({ refresh, wall, onRefresh }: { refresh: RefreshSt
      setPressed(true);
      setError(null);
      onRefresh()
@@ -10570,8 +10584,15 @@ index cbf940d66b9ed0edb2be05f223f5e7c35a4ac1f1..445686abf655956a64350baeb2ae371a
 -        {pressed ? "Refreshing" : error ? "Refresh failed" : "Refresh"}
 +        {pressed ? "Refreshing" : hasText(error) ? "Refresh failed" : "Refresh"}
        </Button>
-       <Tooltip.Content placement="bottom end" className="max-w-xl break-normal text-sm">
+-      <Tooltip.Content placement="bottom end" className="max-w-xl break-normal text-sm">
++      <Tooltip.Content
++        {...boundary}
++        placement="bottom end"
++        className="max-w-xl break-normal text-sm"
++      >
          <RefreshTip refresh={refresh} wall={clock} error={error} />
+       </Tooltip.Content>
+     </Tooltip>
 diff --git a/packages/react/src/features/inflight/components/RowLabel.tsx b/packages/react/src/features/inflight/components/RowLabel.tsx
 index 1a822ca0994e287cebc4c83cc826be1e66812967..42d58ee273272acf3d186800b2a3a0c3d03522e2 100644
 --- a/packages/react/src/features/inflight/components/RowLabel.tsx
@@ -11816,10 +11837,10 @@ index 0000000000000000000000000000000000000000..fe818f9c01ea8a664cc74714e09373e5
 +  );
 +}
 diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages/react/src/features/inflight/components/Text.tsx
-index 00d72553f12501b9b5cd67530620c645617d3e52..1ac1aba2d09fb0e26bb820fdb1b67203a071b647 100644
+index 00d72553f12501b9b5cd67530620c645617d3e52..3d11793b636f9484c48d20e76c9d44a437eb842d 100644
 --- a/packages/react/src/features/inflight/components/Text.tsx
 +++ b/packages/react/src/features/inflight/components/Text.tsx
-@@ -1,13 +1,25 @@
+@@ -1,32 +1,67 @@
  import { Tooltip } from "@heroui/react";
 -import { type ComponentProps, type PointerEvent, type ReactNode, useState } from "react";
 -import { usePrUrl } from "../lib/context.ts";
@@ -11833,7 +11854,7 @@ index 00d72553f12501b9b5cd67530620c645617d3e52..1ac1aba2d09fb0e26bb820fdb1b67203
 +  useLayoutEffect,
 +  useState,
 +} from "react";
-+import { useOpenUrl, usePrUrl } from "../lib/context.js";
++import { useBoardOverlayBoundary, useOpenUrl, usePrUrl } from "../lib/context.js";
 +import { tokens } from "../lib/text.js";
 +import { TextTip } from "./Tips.js";
  
@@ -11847,10 +11868,15 @@ index 00d72553f12501b9b5cd67530620c645617d3e52..1ac1aba2d09fb0e26bb820fdb1b67203
 +  disabled = false,
 +  ...trigger
 +}: TriggerProps & { content: ReactNode; children?: ReactNode; disabled?: boolean }) {
++  const boundary = useBoardOverlayBoundary();
    return (
      <Tooltip delay={200} closeDelay={0} isDisabled={disabled}>
        <Tooltip.Trigger {...trigger}>{children}</Tooltip.Trigger>
-@@ -18,15 +30,37 @@ export function Hint({ content, children, disabled = false, ...trigger }: Trigge
+-      <Tooltip.Content placement="top" className="max-w-xl break-normal text-sm">
++      <Tooltip.Content {...boundary} placement="top" className="max-w-xl break-normal text-sm">
+         {content}
+       </Tooltip.Content>
+     </Tooltip>
    );
  }
  
@@ -11890,7 +11916,7 @@ index 00d72553f12501b9b5cd67530620c645617d3e52..1ac1aba2d09fb0e26bb820fdb1b67203
      >
        {text}
      </Hint>
-@@ -48,8 +82,19 @@ export function Linked({ text }: { text: string }) {
+@@ -48,8 +83,19 @@ export function Linked({ text }: { text: string }) {
  /** Every PR number on the board opens that PR on GitHub. */
  export function PrLink({ n, className = "" }: { n: number; className?: string }) {
    const url = usePrUrl();
@@ -12827,10 +12853,10 @@ index a3a4da768aea31da539ca426c03d33f68c1facac..ec0887a74003fd42e5047b439c4e0bfa
  }
 diff --git a/packages/react/src/features/inflight/components/TopBarControls.tsx b/packages/react/src/features/inflight/components/TopBarControls.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..834872070ab2d81daf916feb55b5c600a6722f19
+index 0000000000000000000000000000000000000000..f0c14c3c1845d3cb923a6af080a25f6cd9fc43b0
 --- /dev/null
 +++ b/packages/react/src/features/inflight/components/TopBarControls.tsx
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,128 @@
 +import { Button, Dropdown, Label, Popover } from "@heroui/react";
 +import {
 +  MinusSignIcon,
@@ -12838,6 +12864,7 @@ index 0000000000000000000000000000000000000000..834872070ab2d81daf916feb55b5c600
 +  SlidersHorizontalIcon,
 +} from "@theexperiencecompany/gaia-icons/solid-rounded";
 +import type { Key } from "react";
++import { useBoardOverlayBoundary } from "../lib/context.js";
 +import { GROUP_LABEL, type GroupBy, ORDER_LABEL, type OrderBy } from "../lib/derive.js";
 +import type { Freshness } from "../lib/freshness.js";
 +import type { RefreshState } from "../model.js";
@@ -12870,6 +12897,7 @@ index 0000000000000000000000000000000000000000..834872070ab2d81daf916feb55b5c600
 +  options: Record<T, string>;
 +  onChange: (v: T) => void;
 +}) {
++  const boundary = useBoardOverlayBoundary();
 +  return (
 +    <div className="display-row">
 +      <Label>{label}</Label>
@@ -12877,7 +12905,7 @@ index 0000000000000000000000000000000000000000..834872070ab2d81daf916feb55b5c600
 +        <Button size="sm" variant="tertiary">
 +          {options[value]}
 +        </Button>
-+        <Dropdown.Popover placement="bottom end">
++        <Dropdown.Popover {...boundary} placement="bottom end">
 +          <Dropdown.Menu
 +            aria-label={label}
 +            selectionMode="single"
@@ -12912,6 +12940,7 @@ index 0000000000000000000000000000000000000000..834872070ab2d81daf916feb55b5c600
 +  onNow,
 +  onRefresh,
 +}: ControlsProps) {
++  const boundary = useBoardOverlayBoundary();
 +  return (
 +    <div className="tb-controls">
 +      <Popover>
@@ -12919,7 +12948,7 @@ index 0000000000000000000000000000000000000000..834872070ab2d81daf916feb55b5c600
 +          <SlidersHorizontalIcon size={15} />
 +          Display
 +        </Button>
-+        <Popover.Content placement="bottom end" className="display-pop">
++        <Popover.Content {...boundary} placement="bottom end" className="display-pop">
 +          <Popover.Dialog>
 +            <Choice label="Grouping" value={group} options={GROUP_LABEL} onChange={onGroup} />
 +            <Choice label="Ordering" value={order} options={ORDER_LABEL} onChange={onOrder} />
@@ -13050,13 +13079,13 @@ index f5dad8d1e73db7a3792f9587ea102ad59f92a632..f9ac090e58e8b012a1efb1cde6da1b1f
      </Hint>
 diff --git a/packages/react/src/features/inflight/components/TopBarSummary.tsx b/packages/react/src/features/inflight/components/TopBarSummary.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..f7ffe71ce7998a86b7068c43ef70b9eb0df62b9c
+index 0000000000000000000000000000000000000000..47881ec0e7bf7dad9218f82d9ffbf80f0d486be0
 --- /dev/null
 +++ b/packages/react/src/features/inflight/components/TopBarSummary.tsx
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,150 @@
 +import { Button, Tooltip } from "@heroui/react";
 +import { AlertCircleIcon, Globe02Icon } from "@theexperiencecompany/gaia-icons/solid-rounded";
-+import { useSnapshot } from "../lib/context.js";
++import { useBoardOverlayBoundary, useSnapshot } from "../lib/context.js";
 +import type { Summary } from "../lib/derive.js";
 +import { formatClock, formatEta, formatIn } from "../lib/time.js";
 +import { hasNonZeroNumber } from "../lib/values.js";
@@ -13127,6 +13156,7 @@ index 0000000000000000000000000000000000000000..f7ffe71ce7998a86b7068c43ef70b9eb
 +  now: number;
 +  onJump: (pr: number) => void;
 +}) {
++  const boundary = useBoardOverlayBoundary();
 +  const coverage = useSnapshot().evidenceCoverage;
 +  const productionUnknown = coverage !== undefined && coverage.production !== "complete";
 +  return (
@@ -13152,7 +13182,11 @@ index 0000000000000000000000000000000000000000..f7ffe71ce7998a86b7068c43ef70b9eb
 +            <span className="num">#{n.pr}</span>
 +            <span className="num tb-at">{formatIn(n.at, now)}</span>
 +          </Button>
-+          <Tooltip.Content placement="bottom" className="max-w-xl break-normal text-sm">
++          <Tooltip.Content
++            {...boundary}
++            placement="bottom"
++            className="max-w-xl break-normal text-sm"
++          >
 +            <Tip
 +              title={n.title}
 +              state={n.stage}
@@ -15418,12 +15452,13 @@ index 0000000000000000000000000000000000000000..2a34d6e87c71ed300a58a7b8bf0a7707
 +export const CLAUDE_CODE_PATH =
 +  "M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z";
 diff --git a/packages/react/src/features/inflight/lib/context.ts b/packages/react/src/features/inflight/lib/context.ts
-index bfb6fa8472cbe082c9f2cfa709f449953fdedfd6..e99960654ba35c87ea82805f9b2963f3198d897a 100644
+index bfb6fa8472cbe082c9f2cfa709f449953fdedfd6..431caed7f299b54637b30442486b0b50e2d31c08 100644
 --- a/packages/react/src/features/inflight/lib/context.ts
 +++ b/packages/react/src/features/inflight/lib/context.ts
-@@ -1,15 +1,34 @@
+@@ -1,15 +1,43 @@
  import { createContext, useContext } from "react";
 -import type { Snapshot } from "../model.ts";
++import { useUNSAFE_PortalContext } from "react-aria/PortalProvider";
 +import type { Snapshot } from "../model.js";
  
  export const SnapshotContext = createContext<Snapshot | null>(null);
@@ -15436,6 +15471,14 @@ index bfb6fa8472cbe082c9f2cfa709f449953fdedfd6..e99960654ba35c87ea82805f9b2963f3
 +
 +export const ExternalLinkProvider = ExternalLinkContext.Provider;
 +export const SessionActionsProvider = SessionActionsContext.Provider;
++
++/** Position overlays within the same board that owns their existing portal. */
++export function useBoardOverlayBoundary(): { boundaryElement?: HTMLElement } {
++  const { getContainer } = useUNSAFE_PortalContext();
++  const container = getContainer?.();
++  // SSR and the initial render have no DOM root. Keep the optional prop absent.
++  return container ? { boundaryElement: container } : {};
++}
 +
 +export function useSessionActions(): InflightSessionActions | null {
 +  return useContext(SessionActionsContext);
@@ -18474,7 +18517,7 @@ index 9920782d2edc3084b412c2e9bf95dfe0504b7921..81b9b415aac69b1f23fe34f9d0cdeef9
    }
  }
 diff --git a/packages/react/styles/inflight/inflight-base.css b/packages/react/styles/inflight/inflight-base.css
-index 0a54e98af1724a471676c3dd6725102107005b43..4d38592395574af189231a91928d8b228fa45317 100644
+index 0a54e98af1724a471676c3dd6725102107005b43..68571dd9b97cde33cf962d6ced35cd9495afc4cc 100644
 --- a/packages/react/styles/inflight/inflight-base.css
 +++ b/packages/react/styles/inflight/inflight-base.css
 @@ -1,21 +1,12 @@
@@ -18511,7 +18554,7 @@ index 0a54e98af1724a471676c3dd6725102107005b43..4d38592395574af189231a91928d8b22
    --ease: cubic-bezier(0.16, 1, 0.3, 1);
  
    color-scheme: dark;
-@@ -76,118 +70,131 @@
+@@ -76,118 +70,152 @@
    font-optical-sizing: auto;
    color: var(--text);
    background: var(--bg);
@@ -18673,6 +18716,27 @@ index 0a54e98af1724a471676c3dd6725102107005b43..4d38592395574af189231a91928d8b22
 +.inflight-board .break-normal {
 +  overflow-wrap: normal;
 +  word-break: normal;
++}
++
++/* These original dither-kit utilities belong to the board, independently of the
++   host's Tailwind build and its unlayered utility rules. */
++.inflight-board .pointer-events-none {
++  pointer-events: none;
++}
++.inflight-board .absolute {
++  position: absolute;
++}
++.inflight-board .inset-0 {
++  inset: 0;
++}
++.inflight-board .overflow-hidden {
++  overflow: hidden;
++}
++.inflight-board .h-full {
++  height: 100%;
++}
++.inflight-board .w-full {
++  width: 100%;
 +}
 +.inflight-board .truncate {
 +  overflow: hidden;

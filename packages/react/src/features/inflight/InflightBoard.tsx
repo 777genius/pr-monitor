@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { UNSAFE_PortalProvider } from "react-aria/PortalProvider";
 import { DetailPanel } from "./components/DetailPanel.js";
 import { RunSheet } from "./components/RunSheet.js";
@@ -31,11 +32,21 @@ function BoardPanels({ state }: { state: ReturnType<typeof useBoardState> }) {
 
 function BoardView(props: Readonly<InflightBoardProps>) {
   const state = useBoardState(props);
+  const { rootRef } = state;
+  const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
+  const captureRoot = useCallback(
+    (element: HTMLDivElement | null) => {
+      rootRef.current = element;
+      setPortalContainer(element);
+    },
+    [rootRef],
+  );
+  const getContainer = useCallback(() => portalContainer, [portalContainer]);
   return (
     <div
       className="inflight-board"
       data-theme="dark"
-      ref={state.rootRef}
+      ref={captureRoot}
       tabIndex={-1}
       onPointerDown={(event) => {
         const target = event.target as HTMLElement;
@@ -44,7 +55,7 @@ function BoardView(props: Readonly<InflightBoardProps>) {
         }
       }}
     >
-      <UNSAFE_PortalProvider getContainer={() => state.rootRef.current}>
+      <UNSAFE_PortalProvider getContainer={getContainer}>
         <ExternalLinkProvider value={props.onOpenUrl}>
           <SessionActionsProvider value={props.sessionActions ?? null}>
             <SnapshotContext.Provider value={state.snap}>

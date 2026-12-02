@@ -1,5 +1,6 @@
 import { hasText } from "../lib/values.js";
 import { Button, Tooltip } from "@heroui/react";
+import { useBoardOverlayBoundary } from "../lib/context.js";
 import {
   AlertCircleIcon,
   CheckmarkCircle02Icon,
@@ -115,6 +116,7 @@ export function RefreshButton({
   wall: number;
   onRefresh: () => Promise<void>;
 }) {
+  const boundary = useBoardOverlayBoundary();
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +146,11 @@ export function RefreshButton({
         {!pressed && <RefreshIcon size={15} />}
         {pressed ? "Refreshing" : hasText(error) ? "Refresh failed" : "Refresh"}
       </Button>
-      <Tooltip.Content placement="bottom end" className="max-w-xl break-normal text-sm">
+      <Tooltip.Content
+        {...boundary}
+        placement="bottom end"
+        className="max-w-xl break-normal text-sm"
+      >
         <RefreshTip refresh={refresh} wall={clock} error={error} />
       </Tooltip.Content>
     </Tooltip>

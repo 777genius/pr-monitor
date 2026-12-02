@@ -56,6 +56,12 @@ assert.doesNotMatch(
 assert.match(scopedHeroCss, /@layer inflight-heroui-theme\b/);
 assert.match(scopedHeroCss, /@layer inflight-heroui-components\b/);
 assert.match(scopedHeroCss, /@layer inflight-heroui-utilities\b/);
+assert.doesNotMatch(
+  scopedHeroCss,
+  /:scope\(/,
+  "Functional :host selectors must not become invalid functional :scope selectors.",
+);
+assert.match(scopedHeroCss, /:scope:is\(\[data-theme=dark\]\)/);
 assert.match(boardCss, /@scope\s*\(\.inflight-board\)\s*\{[^}]*all:\s*revert-layer;/);
 assert.doesNotMatch(boardCss, /all:\s*revert-layer\s*!important/);
 const originalImports = [...boardCss.matchAll(/@import "([^"\n]+)"(?: layer\(([^)]+)\))?;/g)];

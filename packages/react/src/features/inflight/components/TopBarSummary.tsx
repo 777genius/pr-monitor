@@ -1,6 +1,6 @@
 import { Button, Tooltip } from "@heroui/react";
 import { AlertCircleIcon, Globe02Icon } from "@theexperiencecompany/gaia-icons/solid-rounded";
-import { useSnapshot } from "../lib/context.js";
+import { useBoardOverlayBoundary, useSnapshot } from "../lib/context.js";
 import type { Summary } from "../lib/derive.js";
 import { formatClock, formatEta, formatIn } from "../lib/time.js";
 import { hasNonZeroNumber } from "../lib/values.js";
@@ -71,6 +71,7 @@ export function TopBarNext({
   now: number;
   onJump: (pr: number) => void;
 }) {
+  const boundary = useBoardOverlayBoundary();
   const coverage = useSnapshot().evidenceCoverage;
   const productionUnknown = coverage !== undefined && coverage.production !== "complete";
   return (
@@ -96,7 +97,11 @@ export function TopBarNext({
             <span className="num">#{n.pr}</span>
             <span className="num tb-at">{formatIn(n.at, now)}</span>
           </Button>
-          <Tooltip.Content placement="bottom" className="max-w-xl break-normal text-sm">
+          <Tooltip.Content
+            {...boundary}
+            placement="bottom"
+            className="max-w-xl break-normal text-sm"
+          >
             <Tip
               title={n.title}
               state={n.stage}

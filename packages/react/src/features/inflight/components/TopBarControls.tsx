@@ -5,6 +5,7 @@ import {
   SlidersHorizontalIcon,
 } from "@theexperiencecompany/gaia-icons/solid-rounded";
 import type { Key } from "react";
+import { useBoardOverlayBoundary } from "../lib/context.js";
 import { GROUP_LABEL, type GroupBy, ORDER_LABEL, type OrderBy } from "../lib/derive.js";
 import type { Freshness } from "../lib/freshness.js";
 import type { RefreshState } from "../model.js";
@@ -37,6 +38,7 @@ function Choice<T extends string>({
   options: Record<T, string>;
   onChange: (v: T) => void;
 }) {
+  const boundary = useBoardOverlayBoundary();
   return (
     <div className="display-row">
       <Label>{label}</Label>
@@ -44,7 +46,7 @@ function Choice<T extends string>({
         <Button size="sm" variant="tertiary">
           {options[value]}
         </Button>
-        <Dropdown.Popover placement="bottom end">
+        <Dropdown.Popover {...boundary} placement="bottom end">
           <Dropdown.Menu
             aria-label={label}
             selectionMode="single"
@@ -79,6 +81,7 @@ export function TopBarControls({
   onNow,
   onRefresh,
 }: ControlsProps) {
+  const boundary = useBoardOverlayBoundary();
   return (
     <div className="tb-controls">
       <Popover>
@@ -86,7 +89,7 @@ export function TopBarControls({
           <SlidersHorizontalIcon size={15} />
           Display
         </Button>
-        <Popover.Content placement="bottom end" className="display-pop">
+        <Popover.Content {...boundary} placement="bottom end" className="display-pop">
           <Popover.Dialog>
             <Choice label="Grouping" value={group} options={GROUP_LABEL} onChange={onGroup} />
             <Choice label="Ordering" value={order} options={ORDER_LABEL} onChange={onOrder} />

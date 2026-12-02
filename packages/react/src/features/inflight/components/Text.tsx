@@ -7,7 +7,7 @@ import {
   useLayoutEffect,
   useState,
 } from "react";
-import { useOpenUrl, usePrUrl } from "../lib/context.js";
+import { useBoardOverlayBoundary, useOpenUrl, usePrUrl } from "../lib/context.js";
 import { tokens } from "../lib/text.js";
 import { TextTip } from "./Tips.js";
 
@@ -20,10 +20,11 @@ export function Hint({
   disabled = false,
   ...trigger
 }: TriggerProps & { content: ReactNode; children?: ReactNode; disabled?: boolean }) {
+  const boundary = useBoardOverlayBoundary();
   return (
     <Tooltip delay={200} closeDelay={0} isDisabled={disabled}>
       <Tooltip.Trigger {...trigger}>{children}</Tooltip.Trigger>
-      <Tooltip.Content placement="top" className="max-w-xl break-normal text-sm">
+      <Tooltip.Content {...boundary} placement="top" className="max-w-xl break-normal text-sm">
         {content}
       </Tooltip.Content>
     </Tooltip>

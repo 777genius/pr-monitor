@@ -193,6 +193,27 @@
   overflow-wrap: normal;
   word-break: normal;
 }
+
+/* These original dither-kit utilities belong to the board, independently of the
+   host's Tailwind build and its unlayered utility rules. */
+.inflight-board .pointer-events-none {
+  pointer-events: none;
+}
+.inflight-board .absolute {
+  position: absolute;
+}
+.inflight-board .inset-0 {
+  inset: 0;
+}
+.inflight-board .overflow-hidden {
+  overflow: hidden;
+}
+.inflight-board .h-full {
+  height: 100%;
+}
+.inflight-board .w-full {
+  width: 100%;
+}
 .inflight-board .truncate {
   overflow: hidden;
   text-overflow: ellipsis;

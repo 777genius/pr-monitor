@@ -153,6 +153,9 @@ parsed.walkRules((rule) => {
     return;
   }
   rule.selector = rule.selector
+    // :scope is not a functional pseudo-class. Keep the host condition in :is()
+    // so the whole selector list remains valid and the board root gets its theme.
+    .replaceAll(":host(", ":scope:is(")
     .replace(/:(root|host)\b/g, ":scope")
     .replace(/(^|[\s,(>+~])(?:html|body)(?=[\s,.[#):>+~]|$)/g, "$1:scope");
 });
