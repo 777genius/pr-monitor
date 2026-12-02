@@ -11,7 +11,7 @@ export function historyPolicy(value: unknown): RepositoryBoardStageHistoryPolicy
   const jobNames = array(configured.jobNames).map((name) => string(name, 512));
   if (
     jobNames.length === 0 ||
-    jobNames.length > 20 ||
+    jobNames.length > 25 ||
     jobNames.some((name) => name.trim().length === 0)
   ) {
     throw new InvalidResponse();

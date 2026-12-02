@@ -125,6 +125,9 @@ await test("merged inventory correlates only exact default-branch push builds", 
   const mergeSha = merged.mergeCommit!.oid;
   const { graphql } = createReader({ closed: [merged] });
   const api = fixture((request) => {
+    if (request.path.includes("/actions/runs?event=push&branch=")) {
+      return ok({ workflow_runs: [] });
+    }
     if (request.path.includes("/actions/runs?")) {
       return ok({
         workflow_runs: [
@@ -282,7 +285,15 @@ await test("deployment reports require both host capability and explicit request
     ),
   );
   assert.ok(!withReports.value.issues.some((issue) => issue.code === "forbidden"));
-  assert.ok(api.calls.at(-1)?.path.endsWith("/pulls/3") === true);
+  const finalPrRead = api.calls.findLastIndex((call) => call.path.endsWith("/pulls/3"));
+  const deploymentRead = api.calls.findLastIndex((call) => call.path.includes("/deployments?"));
+  assert.ok(finalPrRead > deploymentRead);
+  assert.equal(
+    api.calls
+      .slice(finalPrRead + 1)
+      .every((call) => call.path.includes("/actions/runs?event=push&branch=")),
+    true,
+  );
   const again = await reader.repositoryBoard(request);
   assert.ok(again.ok);
   assert.equal(again.value.pullRequests[0]?.ci?.deployments, undefined);

@@ -2,6 +2,12 @@ import type {
   RepositoryBoardStageHistory,
   RepositoryBoardStageHistoryPolicy,
 } from "./stage-history.js";
+import type { RepositoryBoardShipping } from "./shipping.js";
+export type {
+  RepositoryBoardShipping,
+  RepositoryBoardShippingRun,
+  RepositoryBoardShippingDeployment,
+} from "./shipping.js";
 export type {
   RepositoryBoardStageHistory,
   RepositoryBoardStageHistoryPolicy,
@@ -291,15 +297,19 @@ export interface RepositoryBoardProductionObservation {
     readonly healthy: boolean | null;
     readonly observedAt: string;
   } | null;
-  readonly registry: {
-    readonly image: string;
-    readonly commit: string;
-    readonly tag: string | null;
-    readonly candidate: RepositoryBoardImageManifest | null;
-    readonly latest: RepositoryBoardImageManifest | null;
-    readonly commitMatch: "revision-matched" | "revision-mismatch" | "tag-only" | "unknown";
-    readonly relation: "same-digest" | "different-digest" | "unknown";
-  } | null;
+  readonly registry: RepositoryBoardRegistryObservation | null;
+  /** Additional configured images; the projection admits at most four distinct images in total. */
+  readonly registries?: readonly RepositoryBoardRegistryObservation[];
+}
+
+export interface RepositoryBoardRegistryObservation {
+  readonly image: string;
+  readonly commit: string;
+  readonly tag: string | null;
+  readonly candidate: RepositoryBoardImageManifest | null;
+  readonly latest: RepositoryBoardImageManifest | null;
+  readonly commitMatch: "revision-matched" | "revision-mismatch" | "tag-only" | "unknown";
+  readonly relation: "same-digest" | "different-digest" | "unknown";
 }
 
 export interface RepositoryBoardImageManifest {
@@ -311,6 +321,8 @@ export interface RepositoryBoardImageManifest {
 }
 
 export interface RepositoryBoardSnapshot {
+  /** Same-repository run, commit ancestry and deployment-job observations. */
+  readonly shipping?: RepositoryBoardShipping;
   readonly repository: RepositoryKey;
   readonly repositoryId: string;
   readonly defaultBranch: string | null;

@@ -596,10 +596,10 @@ index 0000000000000000000000000000000000000000..79ad219cb8fa26def11ec62d904a6210
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/index.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/index.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a9dcfd1329691ddb1c7c23eed0c75dce2c150b3a
+index 0000000000000000000000000000000000000000..06416052c2b2de8897cb34effbf5431d9a121919
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/index.ts
-@@ -0,0 +1,245 @@
+@@ -0,0 +1,246 @@
 +import {
 +  CALIBRATED_STAGES,
 +  calibration,
@@ -794,6 +794,7 @@ index 0000000000000000000000000000000000000000..a9dcfd1329691ddb1c7c23eed0c75dce
 +
 +export { projectRepositoryBoardToInflight } from "./repository-board-projection.js";
 +export { expireProductionObservation } from "./production-projection.js";
++export { repositoryBoardProductionCommit } from "./shipping-evidence.js";
 +
 +/** Stable run selection across refreshes. Legacy fixtures use a composite key; ambiguous keys are never opened. */
 +export function inflightSpanKey(span: import("./upstream/src/model.js").Span): string {
@@ -847,17 +848,19 @@ index 0000000000000000000000000000000000000000..a9dcfd1329691ddb1c7c23eed0c75dce
 +} from "./upstream/collector/accuracy-types.js";
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/production-projection.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/production-projection.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2c8756d8dec11e721e15a434809e227e710d1f0a
+index 0000000000000000000000000000000000000000..9deaa55d356edf96add2105c2ab0b029076fef88
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/production-projection.ts
-@@ -0,0 +1,255 @@
+@@ -0,0 +1,305 @@
 +import { hasText } from "./upstream/src/lib/text.js";
 +import type {
 +  RepositoryBoardProductionObservation,
 +  RepositoryBoardPullRequest,
 +  RepositoryBoardSnapshot,
++  RepositoryBoardRegistryObservation,
 +} from "../models/repository-board.js";
 +import type { ImageBuild, Pr, Registry, Snapshot } from "./upstream/src/model.js";
++import { includesMergedCommit, shippingRuns } from "./shipping-evidence.js";
 +
 +const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 +const MAX_AGE_MS = 120_000;
@@ -881,10 +884,26 @@ index 0000000000000000000000000000000000000000..2c8756d8dec11e721e15a434809e227e
 +
 +type ProductionState = NonNullable<Pr["productionEvidence"]>["state"];
 +
-+function healthStatus(source: RepositoryBoardProductionObservation, commit: string | null): string {
++function images(
++  source: RepositoryBoardProductionObservation,
++): RepositoryBoardRegistryObservation[] {
++  const unique = new Map<string, RepositoryBoardRegistryObservation>();
++  for (const image of [source.registry, ...(source.registries ?? []).slice(0, 4)]) {
++    if (image && hasText(image.image) && !unique.has(image.image) && unique.size < 4) {
++      unique.set(image.image, image);
++    }
++  }
++  return [...unique.values()];
++}
++
++function healthStatus(
++  source: RepositoryBoardProductionObservation,
++  commit: string | null,
++  image?: RepositoryBoardRegistryObservation,
++): string {
 +  const health = source.health;
 +  if (!health) {
-+    return source.registry?.latest ? "latest digest observed" : "registry unavailable";
++    return image?.latest ? "latest digest observed" : "registry unavailable";
 +  }
 +  if (!hasText(commit)) {
 +    return "health identity unavailable";
@@ -896,36 +915,55 @@ index 0000000000000000000000000000000000000000..2c8756d8dec11e721e15a434809e227e
 +      : "health unknown";
 +}
 +
++function imageRevisionMatches(
++  image: RepositoryBoardRegistryObservation | undefined,
++  commit: string | null,
++): boolean {
++  return (
++    !image ||
++    (image.commitMatch === "revision-matched" &&
++      image.commit === commit &&
++      image.candidate?.revision === commit &&
++      /^sha256:[a-f0-9]{64}$/.test(image.candidate.digest))
++  );
++}
++
 +function liveImage(
 +  source: RepositoryBoardProductionObservation,
 +  wall: number,
 +  commit: string | null,
 +): Registry["live"] {
 +  const health = source.health;
-+  const image = source.registry;
-+  if (!health && !image) {
++  const registryImages = images(source);
++  if (!health && !registryImages.length) {
 +    return [];
 +  }
-+  return [
-+    {
++  return (registryImages.length ? registryImages : [undefined]).map((image) => {
++    const bound = imageRevisionMatches(image, commit);
++    const imageHealth = bound ? health : null;
++    return {
 +      repo: image ? "ghcr.io/" + image.image : "environment:" + source.environment,
 +      kind: "generic",
 +      label: image?.image ?? source.environment,
-+      source: health ? "health" : "registry",
++      source: imageHealth ? "health" : "registry",
 +      observationOnly: true,
-+      observedAt: health?.observedAt ?? source.observedAt,
-+      commit,
-+      healthy: health && fresh(health.observedAt, wall) ? health.healthy : null,
-+      status: healthStatus(source, commit),
-+      tag: !health && image?.latest ? "latest" : null,
-+    },
-+  ];
++      observedAt: imageHealth?.observedAt ?? source.observedAt,
++      commit: imageHealth ? commit : null,
++      healthy:
++        imageHealth && hasText(commit) && fresh(imageHealth.observedAt, wall)
++          ? imageHealth.healthy
++          : null,
++      status: healthStatus({ ...source, health: imageHealth }, imageHealth ? commit : null, image),
++      tag: !imageHealth && image?.latest ? "latest" : null,
++    };
++  });
 +}
 +
 +function productionState(
 +  original: RepositoryBoardPullRequest,
 +  source: RepositoryBoardProductionObservation,
 +  commit: string | null,
++  board: RepositoryBoardSnapshot,
 +): ProductionState {
 +  const health = source.health;
 +  const mergeTime = hasText(original.mergedAt) ? Date.parse(original.mergedAt) : NaN;
@@ -939,26 +977,35 @@ index 0000000000000000000000000000000000000000..2c8756d8dec11e721e15a434809e227e
 +  ) {
 +    return "unknown";
 +  }
-+  if (commit !== original.mergeCommitSha) {
++  if (
++    commit !== original.mergeCommitSha &&
++    !shippingRuns(board).some(
++      (item) => item.run.headSha === commit && includesMergedCommit(item, original, board),
++    )
++  ) {
 +    return "different-commit";
 +  }
 +  return health.healthy ? "observed-live" : "unhealthy";
 +}
 +
 +function observationState(
-+  image: NonNullable<RepositoryBoardProductionObservation["registry"]>,
++  image: RepositoryBoardRegistryObservation,
 +  expected: string,
 +  state: ProductionState,
++  commit: string | null,
 +): NonNullable<ImageBuild["observationState"]> {
 +  const revisionMatched =
 +    image.commitMatch === "revision-matched" && image.candidate?.revision === expected;
 +  if (!revisionMatched && image.commitMatch === "revision-mismatch") {
 +    return "unknown";
 +  }
-+  if (revisionMatched && state === "observed-live") {
++  if (revisionMatched && state === "observed-live" && commit === expected) {
 +    return "live";
 +  }
-+  if (revisionMatched && state === "different-commit") {
++  if (
++    revisionMatched &&
++    (state === "different-commit" || (state === "observed-live" && commit !== expected))
++  ) {
 +    return "not-current";
 +  }
 +  if (image.relation === "same-digest") {
@@ -968,16 +1015,16 @@ index 0000000000000000000000000000000000000000..2c8756d8dec11e721e15a434809e227e
 +}
 +
 +function projectBuild(
-+  source: RepositoryBoardProductionObservation,
++  image: RepositoryBoardRegistryObservation,
 +  expected: string,
 +  state: ProductionState,
++  commit: string | null,
 +): ImageBuild[] {
-+  const image = source.registry;
-+  const build = image?.commit === expected ? image.candidate : null;
-+  if (!build || !hasText(image?.tag) || !/^sha256:[a-f0-9]{64}$/.test(build.digest)) {
++  const build = image.commit === expected ? image.candidate : null;
++  if (!build || !hasText(image.tag) || !/^sha256:[a-f0-9]{64}$/.test(build.digest)) {
 +    return [];
 +  }
-+  const observed = observationState(image, expected, state);
++  const observed = observationState(image, expected, state, commit);
 +  return [
 +    {
 +      repo: "ghcr.io/" + image.image,
@@ -998,14 +1045,18 @@ index 0000000000000000000000000000000000000000..2c8756d8dec11e721e15a434809e227e
 +  pr: Pr,
 +  original: RepositoryBoardPullRequest,
 +  source: RepositoryBoardProductionObservation,
-+  commit: string | null,
++  observation: { readonly commit: string | null; readonly board: RepositoryBoardSnapshot },
 +): ImageBuild[] {
-+  const expected = original.mergeCommitSha!;
++  const { commit, board } = observation;
++  const expected = pr.shippedBy?.sha ?? original.mergeCommitSha!;
 +  const health = source.health;
-+  const image = source.registry;
-+  const build = image?.commit === expected ? image.candidate : null;
-+  const buildKey = build && hasText(image?.tag) ? expected : null;
-+  const state = productionState(original, source, commit);
++  const registryImages = images(source);
++  const buildKey = registryImages.some(
++    (image) => image.commit === expected && image.candidate !== null && hasText(image.tag),
++  )
++    ? expected
++    : null;
++  const state = productionState(original, source, commit, board);
 +  pr.productionEvidence = {
 +    environment: source.environment,
 +    commit,
@@ -1016,10 +1067,10 @@ index 0000000000000000000000000000000000000000..2c8756d8dec11e721e15a434809e227e
 +  if (pr.evidenceCoverage) {
 +    pr.evidenceCoverage.production = "partial";
 +  }
-+  return projectBuild(source, expected, state);
++  return registryImages.flatMap((image) => projectBuild(image, expected, state, commit));
 +}
 +
-+/** Admit only the selected target and an exact merge commit. No ancestry or live time is inferred. */
++/** Admit the selected target's exact commit or a provider-proven included merge. No live time is inferred. */
 +export function projectProduction(board: RepositoryBoardSnapshot, prs: Pr[]): Registry {
 +  const registry: Registry = { builds: {}, live: [], readAt: board.generatedAt };
 +  const source = board.production;
@@ -1042,9 +1093,9 @@ index 0000000000000000000000000000000000000000..2c8756d8dec11e721e15a434809e227e
 +    ) {
 +      continue;
 +    }
-+    const builds = projectRowProduction(pr, original, source, commit);
++    const builds = projectRowProduction(pr, original, source, { commit, board });
 +    if (builds.length > 0) {
-+      registry.builds[original.mergeCommitSha] = builds;
++      registry.builds[pr.shippedBy?.sha ?? original.mergeCommitSha] = builds;
 +    }
 +  }
 +  return registry;
@@ -1818,10 +1869,10 @@ index 0000000000000000000000000000000000000000..283da1ce9e410448adf56cd9cf82e972
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-projection.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-projection.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..45bbddec321282507f81763a2f13912fea430365
+index 0000000000000000000000000000000000000000..683a8a28f186c19985d50582c73c11ff10e3539b
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-projection.ts
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,71 @@
 +import { mapPullRequest } from "./repository-board-row.js";
 +import { projectStacks } from "./repository-board-stacks.js";
 +import {
@@ -1832,6 +1883,7 @@ index 0000000000000000000000000000000000000000..45bbddec321282507f81763a2f13912f
 +import { projectLocalSessions } from "./repository-board-sessions.js";
 +import type { RepositoryBoardSnapshot } from "../models/repository-board.js";
 +import { projectProduction } from "./production-projection.js";
++import { projectShipping } from "./shipping-projection.js";
 +import { projectStageHistory } from "./stage-history-projection.js";
 +import { applyHistory } from "./calibration-projection.js";
 +import type { Snapshot as InflightSnapshot } from "./upstream/src/model.js";
@@ -1852,6 +1904,7 @@ index 0000000000000000000000000000000000000000..45bbddec321282507f81763a2f13912f
 +  const partial = providerCoverage.some((value) => value !== "complete") || board.issues.length > 0;
 +  const prs = board.pullRequests.map((pr) => mapPullRequest(pr, board));
 +  projectStacks(board, prs);
++  projectShipping(board, prs);
 +  const sessions = projectLocalSessions(board, prs);
 +  const registry = projectProduction(board, prs);
 +  const history = projectStageHistory(board);
@@ -2855,6 +2908,593 @@ index 0000000000000000000000000000000000000000..5e908c1c951f45421714df77d2d27aaa
 +    kind: pr.state === "merged" ? "verify" : "checks",
 +  }));
 +}
+diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-evidence.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-evidence.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..363102de53da9ebf327102aacc044720f0ba852a
+--- /dev/null
++++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-evidence.ts
+@@ -0,0 +1,234 @@
++import type {
++  RepositoryBoardPullRequest,
++  RepositoryBoardShippingDeployment,
++  RepositoryBoardShippingRun,
++  RepositoryBoardSnapshot,
++} from "../models/repository-board.js";
++import { hasText } from "./upstream/src/lib/text.js";
++
++const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
++
++function positiveId(value: number): boolean {
++  return Number.isSafeInteger(value) && value > 0;
++}
++
++function boundRun(item: RepositoryBoardShippingRun, board: RepositoryBoardSnapshot): boolean {
++  const run = item.run;
++  return (
++    run.repositoryId === board.repositoryId &&
++    run.headRepositoryId === board.repositoryId &&
++    run.event === "push" &&
++    run.headBranch === board.defaultBranch &&
++    hasText(run.nodeId) &&
++    SHA.test(run.headSha) &&
++    positiveId(run.id) &&
++    positiveId(run.workflowId) &&
++    positiveId(run.attempt) &&
++    Number.isFinite(Date.parse(run.createdAt)) &&
++    Date.parse(run.createdAt) <= Date.parse(board.generatedAt)
++  );
++}
++
++function boundHistory(item: RepositoryBoardShippingRun, repositoryId: string): boolean {
++  const { run, commitHistory } = item;
++  return (
++    commitHistory.repositoryId === repositoryId &&
++    commitHistory.headSha === run.headSha &&
++    commitHistory.coverage !== "unavailable" &&
++    commitHistory.commits.length <= 100 &&
++    commitHistory.commits.includes(run.headSha) &&
++    commitHistory.commits.every((sha) => SHA.test(sha))
++  );
++}
++
++/** Shared admission for timeline, production and observed-outcome scoring. */
++export function shippingRuns(board: RepositoryBoardSnapshot): RepositoryBoardShippingRun[] {
++  const source = board.shipping;
++  const now = Date.parse(board.generatedAt);
++  if (
++    !source ||
++    source.repositoryId !== board.repositoryId ||
++    source.defaultBranch !== board.defaultBranch ||
++    source.coverage === "unavailable" ||
++    !Number.isFinite(Date.parse(source.observedAt)) ||
++    Date.parse(source.observedAt) > now ||
++    now - Date.parse(source.observedAt) > 120_000 ||
++    source.runs.length > 4
++  ) {
++    return [];
++  }
++  const latest = new Map<number, RepositoryBoardShippingRun>();
++  for (const item of source.runs) {
++    const { run } = item;
++    if (!boundRun(item, board) || !boundHistory(item, board.repositoryId)) {
++      continue;
++    }
++    const prior = latest.get(run.id);
++    if (!prior || prior.run.attempt < run.attempt) {
++      latest.set(run.id, item);
++    }
++  }
++  return [...latest.values()];
++}
++
++export function includesMergedCommit(
++  item: RepositoryBoardShippingRun,
++  pr: RepositoryBoardPullRequest,
++  board: RepositoryBoardSnapshot,
++): boolean {
++  return (
++    pr.state === "merged" &&
++    pr.baseBranch === board.defaultBranch &&
++    hasText(pr.mergeCommitSha) &&
++    SHA.test(pr.mergeCommitSha) &&
++    hasText(pr.mergedAt) &&
++    Date.parse(item.run.createdAt) >= Date.parse(pr.mergedAt) &&
++    item.commitHistory.commits.includes(pr.mergeCommitSha)
++  );
++}
++
++export function shippingTargetDeployments(item: RepositoryBoardShippingRun, environment: string) {
++  const run = item.run;
++  return item.deployments.filter(
++    (deployment) =>
++      deployment.repositoryId === run.repositoryId &&
++      deployment.sha === run.headSha &&
++      deployment.environment === environment &&
++      run.jobs.some((job) => job.id === deployment.jobId),
++  );
++}
++
++/** Select actual target evidence; replacement needs the same workflow and positive immutable ancestry. */
++export function selectShippingRun(
++  board: RepositoryBoardSnapshot,
++  pr: RepositoryBoardPullRequest,
++  environment = board.production?.environment,
++) {
++  const candidates = shippingRuns(board).filter((item) => includesMergedCommit(item, pr, board));
++  const policy = board.shipping?.policy.deployment;
++  const deployed = hasText(environment)
++    ? candidates.filter((item) => shippingTargetDeployments(item, environment).length > 0)
++    : [];
++  const workflowIds = new Set(
++    (deployed.length ? deployed : candidates).map(({ run }) => run.workflowId),
++  );
++  const workflowId =
++    policy?.workflowId ?? (workflowIds.size === 1 ? [...workflowIds][0] : undefined);
++  if (workflowId === undefined) {
++    return null;
++  }
++  const ordered = candidates
++    .filter(({ run }) => run.workflowId === workflowId)
++    .toSorted(
++      (a, b) => Date.parse(a.run.createdAt) - Date.parse(b.run.createdAt) || a.run.id - b.run.id,
++    );
++  const first = ordered.find(({ run }) => run.headSha === pr.mergeCommitSha) ?? ordered[0];
++  // A successful build without the selected target must not hide a later actual deployment.
++  // Positive target evidence still cannot replace an earlier deployment of this merge.
++  const own =
++    first && hasText(environment) && shippingTargetDeployments(first, environment).length === 0
++      ? (ordered.find((item) => shippingTargetDeployments(item, environment).length > 0) ?? first)
++      : first;
++  if (!own) {
++    return null;
++  }
++  const replacements = ordered.filter(
++    (item) =>
++      item.run.id !== own.run.id &&
++      item.run.conclusion !== "cancelled" &&
++      Date.parse(item.run.createdAt) > Date.parse(own.run.createdAt) &&
++      item.commitHistory.commits.includes(own.run.headSha),
++  );
++  const targetedReplacement = hasText(environment)
++    ? replacements.find((item) => shippingTargetDeployments(item, environment).length > 0)
++    : undefined;
++  const selected =
++    own.run.conclusion === "cancelled" ? (targetedReplacement ?? replacements[0] ?? own) : own;
++  const selectedTarget =
++    hasText(environment) && shippingTargetDeployments(selected, environment).length > 0;
++  const superseded = ordered.filter(
++    (item) =>
++      item.run.id !== selected.run.id &&
++      (item.run.conclusion === "cancelled" ||
++        (selectedTarget &&
++          hasText(environment) &&
++          shippingTargetDeployments(item, environment).length === 0)) &&
++      Date.parse(item.run.createdAt) < Date.parse(selected.run.createdAt) &&
++      selected.commitHistory.commits.includes(item.run.headSha),
++  );
++  return { selected, superseded };
++}
++
++/** Native registry reads use the same selected shipper as the board; a missing proof retains the exact merge SHA. */
++export function repositoryBoardProductionCommit(
++  board: RepositoryBoardSnapshot,
++  environment?: string,
++): string | null {
++  const pr = board.pullRequests
++    .filter(
++      (item) =>
++        item.state === "merged" &&
++        item.baseBranch === board.defaultBranch &&
++        hasText(item.mergeCommitSha) &&
++        SHA.test(item.mergeCommitSha),
++    )
++    .toSorted(
++      (a, b) => Date.parse(b.mergedAt ?? "") - Date.parse(a.mergedAt ?? "") || b.number - a.number,
++    )[0];
++  return pr
++    ? (selectShippingRun(board, pr, environment)?.selected.run.headSha ?? pr.mergeCommitSha)
++    : null;
++}
++
++/** Reject reports that predate their exact job; a successful status may precede the job's final cleanup. */
++export function shippingDeploymentTime(
++  deployment: RepositoryBoardShippingDeployment,
++  item: RepositoryBoardShippingRun,
++  wall: number,
++): number | null {
++  const jobs = item.run.jobs.filter((job) => job.id === deployment.jobId);
++  const start = Date.parse(jobs[0]?.startedAt ?? "");
++  const reported = Date.parse(deployment.observedAt ?? "");
++  return jobs.length === 1 &&
++    Number.isFinite(start) &&
++    Number.isFinite(reported) &&
++    start >= Date.parse(item.run.createdAt) &&
++    reported >= start &&
++    reported <= wall
++    ? reported
++    : null;
++}
++
++/** A successful target report is an actual outcome, not a claim that this deployment remains live. */
++export function shippingDeploymentAt(
++  board: RepositoryBoardSnapshot,
++  pr: RepositoryBoardPullRequest,
++  environment: string,
++): number | null {
++  const selected = selectShippingRun(board, pr, environment)?.selected;
++  if (!selected || selected.run.jobsCoverage !== "complete") {
++    return null;
++  }
++  const deployments = shippingTargetDeployments(selected, environment);
++  if (
++    !deployments.length ||
++    deployments.some(
++      (deployment) =>
++        deployment.state !== "success" ||
++        shippingDeploymentTime(deployment, selected, Date.parse(board.generatedAt)) === null ||
++        !selected.run.jobs.some(
++          (job) =>
++            job.id === deployment.jobId &&
++            job.status === "completed" &&
++            job.conclusion === "success" &&
++            hasText(job.completedAt) &&
++            hasText(job.startedAt) &&
++            Date.parse(job.completedAt) >= Date.parse(job.startedAt) &&
++            Date.parse(job.completedAt) <= Date.parse(board.generatedAt),
++        ),
++    )
++  ) {
++    return null;
++  }
++  return Math.max(...deployments.map((deployment) => Date.parse(deployment.observedAt!)));
++}
+diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-projection.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-projection.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..30679ac112c6fab60a76c9747424d9423e52c2f4
+--- /dev/null
++++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-projection.ts
+@@ -0,0 +1,156 @@
++import type {
++  RepositoryBoardPullRequest,
++  RepositoryBoardShippingRun,
++  RepositoryBoardSnapshot,
++} from "../models/repository-board.js";
++import type { Pr, Span } from "./upstream/src/model.js";
++import { selectShippingRun } from "./shipping-evidence.js";
++import { shippingSpans } from "./shipping-span.js";
++import { projectRunSpan } from "./repository-board-span.js";
++import { outcome } from "./workflow-timing.js";
++import { hasText } from "./upstream/src/lib/text.js";
++
++type ShippingSelection = NonNullable<ReturnType<typeof selectShippingRun>>;
++type ShippingRun = RepositoryBoardShippingRun["run"];
++interface ShippingProjection {
++  readonly selected: RepositoryBoardShippingRun;
++  readonly prior: readonly ShippingRun[];
++}
++
++function runKey(repositoryId: string, run: ShippingRun): string {
++  return JSON.stringify([repositoryId, run.workflowId, run.id, run.attempt, run.headSha]);
++}
++
++function historicalRuns(
++  source: RepositoryBoardPullRequest,
++  selection: ShippingSelection,
++): ShippingRun[] {
++  const selected = selection.selected.run;
++  const previous = source.ci?.stale === true ? [] : (source.ci?.runs ?? []);
++  const olderAttempts = previous.filter(
++    (run) =>
++      run.repositoryId === selected.repositoryId &&
++      run.headRepositoryId === selected.headRepositoryId &&
++      run.id === selected.id &&
++      run.workflowId === selected.workflowId &&
++      run.headSha === selected.headSha &&
++      Number.isSafeInteger(run.attempt) &&
++      run.attempt > 0 &&
++      run.attempt < selected.attempt,
++  );
++  const prior = [...selection.superseded.map((item) => item.run), ...olderAttempts];
++  return [...new Map(prior.map((run) => [runKey(selected.repositoryId!, run), run])).values()];
++}
++
++function projectSpans(
++  pr: Pr,
++  selection: ShippingProjection,
++  board: RepositoryBoardSnapshot,
++): Span[] {
++  const superseded = new Set(selection.prior.map((run) => run.url));
++  const spans = new Map<string, Span>();
++  for (const span of pr.spans) {
++    if (hasText(span.id)) {
++      spans.set(
++        span.id,
++        hasText(span.url) && superseded.has(span.url) ? { ...span, current: false } : span,
++      );
++    }
++  }
++  const extra = [
++    ...selection.prior.flatMap((run) => {
++      const span = projectRunSpan(run, board, { kind: "verify", current: false });
++      return span ? [span] : [];
++    }),
++    ...shippingSpans(selection.selected, board),
++  ];
++  for (const span of extra) {
++    if (hasText(span.id)) {
++      spans.set(span.id, span);
++    }
++  }
++  pr.spans = [...pr.spans.filter((span) => !hasText(span.id)), ...spans.values()].toSorted(
++    (a, b) => Date.parse(a.start) - Date.parse(b.start),
++  );
++  return extra;
++}
++
++function projectReports(
++  pr: Pr,
++  selection: ShippingProjection,
++  board: RepositoryBoardSnapshot,
++): void {
++  const run = selection.selected.run;
++  const key = runKey(board.repositoryId, run);
++  const retired = new Set(selection.prior.map((item) => runKey(board.repositoryId, item)));
++  pr.workflowReports = [
++    ...(pr.workflowReports ?? []).filter(
++      (report) => report.key !== key && !retired.has(report.key),
++    ),
++    {
++      key,
++      kind: "verify",
++      label: run.name,
++      status: run.status,
++      conclusion: run.conclusion,
++      url: run.url,
++    },
++  ];
++  if (pr.evidenceCoverage) {
++    pr.evidenceCoverage.production = "partial";
++  }
++}
++
++function projectDeploymentMarker(pr: Pr, spans: readonly Span[]): void {
++  const deployed = spans.find(
++    (span) =>
++      span.current === true &&
++      span.kind === "deploy" &&
++      span.outcome === "success" &&
++      hasText(span.end),
++  );
++  if (deployed && hasText(deployed.end)) {
++    pr.markers = [
++      ...pr.markers,
++      {
++        kind: "deployed" as const,
++        at: deployed.end,
++        label: "Deployment completed; live state is observed separately",
++        ok: true,
++      },
++    ].toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at));
++  }
++}
++
++/** Preserve the upstream shared-shipper model, replacing temporal guesses with admitted immutable relations. */
++export function projectShipping(board: RepositoryBoardSnapshot, prs: Pr[]): void {
++  const linked = new Map<string, Pr[]>();
++  for (const source of board.pullRequests) {
++    const pr = prs.find((item) => item.number === source.number);
++    const selection = selectShippingRun(board, source);
++    if (!pr || !selection) {
++      continue;
++    }
++    const run = selection.selected.run;
++    const result = outcome(run.status, run.conclusion);
++    if (!result) {
++      continue;
++    }
++    const key = runKey(board.repositoryId, run);
++    pr.shippedBy = { runId: run.id, sha: run.headSha, url: run.url, withPrs: [], outcome: result };
++    const group = linked.get(key) ?? [];
++    group.push(pr);
++    linked.set(key, group);
++    const projection = { selected: selection.selected, prior: historicalRuns(source, selection) };
++    projectReports(pr, projection, board);
++    projectDeploymentMarker(pr, projectSpans(pr, projection, board));
++  }
++  for (const group of linked.values()) {
++    for (const pr of group) {
++      pr.shippedBy!.withPrs = group
++        .filter((other) => other.number !== pr.number)
++        .map((other) => other.number)
++        .toSorted((a, b) => a - b);
++    }
++  }
++}
+diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-span.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-span.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..364c9add6cf9616d1ec24878cc5c81c9c64c611a
+--- /dev/null
++++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-span.ts
+@@ -0,0 +1,179 @@
++import type {
++  RepositoryBoardShippingRun,
++  RepositoryBoardSnapshot,
++} from "../models/repository-board.js";
++import type { Outcome, Span } from "./upstream/src/model.js";
++import { projectRunSpan } from "./repository-board-span.js";
++import { projectLane } from "./workflow-timing.js";
++import { hasText } from "./upstream/src/lib/text.js";
++import { shippingDeploymentTime, shippingTargetDeployments } from "./shipping-evidence.js";
++
++function combined(outcomes: readonly Outcome[]): Outcome {
++  return outcomes.includes("failure")
++    ? "failure"
++    : outcomes.includes("running") || outcomes.includes("queued")
++      ? "running"
++      : outcomes.includes("cancelled")
++        ? "cancelled"
++        : "success";
++}
++
++function deploymentSelection(item: RepositoryBoardShippingRun, board: RepositoryBoardSnapshot) {
++  const policy = board.shipping?.policy.deployment;
++  const target = board.production?.environment;
++  const reports = hasText(target) ? shippingTargetDeployments(item, target) : [];
++  if (reports.length) {
++    return {
++      jobs: item.run.jobs.filter((job) => reports.some((report) => report.jobId === job.id)),
++      reports,
++    };
++  }
++  if (
++    !policy ||
++    policy.workflowId !== item.run.workflowId ||
++    policy.jobNames.length === 0 ||
++    policy.jobNames.length > 25
++  ) {
++    return null;
++  }
++  const jobs = item.run.jobs.filter((job) => policy.jobNames.includes(job.name));
++  return policy.jobNames.every((name) => jobs.filter((job) => job.name === name).length === 1)
++    ? { jobs, reports: [] }
++    : null;
++}
++
++function reportedOutcome(states: readonly string[]): Outcome | null {
++  if (states.some((state) => state === "failure" || state === "error")) {
++    return "failure";
++  }
++  if (states.some((state) => state === "inactive")) {
++    return "cancelled";
++  }
++  if (states.every((state) => ["success", "pending", "queued", "in_progress"].includes(state))) {
++    return states.every((state) => state === "success") ? "success" : "running";
++  }
++  return null;
++}
++
++type DeploymentSelection = NonNullable<ReturnType<typeof deploymentSelection>>;
++
++function deploymentGeometry(
++  item: RepositoryBoardShippingRun,
++  selected: DeploymentSelection,
++  full: Span,
++  wall: number,
++) {
++  const lanes = selected.jobs.flatMap((job) => projectLane(job, wall));
++  if (
++    lanes.length !== selected.jobs.length ||
++    lanes.some((lane) => Date.parse(lane.start) < Date.parse(full.start))
++  ) {
++    return null;
++  }
++  const reportState = selected.reports.length
++    ? reportedOutcome(selected.reports.map((report) => report.state))
++    : undefined;
++  if (
++    reportState === null ||
++    selected.reports.some((report) => shippingDeploymentTime(report, item, wall) === null)
++  ) {
++    return null;
++  }
++  const state = combined([
++    ...lanes.map((lane) => lane.outcome),
++    ...(reportState ? [reportState] : []),
++  ]);
++  const start = new Date(Math.min(...lanes.map((lane) => Date.parse(lane.start)))).toISOString();
++  const ended =
++    state !== "running" && state !== "queued" && lanes.every((lane) => hasText(lane.end));
++  const end = ended
++    ? new Date(
++        Math.max(
++          ...lanes.map((lane) => Date.parse(lane.end!)),
++          ...selected.reports.map((report) => Date.parse(report.observedAt!)),
++        ),
++      ).toISOString()
++    : null;
++  return { start, end, outcome: state, lanes };
++}
++
++function verificationSpan(
++  item: RepositoryBoardShippingRun,
++  selected: DeploymentSelection,
++  full: Span,
++  deploymentStart: string,
++): Span | null {
++  const lanes = (full.lanes ?? []).filter(
++    (lane) => !selected.jobs.some((job) => String(job.id) === lane.id),
++  );
++  const jobs = item.run.jobs.filter(
++    (job) =>
++      !selected.jobs.some((selectedJob) => selectedJob.id === job.id) &&
++      job.conclusion !== "skipped",
++  );
++  // A queued job without a start has no lane, but remains unfinished verification.
++  if (lanes.length !== jobs.length) {
++    return null;
++  }
++  const state = lanes.length ? combined(lanes.map((lane) => lane.outcome)) : "success";
++  const end = lanes.length
++    ? lanes.every((lane) => hasText(lane.end))
++      ? new Date(Math.max(...lanes.map((lane) => Date.parse(lane.end!)))).toISOString()
++      : null
++    : deploymentStart;
++  return {
++    ...full,
++    end,
++    outcome: state,
++    lanes,
++    workflow: null,
++    historyKey: null,
++    trainingEligible: false,
++  };
++}
++
++/** Split only explicitly configured jobs or exact provider job→deployment relations; never a generic green run. */
++export function shippingSpans(
++  item: RepositoryBoardShippingRun,
++  board: RepositoryBoardSnapshot,
++): Span[] {
++  const full = projectRunSpan(item.run, board, { kind: "verify", current: true });
++  if (!full) {
++    return [];
++  }
++  const selected = deploymentSelection(item, board);
++  if (
++    !selected ||
++    item.run.jobsCoverage !== "complete" ||
++    selected.jobs.length === 0 ||
++    selected.jobs.some((job) => job.conclusion === "skipped")
++  ) {
++    return [full];
++  }
++  const deploy = deploymentGeometry(item, selected, full, Date.parse(board.generatedAt));
++  const verify = deploy ? verificationSpan(item, selected, full, deploy.start) : null;
++  if (!deploy || !verify) {
++    return [full];
++  }
++  return [
++    verify,
++    {
++      ...full,
++      ...deploy,
++      id: JSON.stringify([
++        board.repositoryId,
++        item.run.workflowId,
++        item.run.id,
++        item.run.attempt,
++        item.run.headSha,
++        "deploy",
++      ]),
++      kind: "deploy",
++      label: "Deploy",
++      // Deployment timing is a separate stage; never reuse a whole-workflow DAG/cohort.
++      workflow: null,
++      historyKey: null,
++      trainingEligible: false,
++    },
++  ];
++}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts
 index bc95f1866b401492439d46bbc7a184fa4857eeda..7ae39f494df43e4178e5e7628c3eb1d619e7893e 100644
 --- a/packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts
@@ -3094,13 +3734,14 @@ index bc95f1866b401492439d46bbc7a184fa4857eeda..7ae39f494df43e4178e5e7628c3eb1d6
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-evidence.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-evidence.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e808bd74c24813d8d5416e086ba760aa4afa093
+index 0000000000000000000000000000000000000000..a82516d46f30af73494fcdf53ed5a9018b8ff83e
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-evidence.ts
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,140 @@
 +import type { RepositoryBoardPullRequest } from "../../../models/repository-board.js";
 +import { expireProductionObservation } from "../../production-projection.js";
 +import { projectRepositoryBoardToInflight } from "../../repository-board-projection.js";
++import { selectShippingRun, shippingDeploymentAt } from "../../shipping-evidence.js";
 +import { hasText } from "../src/lib/text.js";
 +import type { Pr, Snapshot } from "../src/model.js";
 +import { ACCURACY_ALGORITHM, GITHUB_STALE_MS } from "./accuracy-types.js";
@@ -3172,12 +3813,18 @@ index 0000000000000000000000000000000000000000..5e808bd74c24813d8d5416e086ba760a
 +  projection: AccuracyProjection,
 +): number | "pending" {
 +  const target = projection.frame.target;
-+  if (
-+    !target ||
-+    source.state !== "merged" ||
-+    !hasText(source.mergeCommitSha) ||
-+    source.ci?.stale === true
-+  ) {
++  if (!target || source.state !== "merged" || !hasText(source.mergeCommitSha)) {
++    return "pending";
++  }
++  const shippedAt = shippingDeploymentAt(projection.frame.board, source, target.environment);
++  if (shippedAt !== null && shippedAt >= estimate.at && shippedAt <= projection.now) {
++    return shippedAt;
++  }
++  const shipper = selectShippingRun(projection.frame.board, source, target.environment)?.selected;
++  if (shipper && shipper.run.headSha !== source.mergeCommitSha) {
++    return "pending";
++  }
++  if (source.ci?.stale === true) {
 +    return "pending";
 +  }
 +  const matches = (source.ci?.deployments?.items ?? []).filter(
@@ -3224,7 +3871,7 @@ index 0000000000000000000000000000000000000000..5e808bd74c24813d8d5416e086ba760a
 +  if (invalidated(estimate, source, pr)) {
 +    return "void";
 +  }
-+  if (source.ci?.stale === true) {
++  if (source.ci?.stale === true && estimate.kind === "checks") {
 +    return "pending";
 +  }
 +  return estimate.kind === "checks"
@@ -6677,10 +7324,10 @@ index 0000000000000000000000000000000000000000..da59f472dcb35de6c17fff561690ebd3
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-production.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-production.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..144bba8619ee681f18eaaec08a7752c69c41fcf1
+index 0000000000000000000000000000000000000000..c2ac756f6b96f62c580f6b81338de58457eff218
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-production.ts
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,196 @@
 +import { hasText } from "./text.js";
 +import type { Pr } from "../model.js";
 +import type { StatusFacts, StatusValue } from "./status-context.js";
@@ -6697,14 +7344,21 @@ index 0000000000000000000000000000000000000000..144bba8619ee681f18eaaec08a7752c6
 +        ?.filter((item) => item.environment === production.environment)
 +        .toSorted((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || b.id - a.id)[0]
 +    : undefined;
-+  if (report?.state === "success") {
++  const deployed = pr.spans.some(
++    (span) =>
++      span.kind === "deploy" &&
++      span.current === true &&
++      span.outcome === "success" &&
++      hasText(span.end),
++  );
++  if (report?.state === "success" || deployed) {
 +    return {
 +      kind: "merged",
-+      text: "Deployment reported",
++      text: report?.state === "success" ? "Deployment reported" : "Deployment completed",
 +      fact:
 +        production?.state === "different-commit"
 +          ? "selected target reports a different commit"
-+          : "GitHub reports success; live state unknown",
++          : "Deployment completed; live state unknown",
 +      next: null,
 +      tone: "muted",
 +    };
@@ -6729,6 +7383,21 @@ index 0000000000000000000000000000000000000000..144bba8619ee681f18eaaec08a7752c6
 +  };
 +}
 +
++function failedDeploymentStatus(pr: Pr): StatusValue | null {
++  const failed = pr.spans.findLast(
++    (span) => span.kind === "deploy" && span.current === true && span.outcome === "failure",
++  );
++  return failed
++    ? {
++        kind: "failed",
++        text: "Deployment failed",
++        fact: failed.label,
++        next: "check deployment",
++        tone: "danger",
++      }
++    : null;
++}
++
 +function partialProductionStatus(pr: Pr, context: StatusFacts): StatusValue {
 +  const production = pr.productionEvidence;
 +  const { live } = context;
@@ -6741,6 +7410,10 @@ index 0000000000000000000000000000000000000000..144bba8619ee681f18eaaec08a7752c6
 +      next: null,
 +      tone: "attention",
 +    };
++  }
++  const deployFailed = failedDeploymentStatus(pr);
++  if (deployFailed) {
++    return deployFailed;
 +  }
 +  const failed = pr.spans.findLast(
 +    (span) => span.kind === "verify" && span.current === true && span.outcome === "failure",
@@ -6758,6 +7431,15 @@ index 0000000000000000000000000000000000000000..144bba8619ee681f18eaaec08a7752c6
 +      fact: failed?.label ?? reportedFailure?.label ?? null,
 +      next: "fix default-branch CI",
 +      tone: "danger",
++    };
++  }
++  if (live?.kind === "deploy") {
++    return {
++      kind: "deploying",
++      text: "Deploying",
++      fact: "selected deployment; live state unverified",
++      next: null,
++      tone: "ship",
 +    };
 +  }
 +  if (live?.kind === "verify") {
@@ -11038,15 +11720,23 @@ index 0000000000000000000000000000000000000000..fe818f9c01ea8a664cc74714e09373e5
 +  );
 +}
 diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages/react/src/features/inflight/components/Text.tsx
-index 00d72553f12501b9b5cd67530620c645617d3e52..149dcaa36897783bb5a6389ec944a22c7de13690 100644
+index 00d72553f12501b9b5cd67530620c645617d3e52..1ac1aba2d09fb0e26bb820fdb1b67203a071b647 100644
 --- a/packages/react/src/features/inflight/components/Text.tsx
 +++ b/packages/react/src/features/inflight/components/Text.tsx
-@@ -1,13 +1,18 @@
+@@ -1,13 +1,25 @@
  import { Tooltip } from "@heroui/react";
- import { type ComponentProps, type PointerEvent, type ReactNode, useState } from "react";
+-import { type ComponentProps, type PointerEvent, type ReactNode, useState } from "react";
 -import { usePrUrl } from "../lib/context.ts";
 -import { tokens } from "../lib/text.ts";
 -import { TextTip } from "./Tips.tsx";
++import {
++  type ComponentProps,
++  type PointerEvent,
++  type ReactNode,
++  useId,
++  useLayoutEffect,
++  useState,
++} from "react";
 +import { useOpenUrl, usePrUrl } from "../lib/context.js";
 +import { tokens } from "../lib/text.js";
 +import { TextTip } from "./Tips.js";
@@ -11064,7 +11754,36 @@ index 00d72553f12501b9b5cd67530620c645617d3e52..149dcaa36897783bb5a6389ec944a22c
    return (
      <Tooltip delay={200} closeDelay={0} isDisabled={disabled}>
        <Tooltip.Trigger {...trigger}>{children}</Tooltip.Trigger>
-@@ -26,7 +31,9 @@ export function Truncate({ text, className = "" }: { text: string; className?: s
+@@ -18,15 +30,37 @@ export function Hint({ content, children, disabled = false, ...trigger }: Trigge
+   );
+ }
+ 
+-/** Single-line text that shows its full content on hover whenever it had to be cut. */
++/** Single-line text that reveals its full content on pointer or keyboard focus when cut. */
+ export function Truncate({ text, className = "" }: { text: string; className?: string }) {
++  const id = useId();
+   const [cut, setCut] = useState(false);
++  useLayoutEffect(() => {
++    // HeroUI owns the trigger ref used for focus and positioning; preserve that ref.
++    const element = document.getElementById(id);
++    if (element === null) {
++      return;
++    }
++    const measure = () => {
++      setCut(element.scrollWidth > element.clientWidth);
++    };
++    measure();
++    const observer = new ResizeObserver(measure);
++    observer.observe(element);
++    element.ownerDocument.fonts.addEventListener("loadingdone", measure);
++    return () => {
++      observer.disconnect();
++      element.ownerDocument.fonts.removeEventListener("loadingdone", measure);
++    };
++  }, [id, text, className]);
+   return (
+     <Hint
++      id={id}
        content={<TextTip text={text} />}
        disabled={!cut}
        className={`truncate ${className}`}
@@ -11075,7 +11794,7 @@ index 00d72553f12501b9b5cd67530620c645617d3e52..149dcaa36897783bb5a6389ec944a22c
      >
        {text}
      </Hint>
-@@ -48,8 +55,19 @@ export function Linked({ text }: { text: string }) {
+@@ -48,8 +82,19 @@ export function Linked({ text }: { text: string }) {
  /** Every PR number on the board opens that PR on GitHub. */
  export function PrLink({ n, className = "" }: { n: number; className?: string }) {
    const url = usePrUrl();

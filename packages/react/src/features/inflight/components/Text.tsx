@@ -1,5 +1,12 @@
 import { Tooltip } from "@heroui/react";
-import { type ComponentProps, type PointerEvent, type ReactNode, useState } from "react";
+import {
+  type ComponentProps,
+  type PointerEvent,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { useOpenUrl, usePrUrl } from "../lib/context.js";
 import { tokens } from "../lib/text.js";
 import { TextTip } from "./Tips.js";
@@ -23,11 +30,31 @@ export function Hint({
   );
 }
 
-/** Single-line text that shows its full content on hover whenever it had to be cut. */
+/** Single-line text that reveals its full content on pointer or keyboard focus when cut. */
 export function Truncate({ text, className = "" }: { text: string; className?: string }) {
+  const id = useId();
   const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    // HeroUI owns the trigger ref used for focus and positioning; preserve that ref.
+    const element = document.getElementById(id);
+    if (element === null) {
+      return;
+    }
+    const measure = () => {
+      setCut(element.scrollWidth > element.clientWidth);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    element.ownerDocument.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      observer.disconnect();
+      element.ownerDocument.fonts.removeEventListener("loadingdone", measure);
+    };
+  }, [id, text, className]);
   return (
     <Hint
+      id={id}
       content={<TextTip text={text} />}
       disabled={!cut}
       className={`truncate ${className}`}

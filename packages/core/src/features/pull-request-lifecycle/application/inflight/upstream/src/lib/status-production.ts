@@ -14,14 +14,21 @@ function reportedDeploymentStatus(pr: Pr): StatusValue {
         ?.filter((item) => item.environment === production.environment)
         .toSorted((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || b.id - a.id)[0]
     : undefined;
-  if (report?.state === "success") {
+  const deployed = pr.spans.some(
+    (span) =>
+      span.kind === "deploy" &&
+      span.current === true &&
+      span.outcome === "success" &&
+      hasText(span.end),
+  );
+  if (report?.state === "success" || deployed) {
     return {
       kind: "merged",
-      text: "Deployment reported",
+      text: report?.state === "success" ? "Deployment reported" : "Deployment completed",
       fact:
         production?.state === "different-commit"
           ? "selected target reports a different commit"
-          : "GitHub reports success; live state unknown",
+          : "Deployment completed; live state unknown",
       next: null,
       tone: "muted",
     };
@@ -46,6 +53,21 @@ function reportedDeploymentStatus(pr: Pr): StatusValue {
   };
 }
 
+function failedDeploymentStatus(pr: Pr): StatusValue | null {
+  const failed = pr.spans.findLast(
+    (span) => span.kind === "deploy" && span.current === true && span.outcome === "failure",
+  );
+  return failed
+    ? {
+        kind: "failed",
+        text: "Deployment failed",
+        fact: failed.label,
+        next: "check deployment",
+        tone: "danger",
+      }
+    : null;
+}
+
 function partialProductionStatus(pr: Pr, context: StatusFacts): StatusValue {
   const production = pr.productionEvidence;
   const { live } = context;
@@ -58,6 +80,10 @@ function partialProductionStatus(pr: Pr, context: StatusFacts): StatusValue {
       next: null,
       tone: "attention",
     };
+  }
+  const deployFailed = failedDeploymentStatus(pr);
+  if (deployFailed) {
+    return deployFailed;
   }
   const failed = pr.spans.findLast(
     (span) => span.kind === "verify" && span.current === true && span.outcome === "failure",
@@ -75,6 +101,15 @@ function partialProductionStatus(pr: Pr, context: StatusFacts): StatusValue {
       fact: failed?.label ?? reportedFailure?.label ?? null,
       next: "fix default-branch CI",
       tone: "danger",
+    };
+  }
+  if (live?.kind === "deploy") {
+    return {
+      kind: "deploying",
+      text: "Deploying",
+      fact: "selected deployment; live state unverified",
+      next: null,
+      tone: "ship",
     };
   }
   if (live?.kind === "verify") {

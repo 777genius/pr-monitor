@@ -3,6 +3,7 @@ export type GitHubGraphQLOperation =
   | "repository-board-inventory"
   | "repository-board-details"
   | "repository-board-workflow-files"
+  | "repository-board-shipping"
   | "repository-board-continuation";
 
 export interface GitHubGraphQLRequest {
@@ -47,7 +48,7 @@ export interface GitHubReaderOptions {
   readonly maxAttempts?: number;
   /** Repository inventory pages. Open PR inventory and recent closed history are paged independently. */
   readonly maxBoardPages?: number;
-  /** Total GraphQL requests per board slice, including queue and workflow-file proof; default/max 40. */
+  /** Total GraphQL requests per board slice, including queue, workflow-file and shipping proof; default/max 40. */
   readonly maxBoardGraphQLCalls?: number;
   /** Maximum PRs whose review/queue/timeline details are expanded per refresh. Default 900. */
   readonly maxBoardDetails?: number;

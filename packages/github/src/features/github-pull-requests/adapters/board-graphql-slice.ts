@@ -13,7 +13,7 @@ const exhausted = () =>
     true,
   );
 
-/** Inventory, execution-file proofs and final queue fences share one bounded source owner. */
+/** Inventory, optional proofs and final queue fences share one bounded source owner. */
 export function createBoardGraphQLSlice(sources: GitHubReaderOptions, includeHistory = false) {
   const maximum = boundedLimit(sources.maxBoardGraphQLCalls, 40, 40);
   let queueReserve = Math.min(4, Math.max(0, maximum - 3));
@@ -45,6 +45,16 @@ export function createBoardGraphQLSlice(sources: GitHubReaderOptions, includeHis
         return read(request);
       }
     : undefined;
+  let shippingCalls = 1;
+  const shippingRead: GitHubGraphQLTransport | undefined = read
+    ? (request) => {
+        if (shippingCalls === 0 || remaining <= queueReserve) {
+          throw exhausted();
+        }
+        shippingCalls--;
+        return read(request);
+      }
+    : undefined;
   return {
     inventory: createRepositoryBoardReaderFromSources({
       ...sources,
@@ -53,5 +63,6 @@ export function createBoardGraphQLSlice(sources: GitHubReaderOptions, includeHis
     }),
     queueRead,
     definitionRead,
+    shippingRead,
   };
 }

@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "33240eb995f037896c67f5a1541459ec7061472749353c7fe33a0795bdb2bd0f",
+  "patchSha256": "d37d6a9a14188742f2f78eb57a810a83651c05f89a752830c099b01c2d4e0a0d",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -20,13 +20,13 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/index.ts",
       "source": null,
       "blob": null,
-      "sha256": "6b29f233400f396e70675bbab76a9d75baf64632af8fe6e407e2b00f0fdef0ee"
+      "sha256": "efd70a899cdf71191e28691b2e7a4252c0a4417679a3108d43867c2336b4060e"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/production-projection.ts",
       "source": null,
       "blob": null,
-      "sha256": "85a51ff279cc4008199139e4cfc331839dba31c1f2f24cfbcbf4cbfde48032a1"
+      "sha256": "bea2d64a603bd6561bfa40ee5cd48248e441937b6a261519b38222a4442b57d3"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-commands.ts",
@@ -56,7 +56,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-projection.ts",
       "source": null,
       "blob": null,
-      "sha256": "ace3a27f7fec50ac3d3b23299083d4e1cf4721cd67ba6872b91835339eb84c93"
+      "sha256": "96fcb7d8651334483ff8baec1d7c66226d011ef766b40e7a6f90152d59b0c16a"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-row.ts",
@@ -101,6 +101,24 @@
       "sha256": "d1502255b1d5f920e9b8bd3430906a90e2c395631e3568e568a8b31169b29b5a"
     },
     {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-evidence.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "eb8c34309f5787bebb2b8ff7c79db142e0d9352ccf44164656e2fa2fcfbe1beb"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-projection.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "330429a334b31b7205dc5dbf509e9b7733ce9fedb121a66b6ee7dc90c45ed5f7"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-span.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "99f1e2d9a9e6895e3b4f30e64987995f4e7936a143d40e1a9a08797c7eb4f1c2"
+    },
+    {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts",
       "source": "collector/github-state.ts",
       "blob": "bc95f1866b401492439d46bbc7a184fa4857eeda",
@@ -110,7 +128,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-evidence.ts",
       "source": null,
       "blob": null,
-      "sha256": "bf1affaa6886188c4e4ff37d3e9982590a9c6398924ae2dda24ae6d0c3656db6"
+      "sha256": "e2260bf83993477fc4fb701fc6174577343019cbb64c1764c7940e63707a7a02"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-log.ts",
@@ -266,7 +284,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-production.ts",
       "source": null,
       "blob": null,
-      "sha256": "769c0cb73c3305a46f9ec8e6553cefe818f838adbfe7d2b696d7b87ce0a838a2"
+      "sha256": "0722283e2b2a437456eea896e023ff6121a85cbdeb4ab298c0436c42e8834604"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status.ts",
@@ -500,7 +518,7 @@
       "target": "packages/react/src/features/inflight/components/Text.tsx",
       "source": "src/components/Text.tsx",
       "blob": "00d72553f12501b9b5cd67530620c645617d3e52",
-      "sha256": "585173da73b0c824098b9394a3d7351b49e844094e4d76a860e996fbefb1d0af"
+      "sha256": "69cabd83c36b7092e89827dcafdb38282bcef4994ab08dd7495df01300679476"
     },
     {
       "target": "packages/react/src/features/inflight/components/Timeline.tsx",

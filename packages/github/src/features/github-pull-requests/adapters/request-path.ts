@@ -41,11 +41,11 @@ function validQuery(query: string | undefined): boolean {
 
 /** Shared transport allowlist. Hosts additionally bind the repository to their authorization scope. */
 export function isGitHubReadPath(path: string): boolean {
-  if (path.length > 1024 || /[%#\\\s]/.test(path)) {
+  if (path.length > 1024 || /[#\\\s]/.test(path)) {
     return false;
   }
   const [pathname, query, extra] = path.split("?");
-  if (pathname === undefined || extra !== undefined) {
+  if (pathname === undefined || pathname.includes("%") || extra !== undefined) {
     return false;
   }
   const match = /^\/repos\/([^/]+)\/([^/]+)\/(.+)$/.exec(pathname);
@@ -62,6 +62,9 @@ export function isGitHubReadPath(path: string): boolean {
 }
 
 function validResource(resource: string, query: string | undefined): boolean {
+  if (resource === "actions/runs" && shippingQuery(query)) {
+    return true;
+  }
   if (resource === "actions/runs" && historyQuery(query)) {
     return true;
   }
@@ -86,6 +89,43 @@ function validResource(resource: string, query: string | undefined): boolean {
   const allowed =
     /^(?:pulls(?:\/[1-9]\d*(?:\/reviews)?)?|commits\/[a-f\d]{40,64}\/(?:check-runs|statuses)|actions\/runs(?:\/[1-9]\d*\/attempts\/[1-9]\d*(?:\/jobs)?)?)$/i;
   return allowed.test(resource) && validQuery(query);
+}
+
+/** Only the fixed single-page default-branch push query admits an encoded branch. */
+function invalidRefCharacter(branch: string): boolean {
+  for (let index = 0; index < branch.length; index += 1) {
+    const code = branch.charCodeAt(index);
+    if (code <= 32 || code === 127 || "~^:?*[\\".includes(branch.charAt(index))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function shippingQuery(query: string | undefined): boolean {
+  const match = /^event=push&branch=([^&]+)&per_page=100&page=1$/.exec(query ?? "");
+  if (!match) {
+    return false;
+  }
+  try {
+    const branch = decodeURIComponent(match[1]!);
+    return (
+      encodeURIComponent(branch) === match[1] &&
+      branch.length > 0 &&
+      branch.length <= 512 &&
+      branch !== "@" &&
+      !invalidRefCharacter(branch) &&
+      !branch.startsWith("/") &&
+      !branch.includes("..") &&
+      !branch.includes("@{") &&
+      !branch.includes("//") &&
+      !branch.endsWith("/") &&
+      !branch.endsWith(".") &&
+      !branch.split("/").some((part) => part.endsWith(".lock") || part.startsWith("."))
+    );
+  } catch {
+    return false;
+  }
 }
 
 function historyQuery(query: string | undefined): boolean {

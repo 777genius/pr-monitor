@@ -2,6 +2,41 @@ import type { GitHubGraphQLOperation } from "./transport.js";
 
 /** Fixed query documents: renderer inputs can select neither a query nor an arbitrary GraphQL operation. */
 export const GRAPHQL_DOCUMENTS: Readonly<Record<GitHubGraphQLOperation, string>> = {
+  "repository-board-shipping": `
+    query RepositoryBoardShipping($ids: [ID!]!, $includeDeployments: Boolean!) {
+      nodes(ids: $ids) {
+        ... on WorkflowRun {
+          id url runAttempt event createdAt
+          workflow { databaseId }
+          checkSuite {
+            status conclusion
+            repository { id nameWithOwner defaultBranchRef { name } }
+            branch { name }
+            commit {
+              oid
+              repository { id }
+              history(first: 100) {
+                nodes { oid repository { id } }
+                pageInfo { hasNextPage }
+              }
+            }
+            checkRuns(first: 100, filterBy: { checkType: ALL }) {
+              nodes {
+                id name startedAt completedAt status conclusion
+                repository { id }
+                deployment @include(if: $includeDeployments) {
+                  id commitOid environment
+                  repository { id }
+                  latestStatus { state createdAt }
+                }
+              }
+              pageInfo { hasNextPage }
+            }
+          }
+        }
+      }
+    }
+  `,
   "repository-board-workflow-files": `
     query RepositoryBoardWorkflowFiles($ids: [ID!]!) {
       nodes(ids: $ids) {

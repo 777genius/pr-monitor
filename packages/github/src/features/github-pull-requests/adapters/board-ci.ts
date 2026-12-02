@@ -1,4 +1,5 @@
 import { attachStageHistory } from "./board-ci-stage-history.js";
+import { attachShipping } from "./board-shipping.js";
 import { issue } from "./board-values.js";
 import type {
   RepositoryBoardReader,
@@ -107,5 +108,6 @@ export async function readBoardCi(
     acceptTarget(pr, target.value, slice);
   }
   const value = observedBoard(slice, timestamp(context.reader.now()));
-  return { ok: true, value: await attachStageHistory(value, request, context, state) };
+  const withHistory = await attachStageHistory(value, request, context, state);
+  return { ok: true, value: await attachShipping(withHistory, request, context) };
 }

@@ -76,9 +76,27 @@ await test("invalid deployment policy is rejected before any provider request", 
     { deployment: { workflowId: 0, jobNames: ["Deploy"] } },
     { deployment: { workflowId: 1, jobNames: [" "] } },
     { deployment: { workflowId: 1, jobNames: [] } },
+    {
+      deployment: {
+        workflowId: 1,
+        jobNames: Array.from({ length: 26 }, (_, index) => `Deploy ${index}`),
+      },
+    },
   ]) {
     const result = await source.read(policy);
     assert.equal(result.ok, false);
     assert.equal(source.calls.length, 0);
   }
+});
+
+await test("the host's maximum of 25 deployment jobs remains an accepted history policy", async () => {
+  const source = historyReader([]);
+  const jobNames = Array.from({ length: 25 }, (_, index) => `Deploy ${index}`);
+  const result = await source.read({ deployment: { workflowId: 1, jobNames } });
+  assert.ok(result.ok);
+  assert.deepEqual(
+    result.value.stageHistory?.policy.deployment?.jobNames,
+    jobNames.toSorted((a, b) => a.localeCompare(b)),
+  );
+  assert.equal(source.calls.length, 1);
 });

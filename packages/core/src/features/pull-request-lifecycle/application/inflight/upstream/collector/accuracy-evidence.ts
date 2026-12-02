@@ -1,6 +1,7 @@
 import type { RepositoryBoardPullRequest } from "../../../models/repository-board.js";
 import { expireProductionObservation } from "../../production-projection.js";
 import { projectRepositoryBoardToInflight } from "../../repository-board-projection.js";
+import { selectShippingRun, shippingDeploymentAt } from "../../shipping-evidence.js";
 import { hasText } from "../src/lib/text.js";
 import type { Pr, Snapshot } from "../src/model.js";
 import { ACCURACY_ALGORITHM, GITHUB_STALE_MS } from "./accuracy-types.js";
@@ -72,12 +73,18 @@ function liveOutcome(
   projection: AccuracyProjection,
 ): number | "pending" {
   const target = projection.frame.target;
-  if (
-    !target ||
-    source.state !== "merged" ||
-    !hasText(source.mergeCommitSha) ||
-    source.ci?.stale === true
-  ) {
+  if (!target || source.state !== "merged" || !hasText(source.mergeCommitSha)) {
+    return "pending";
+  }
+  const shippedAt = shippingDeploymentAt(projection.frame.board, source, target.environment);
+  if (shippedAt !== null && shippedAt >= estimate.at && shippedAt <= projection.now) {
+    return shippedAt;
+  }
+  const shipper = selectShippingRun(projection.frame.board, source, target.environment)?.selected;
+  if (shipper && shipper.run.headSha !== source.mergeCommitSha) {
+    return "pending";
+  }
+  if (source.ci?.stale === true) {
     return "pending";
   }
   const matches = (source.ci?.deployments?.items ?? []).filter(
@@ -124,7 +131,7 @@ export function outcomeOf(
   if (invalidated(estimate, source, pr)) {
     return "void";
   }
-  if (source.ci?.stale === true) {
+  if (source.ci?.stale === true && estimate.kind === "checks") {
     return "pending";
   }
   return estimate.kind === "checks"
