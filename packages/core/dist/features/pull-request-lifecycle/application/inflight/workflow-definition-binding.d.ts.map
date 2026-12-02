@@ -1,0 +1,1 @@
+{"version":3,"file":"workflow-definition-binding.d.ts","sourceRoot":"","sources":["../../../../../src/features/pull-request-lifecycle/application/inflight/workflow-definition-binding.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,WAAW,EAAE,MAAM,uBAAuB,CAAC;AAEzD,qGAAqG;AACrG,wBAAgB,uBAAuB,CAAC,GAAG,EAAE,WAAW,GAAG,WAAW,CAAC,YAAY,CAAC,CAqBnF"}

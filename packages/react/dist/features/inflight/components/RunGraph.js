@@ -1,0 +1,28 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useMemo } from "react";
+import { RunNode } from "./RunNode.js";
+import { NODE_W, NODE_H, GAP_X, GAP_Y, PAD } from "./run-geometry.js";
+import { failedAncestors, graphLineage } from "./run-lineage.js";
+function RunEdges({ flow, pos, width, height, lineage, }) {
+    return (_jsx("svg", { className: "edges", width: width, height: height, "aria-hidden": "true", children: flow.edges.map((e) => {
+            const a = pos.get(e.from);
+            const b = pos.get(e.to);
+            const x1 = a.x + NODE_W;
+            const y1 = a.y + NODE_H / 2;
+            const x2 = b.x;
+            const y2 = b.y + NODE_H / 2;
+            const mid = (x1 + x2) / 2;
+            return (_jsx("path", { className: `${e.critical ? "critical" : ""}${lineage && !(lineage.has(e.from) && lineage.has(e.to)) ? " dim" : ""}${lineage && lineage.has(e.from) && lineage.has(e.to) ? " lit" : ""}`, d: `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}` }, `${e.from}-${e.to}`));
+        }) }));
+}
+export function RunGraph({ flow, now, focus, onFocus, }) {
+    const lineage = useMemo(() => graphLineage(flow, focus), [focus, flow]);
+    const pos = new Map(flow.nodes.map((n) => [
+        n.id,
+        { x: PAD + n.layer * (NODE_W + GAP_X), y: PAD + n.order * (NODE_H + GAP_Y) },
+    ]));
+    const width = PAD * 2 + flow.layers * NODE_W + Math.max(0, flow.layers - 1) * GAP_X;
+    const height = PAD * 2 + Math.max(0, ...flow.nodes.map((n) => n.order + 1)) * (NODE_H + GAP_Y);
+    return (_jsx("div", { className: "sheet-body", children: _jsxs("div", { className: "graph", style: { width, height }, children: [_jsx(RunEdges, { flow: flow, pos: pos, width: width, height: height, lineage: lineage }), flow.nodes.map((n) => (_jsx(RunNode, { n: n, now: now, x: pos.get(n.id).x, y: pos.get(n.id).y, upstreamFailed: failedAncestors(flow, n.id), dim: Boolean(lineage && !lineage.has(n.id)), onFocus: onFocus }, n.id)))] }) }));
+}
+//# sourceMappingURL=RunGraph.js.map

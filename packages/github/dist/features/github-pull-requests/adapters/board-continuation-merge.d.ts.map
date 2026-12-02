@@ -1,0 +1,1 @@
+{"version":3,"file":"board-continuation-merge.d.ts","sourceRoot":"","sources":["../../../../src/features/github-pull-requests/adapters/board-continuation-merge.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,YAAY,EAAE,UAAU,EAAe,YAAY,EAAE,MAAM,oBAAoB,CAAC;AA0G9F,wBAAgB,iBAAiB,CAC/B,OAAO,EAAE,YAAY,EACrB,KAAK,EAAE,UAAU,EACjB,MAAM,EAAE,YAAY,GACnB,IAAI,CA+CN"}
