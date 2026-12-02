@@ -62,6 +62,15 @@ assert.doesNotMatch(
   "Functional :host selectors must not become invalid functional :scope selectors.",
 );
 assert.match(scopedHeroCss, /:scope:is\(\[data-theme=dark\]\)/);
+const darkThemeRules = [...scopedHeroCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((rule) =>
+  rule[1]?.includes(":scope:is([data-theme=dark])"),
+);
+for (const property of ["--default", "--default-hover", "--overlay", "--overlay-shadow"]) {
+  assert.ok(
+    darkThemeRules.some((rule) => new RegExp(`(?:^|;)\\s*${property}\\s*:`).test(rule[2] ?? "")),
+    `The board's own dark root must receive ${property}.`,
+  );
+}
 assert.match(boardCss, /@scope\s*\(\.inflight-board\)\s*\{[^}]*all:\s*revert-layer;/);
 assert.doesNotMatch(boardCss, /all:\s*revert-layer\s*!important/);
 const originalImports = [...boardCss.matchAll(/@import "([^"\n]+)"(?: layer\(([^)]+)\))?;/g)];
@@ -90,6 +99,22 @@ assert.match(
   "A host's standard scrollbar properties must not replace the original 12px scrollbars.",
 );
 assert.match(scopedBaseCss, /:scope\s+\.text-sm\s*\{\s*font-size:\s*12\.25px;/);
+for (const [selector, property, value] of [
+  ["pointer-events-none", "pointer-events", "none"],
+  ["absolute", "position", "absolute"],
+  ["inset-0", "inset", "0"],
+  ["overflow-hidden", "overflow", "hidden"],
+  ["h-full", "height", "100%"],
+  ["w-full", "width", "100%"],
+] as const) {
+  const rule = new RegExp(`:scope\\s+\\.${selector}\\s*\\{([^}]*)\\}`).exec(scopedBaseCss);
+  assert.ok(rule, `Missing scoped original utility .${selector}.`);
+  assert.match(
+    rule[1] ?? "",
+    new RegExp(`(?:^|;)\\s*${property}:\\s*${value}\\s*(?:;|$)`),
+    `The packed board must own original dither layout for .${selector}.`,
+  );
+}
 assert.match(boardCss, /@import "\.\/components\/Timeline\.css" layer\(inflight-board\);/);
 const boardModule = await readFile(boardEntry, "utf8");
 assert.doesNotMatch(
