@@ -74,3 +74,9 @@ The SDK limits each detail read to 100 API requests, its cache to 96 responses, 
 The CI lane aggregates observed current-head checks and independent workflow runs. It is deliberately not a required-check policy engine. An old independent failed run may remain a failure even if another run of the same workflow passed; latest attempts supersede only their own run. Merge readiness is never inferred from this lane.
 
 The repository currently distributes a verified local tarball cohort to its host PRs. Public registry publication, a distribution license and production deployment are separate decisions. No release or production authentication is implied by local fixtures or packed-consumer tests.
+
+## Paradev implementation reference (2026-12-02; advisory)
+
+[Central source-pinned research dossier](https://github.com/agent-teams-ai/engineering-research/blob/bac02d07ee3bce3a0b4b2efd318ce0510c9597e7/docs/competitors/competitor-watchlist.md#paradev-targeted-source-audit-2026-12-02) (PD-12/17). Study the integrated PR/diff/status/feedback UX and actionable attention. Preserve the read-only monitor boundary, host-owned actions and required Git protections, and existing Inflight upstream parity; no competing review engine or event feed is mandated.
+
+Reference only: inspected source and documented claims, no executed competitor benchmark or adoption. Reconcile current owner evidence, existing contracts and counterexamples before considering a change; no new implementation is authorized by this link.
