@@ -98,6 +98,24 @@ export function shippingTargetDeployments(item: RepositoryBoardShippingRun, envi
   );
 }
 
+function selectReplacement(
+  ordered: readonly RepositoryBoardShippingRun[],
+  own: RepositoryBoardShippingRun,
+  environment: string | undefined,
+): RepositoryBoardShippingRun {
+  const replacements = ordered.filter(
+    (item) =>
+      item.run.id !== own.run.id &&
+      item.run.conclusion !== "cancelled" &&
+      Date.parse(item.run.createdAt) > Date.parse(own.run.createdAt) &&
+      item.commitHistory.commits.includes(own.run.headSha),
+  );
+  const targetedReplacement = hasText(environment)
+    ? replacements.find((item) => shippingTargetDeployments(item, environment).length > 0)
+    : undefined;
+  return own.run.conclusion === "cancelled" ? (targetedReplacement ?? replacements[0] ?? own) : own;
+}
+
 /** Select actual target evidence; replacement needs the same workflow and positive immutable ancestry. */
 export function selectShippingRun(
   board: RepositoryBoardSnapshot,
@@ -132,18 +150,7 @@ export function selectShippingRun(
   if (!own) {
     return null;
   }
-  const replacements = ordered.filter(
-    (item) =>
-      item.run.id !== own.run.id &&
-      item.run.conclusion !== "cancelled" &&
-      Date.parse(item.run.createdAt) > Date.parse(own.run.createdAt) &&
-      item.commitHistory.commits.includes(own.run.headSha),
-  );
-  const targetedReplacement = hasText(environment)
-    ? replacements.find((item) => shippingTargetDeployments(item, environment).length > 0)
-    : undefined;
-  const selected =
-    own.run.conclusion === "cancelled" ? (targetedReplacement ?? replacements[0] ?? own) : own;
+  const selected = selectReplacement(ordered, own, environment);
   const selectedTarget =
     hasText(environment) && shippingTargetDeployments(selected, environment).length > 0;
   const superseded = ordered.filter(
