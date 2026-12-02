@@ -1,0 +1,1 @@
+{"version":3,"file":"remote.d.ts","sourceRoot":"","sources":["../../../../src/features/github-pull-requests/adapters/remote.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,aAAa,EAAE,MAAM,kBAAkB,CAAC;AAEtD,wBAAgB,eAAe,CAAC,KAAK,EAAE,OAAO,GAAG,KAAK,IAAI,aAAa,CAetE;AA0BD,mGAAmG;AACnG,wBAAgB,iBAAiB,CAAC,MAAM,EAAE,MAAM,GAAG,aAAa,GAAG,IAAI,CA+BtE"}

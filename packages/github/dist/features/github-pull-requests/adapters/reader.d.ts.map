@@ -1,0 +1,1 @@
+{"version":3,"file":"reader.d.ts","sourceRoot":"","sources":["../../../../src/features/github-pull-requests/adapters/reader.ts"],"names":[],"mappings":"AAEA,OAAO,KAAK,EAAE,0BAA0B,EAAE,MAAM,kBAAkB,CAAC;AACnE,OAAO,KAAK,EAAE,mBAAmB,EAAE,MAAM,gBAAgB,CAAC;AAW1D,wBAAgB,kBAAkB,CAAC,OAAO,EAAE,mBAAmB,GAAG,0BAA0B,CAyB3F"}
