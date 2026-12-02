@@ -3533,10 +3533,10 @@ index 0000000000000000000000000000000000000000..126de21161fe4cfd4e85f0387d664889
 +  ];
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts
-index bc95f1866b401492439d46bbc7a184fa4857eeda..7ae39f494df43e4178e5e7628c3eb1d619e7893e 100644
+index bc95f1866b401492439d46bbc7a184fa4857eeda..3f6149a2d6e802deefc62e0f14fca637824c0ff2 100644
 --- a/packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts
-@@ -1,122 +1,125 @@
+@@ -1,122 +1,127 @@
 -import type { StageMedians } from "../src/model.ts";
 -import { deployWindow, type GithubData, quantile, REPO } from "./assemble.ts";
 -import { fetchPrs, type GhJob, type GhRun, listCiRuns, listJobs, listPrNumbers, pool } from "./github.ts";
@@ -3693,9 +3693,11 @@ index bc95f1866b401492439d46bbc7a184fa4857eeda..7ae39f494df43e4178e5e7628c3eb1d6
 +  const valid = admittedHistory(board);
 +  const spans = valid && history ? historicalSpans(history, board.defaultBranch) : [];
 +  const cohorts = stageCohorts(spans);
-+  const stale = history
-+    ? Date.parse(board.generatedAt) - Date.parse(history.windowEnd) >= HISTORY_TTL_MS
-+    : false;
++  const stale =
++    history?.stale === true ||
++    (history
++      ? Date.parse(board.generatedAt) - Date.parse(history.windowEnd) >= HISTORY_TTL_MS
++      : false);
 +  const evidence: StageHistoryEvidence = {
 +    windowStart: valid && history ? history.windowStart : null,
 +    windowEnd: valid && history ? history.windowEnd : null,

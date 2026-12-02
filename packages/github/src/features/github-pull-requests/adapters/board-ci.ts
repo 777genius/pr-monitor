@@ -42,7 +42,9 @@ function acceptTarget(pr: RepositoryBoardPullRequest, target: BoardCiTarget, sli
     return;
   }
   slice.enriched.set(pr.number, ci);
-  state.observed.set(boardCiKey(pr), ci);
+  if (ci.coverage !== "unavailable") {
+    state.observed.set(boardCiKey(pr), ci);
+  }
   rememberRunHistory(pr, ci, state.runHistory);
   rememberReconciledRuns(target.reconciledRuns ?? [], state.runHistory, state.pendingRuns);
   rememberPendingRuns(pr, ci, state.pendingRuns, slice.board.repositoryId);
@@ -82,13 +84,16 @@ export async function readBoardCi(
     queueRead: context.queueRead,
     definitionRead: context.definitionRead,
   };
-  const { state, targets, candidateCount } = selectCiTargets(board, context.previous);
+  const previous =
+    context.previous?.repositoryId === board.repositoryId ? context.previous : undefined;
+  const restored = previous === undefined ? await context.history?.restore(board) : undefined;
+  const { state, targets, candidateCount } = selectCiTargets(board, previous ?? restored?.state);
   const slice: BoardSlice = {
     board,
     state,
     enriched: new Map(),
     queues: new Map(),
-    issues: [...board.issues],
+    issues: [...board.issues, ...(restored?.issues ?? [])],
   };
   if (targets.length < candidateCount) {
     slice.issues.push(truncated("workflows"));
@@ -109,5 +114,7 @@ export async function readBoardCi(
   }
   const value = observedBoard(slice, timestamp(context.reader.now()));
   const withHistory = await attachStageHistory(value, request, context, state);
-  return { ok: true, value: await attachShipping(withHistory, request, context) };
+  const complete = await attachShipping(withHistory, request, context);
+  const issues = (await context.history?.stage(complete, state)) ?? [];
+  return { ok: true, value: { ...complete, issues: [...complete.issues, ...issues] } };
 }

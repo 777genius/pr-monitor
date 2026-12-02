@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { projectRepositoryBoardToInflight } from "@pr-monitor/core";
-import { createGitHubReader } from "../../../src/index.js";
+import { createGitHubReader, type GitHubReaderOptions } from "../../../src/index.js";
 import { fixture, pull } from "./fixture.js";
 import {
   boardRun,
@@ -46,6 +46,7 @@ export interface ReconciliationState {
   partialJobs: boolean;
   wrongJobIdentity: boolean;
   changeHeadDuringOldRead: string | null;
+  actionsStatus: number;
 }
 
 function jobs(run: ProviderRun, partial: boolean, wrongIdentity: boolean) {
@@ -72,6 +73,9 @@ function jobs(run: ProviderRun, partial: boolean, wrongIdentity: boolean) {
 
 function responseFor(path: string, state: ReconciliationState) {
   const url = new URL(path, "https://api.github.com");
+  if (url.pathname.includes("/actions/") && state.actionsStatus !== 200) {
+    return { status: state.actionsStatus, headers: {}, body: {} };
+  }
   if (url.pathname.endsWith("/actions/runs")) {
     const items = state.visible.flatMap((id) => {
       const run = state.runs.get(id);
@@ -118,6 +122,7 @@ export function reconciliationScenario(count = 1) {
     partialJobs: false,
     wrongJobIdentity: false,
     changeHeadDuringOldRead: null,
+    actionsStatus: 200,
   };
   const inventory = createReader({ open: rows });
   const graphql: typeof inventory.graphql = async (request) => {
@@ -137,11 +142,14 @@ export function reconciliationScenario(count = 1) {
     });
   };
   const api = fixture((request) => responseFor(request.path, state));
-  const reader = createGitHubReader({
-    transport: api.transport,
-    graphql,
-    now: () => new Date(state.clock).toISOString(),
-  });
+  const makeReader = (options: Partial<GitHubReaderOptions> = {}) =>
+    createGitHubReader({
+      transport: api.transport,
+      graphql,
+      now: () => new Date(state.clock).toISOString(),
+      ...options,
+    });
+  let reader = makeReader();
   const read = async () => {
     state.clock += 30_000;
     return reader.repositoryBoard!({ repository, windowStart });
@@ -149,6 +157,11 @@ export function reconciliationScenario(count = 1) {
   return {
     state,
     api,
+    graphql,
+    inventoryCalls: inventory.calls,
+    restart(options: Partial<GitHubReaderOptions> = {}) {
+      reader = makeReader(options);
+    },
     read,
     push() {
       state.head = newHead;

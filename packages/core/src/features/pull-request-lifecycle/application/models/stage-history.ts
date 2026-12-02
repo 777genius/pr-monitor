@@ -10,6 +10,8 @@ export interface RepositoryBoardStageHistoryPolicy {
 
 /** Seven-day timing evidence, independent from the board's thirty-hour display/job history. */
 export interface RepositoryBoardStageHistory {
+  /** Retained restart evidence has not yet been revalidated against the current history source. */
+  readonly stale?: boolean;
   readonly repositoryId: string;
   readonly windowStart: string;
   readonly windowEnd: string;

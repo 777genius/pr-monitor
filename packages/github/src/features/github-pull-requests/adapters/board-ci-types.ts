@@ -11,6 +11,7 @@ import type {
 import type { ReaderContext } from "./reader-context.js";
 import type { Read } from "./request-client.js";
 import type { GitHubGraphQLTransport } from "./transport.js";
+import type { BoardHistoryAccess } from "./history-access.js";
 
 export type BoardCi = NonNullable<RepositoryBoardPullRequest["ci"]>;
 
@@ -50,6 +51,7 @@ export interface BoardCiContext {
   shippingRead: GitHubGraphQLTransport | undefined;
   historyRead: Read | undefined;
   previous: BoardCiState | undefined;
+  history?: BoardHistoryAccess;
   save: (state: BoardCiState) => void;
 }
 

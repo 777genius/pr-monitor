@@ -61,7 +61,7 @@ export function attachCi(
   observed: Map<string, BoardCi>,
 ): RepositoryBoardPullRequest {
   const ci = enriched.get(pr.number);
-  if (ci) {
+  if (ci && ci.coverage !== "unavailable") {
     return { ...pr, ci };
   }
   const old = observed.get(boardCiKey(pr));
@@ -78,7 +78,9 @@ export function attachCi(
           runs: old.runs.filter((run) => run.status === "completed"),
         },
       }
-    : pr;
+    : ci
+      ? { ...pr, ci }
+      : pr;
 }
 
 export function selectCiTargets(

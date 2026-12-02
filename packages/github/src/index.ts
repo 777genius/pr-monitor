@@ -5,6 +5,10 @@ export {
   createFetchGraphQLTransport,
   parseGitHubRemote,
   isGitHubReadPath,
+  GITHUB_HISTORY_MAX_BYTES,
+  GITHUB_HISTORY_MAX_AGE_MS,
+  GITHUB_HISTORY_MAX_POLICY_KEY_LENGTH,
+  parseGitHubHistoryCheckpoint,
 } from "./features/github-pull-requests/index.js";
 export type {
   FetchTransportOptions,
@@ -15,4 +19,12 @@ export type {
   GitHubGraphQLTransport,
   GitHubGraphQLRequest,
   GitHubGraphQLOperation,
+  GitHubHistoryScope,
+  GitHubHistoryStore,
+  GitHubHistoryCheckpoint,
+  GitHubHistoryRunIdentity,
+  GitHubHistoryRun,
+  GitHubHistoryRelation,
+  GitHubHistoryTerminal,
+  GitHubHistoryPending,
 } from "./features/github-pull-requests/index.js";

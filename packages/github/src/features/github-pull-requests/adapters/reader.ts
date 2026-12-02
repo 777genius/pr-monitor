@@ -1,6 +1,6 @@
 import { HISTORY_SLICE_CALLS } from "./stage-history-types.js";
 import { historyPolicy } from "./stage-history-policy.js";
-import type { PullRequestReaderWithBoard } from "@pr-monitor/core";
+import type { PullRequestReaderWithBoard, RepositoryBoardReadRequest } from "@pr-monitor/core";
 import type { GitHubReaderOptions } from "./transport.js";
 import type { ReaderContext } from "./reader-context.js";
 import { limit, invalidRequest } from "./reader-context.js";
@@ -11,6 +11,7 @@ import { listPullRequests, getPullRequest } from "./pull-request-reader.js";
 import { readBoardCi } from "./board-ci.js";
 import type { BoardCiState } from "./board-ci-types.js";
 import { safeError } from "./errors.js";
+import { createHistoryAccess } from "./history-access.js";
 
 export function createGitHubReader(options: GitHubReaderOptions): PullRequestReaderWithBoard {
   const limits = {
@@ -50,14 +51,14 @@ function createBoardAccessor(
     if (!validBoardRequest(request)) {
       return invalidRequest();
     }
-    const key = JSON.stringify([
-      request.repository.owner.toLowerCase(),
-      request.repository.repo.toLowerCase(),
-      request.includeDeployments === true,
-      request.stageHistory ?? null,
-    ]);
+    const key = boardStateKey(request);
     const generation = {};
     boardGenerations.set(key, generation);
+    const history = createHistoryAccess(
+      sources,
+      request,
+      () => boardGenerations.get(key) === generation,
+    );
     try {
       // One budget across all REST workflow reads and final head checks in this slice.
       const result = await readBoardCi(request, {
@@ -68,6 +69,7 @@ function createBoardAccessor(
           : undefined,
         verifyRead: createRead(4, request.signal),
         previous: boardStates.get(key),
+        ...(history ? { history } : {}),
         save: (state) => {
           if (boardGenerations.get(key) !== generation) {
             return;
@@ -95,6 +97,15 @@ function createBoardAccessor(
       }
     }
   };
+}
+
+function boardStateKey(request: RepositoryBoardReadRequest): string {
+  return JSON.stringify([
+    request.repository.owner.toLowerCase(),
+    request.repository.repo.toLowerCase(),
+    request.includeDeployments === true,
+    request.stageHistory ?? null,
+  ]);
 }
 
 function validBoardRequest(

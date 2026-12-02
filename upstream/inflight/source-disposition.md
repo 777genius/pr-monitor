@@ -67,8 +67,21 @@ the host restores view preferences and its separate atomic accuracy ledger,
 and preserves connection intent through transient failures within the current
 scope. A new application process requires fresh consent/connect; no grant is
 restored from disk. Authority is revalidated before fresh source publication.
-The broader S132/§17.9 GitHub/local/completed-job cache restoration and migration
-are not demonstrated by the accuracy-ledger tests and remain an open proof item.
+The S132/§17.9 continuation adds an optional host-owned
+[history port](../../packages/github/src/features/github-pull-requests/adapters/history-port.ts),
+shared bounded [checkpoint admission](../../packages/github/src/features/github-pull-requests/adapters/history-checkpoint.ts)
+and [restoration](../../packages/github/src/features/github-pull-requests/adapters/history-restoration.ts)
+after fresh immutable repository inventory. It retains only terminal run/job
+timings, exact reconciliation identities and comparable seven-day history;
+no raw board, transcript, credentials, current readiness or live process claim
+is restored. Missing optional version-one fields remain partial, and restored
+timings keep their original source age. The separate
+[restart regressions](../../packages/github/tests/features/github-pull-requests/repository-history-persistence.test.ts)
+and [stage-history regressions](../../packages/github/tests/features/github-pull-requests/stage-history-persistence.test.ts)
+cover this producer boundary. The companion Desktop atomic storage, fresh consent,
+local-source reread and actual native restart remain separately qualified in
+[Desktop #1327](https://github.com/777genius/agent-teams-ai/pull/1327); the earlier
+accuracy-ledger tests alone do not establish complete S132 acceptance.
 
 ## Complete original file inventory
 

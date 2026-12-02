@@ -16,6 +16,8 @@ export const HISTORY_MAX_RUNS = 100;
 export const HISTORY_MAX_PUSHES = 25;
 
 export interface StageHistoryCache {
+  /** Restored timings are historical until the slow source has been revalidated. */
+  restored?: boolean;
   key: string;
   windowStart: string;
   windowEnd: string;

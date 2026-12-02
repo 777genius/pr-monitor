@@ -110,6 +110,9 @@ boundaries:
       - packages/github/src/features/github-pull-requests/adapters/remote.ts
       - packages/github/src/features/github-pull-requests/adapters/transport.ts
       - packages/github/src/features/github-pull-requests/adapters/request-path.ts
+      # Public host persistence contract and canonical checkpoint admission.
+      - packages/github/src/features/github-pull-requests/adapters/history-port.ts
+      - packages/github/src/features/github-pull-requests/adapters/history-checkpoint.ts
       # Exact feature-test seams; these are not public package exports.
       - packages/github/src/features/github-pull-requests/adapters/deployment-evidence.ts
       - packages/github/src/features/github-pull-requests/adapters/pagination.ts

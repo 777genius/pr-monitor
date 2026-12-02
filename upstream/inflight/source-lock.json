@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "a02a0dad114a77588a3ae8342f567e5f74bda4e7e3d1fab938f8b3aeb9b6836e",
+  "patchSha256": "0baf83cd25224b11b5c69c788ca4f9776efc0013a32625df5d3036969836a748",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -122,7 +122,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts",
       "source": "collector/github-state.ts",
       "blob": "bc95f1866b401492439d46bbc7a184fa4857eeda",
-      "sha256": "e217b6423950425131b543591529c4d2d8e924f6bcc2de2ed08fd65566b06937"
+      "sha256": "9ba91493c417bcdab6dfdbf1ca2aca9234f723f12504b4815fe1c92f261d8f48"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-evidence.ts",

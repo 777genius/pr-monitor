@@ -93,9 +93,11 @@ export function projectStageHistory(board: RepositoryBoardSnapshot) {
   const valid = admittedHistory(board);
   const spans = valid && history ? historicalSpans(history, board.defaultBranch) : [];
   const cohorts = stageCohorts(spans);
-  const stale = history
-    ? Date.parse(board.generatedAt) - Date.parse(history.windowEnd) >= HISTORY_TTL_MS
-    : false;
+  const stale =
+    history?.stale === true ||
+    (history
+      ? Date.parse(board.generatedAt) - Date.parse(history.windowEnd) >= HISTORY_TTL_MS
+      : false);
   const evidence: StageHistoryEvidence = {
     windowStart: valid && history ? history.windowStart : null,
     windowEnd: valid && history ? history.windowEnd : null,

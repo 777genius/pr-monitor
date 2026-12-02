@@ -1,3 +1,5 @@
+import type { GitHubHistoryStore } from "./history-port.js";
+
 /** A credential-owning host implements these bounded, read-only provider ports. */
 export type GitHubGraphQLOperation =
   | "repository-board-inventory"
@@ -34,6 +36,8 @@ export interface GitHubTransport {
 
 export interface GitHubReaderOptions {
   readonly transport: GitHubTransport;
+  /** Optional host-owned, authority-scoped historical timing persistence. */
+  readonly history?: GitHubHistoryStore;
   readonly graphql?: GitHubGraphQLTransport;
   readonly now?: () => string;
   /** Trusted host grant identity; mismatched inventory or PR responses fail before publication. */

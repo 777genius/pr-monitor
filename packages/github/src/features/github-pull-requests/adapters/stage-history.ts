@@ -22,6 +22,7 @@ function cacheFor(
   const key = JSON.stringify([input.board.repositoryId, input.board.defaultBranch, input.policy]);
   if (
     previous?.key === key &&
+    previous.restored !== true &&
     Date.parse(previous.windowEnd) <= at &&
     at - Date.parse(previous.windowEnd) < HISTORY_TTL_MS
   ) {
@@ -48,19 +49,8 @@ function cacheFor(
   };
 }
 
-export async function readStageHistory(
-  input: StageHistoryRead,
-  previous: StageHistoryCache | undefined,
-) {
-  const policy = historyPolicy(input.policy);
-  const admitted = { ...input, policy };
-  const cache = cacheFor(admitted, previous);
-  const slice: HistorySlice = {
-    input: admitted,
-    cache,
-    remaining: HISTORY_SLICE_CALLS,
-    issues: [],
-  };
+async function readSlice(slice: HistorySlice): Promise<void> {
+  const { cache } = slice;
   while (slice.remaining >= 4 && (cache.pending.length > 0 || cache.nextPage !== null)) {
     if (cache.pending.length === 0) {
       await readHistoryPage(slice);
@@ -76,12 +66,35 @@ export async function readStageHistory(
     const run = await readHistoryRun(candidate, slice);
     throwHistoryFailure(slice);
     if (run) {
-      cache.runs.push(run);
+      const existing = cache.runs.findIndex(
+        (item) => item.id === run.id && item.attempt === run.attempt,
+      );
+      if (existing < 0) {
+        cache.runs.push(run);
+      } else {
+        cache.runs[existing] = run;
+      }
     }
   }
+}
+
+export async function readStageHistory(
+  input: StageHistoryRead,
+  previous: StageHistoryCache | undefined,
+) {
+  const policy = historyPolicy(input.policy);
+  const admitted = { ...input, policy };
+  const cache = cacheFor(admitted, previous);
+  const slice: HistorySlice = {
+    input: admitted,
+    cache,
+    remaining: HISTORY_SLICE_CALLS,
+    issues: [],
+  };
+  await readSlice(slice);
   input.signal?.throwIfAborted();
   throwHistoryFailure(slice);
-  if (slice.remaining < HISTORY_SLICE_CALLS) {
+  if (slice.remaining < HISTORY_SLICE_CALLS && cache.restored !== true) {
     cache.observedAt = timestamp(input.now());
   }
   cache.coverage =
@@ -90,16 +103,31 @@ export async function readStageHistory(
       : cache.truncated || cache.pending.length > 0 || cache.nextPage !== null
         ? "partial"
         : "complete";
+  const selected =
+    previous?.restored === true &&
+    previous.key === cache.key &&
+    cache.runs.length === 0 &&
+    slice.issues.length > 0
+      ? {
+          ...previous,
+          runs: previous.runs.filter(
+            (run) =>
+              Date.parse(run.createdAt) >= Date.parse(timestamp(input.now())) - HISTORY_WINDOW_MS,
+          ),
+          coverage: "partial" as const,
+        }
+      : cache;
   const evidence: RepositoryBoardStageHistory = {
     repositoryId: input.board.repositoryId,
-    windowStart: cache.windowStart,
-    windowEnd: cache.windowEnd,
-    observedAt: cache.observedAt,
-    coverage: cache.coverage,
+    windowStart: selected.windowStart,
+    windowEnd: selected.windowEnd,
+    observedAt: selected.observedAt,
+    coverage: selected.coverage,
     policy,
-    runs: [...cache.runs],
+    runs: [...selected.runs],
+    ...(selected.restored === true ? { stale: true } : {}),
   };
-  return { evidence, cache, issues: slice.issues };
+  return { evidence, cache: selected, issues: slice.issues };
 }
 
 function throwHistoryFailure(slice: HistorySlice): void {
