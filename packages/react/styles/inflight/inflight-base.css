@@ -57,6 +57,9 @@
   --axis: 52px;
 
   --font: "Allo", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  /* The original @theme uses Allo for HeroUI's proportional and mono slots. */
+  --font-sans: var(--font);
+  --font-mono: var(--font);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   color-scheme: dark;
@@ -79,6 +82,9 @@
 
 .inflight-board * {
   box-sizing: border-box;
+  /* Standard host scrollbar rules otherwise override the original WebKit geometry. */
+  scrollbar-width: auto;
+  scrollbar-color: auto;
 }
 
 .inflight-board button {

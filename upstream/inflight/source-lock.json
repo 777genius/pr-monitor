@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "0baf83cd25224b11b5c69c788ca4f9776efc0013a32625df5d3036969836a748",
+  "patchSha256": "e2584f00d03b857cc527ebbd6c974f3622a01d4015c153bccf302a278062fb04",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -296,7 +296,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/summary.ts",
       "source": null,
       "blob": null,
-      "sha256": "64c5f0b47e80c189fabe15045e3e0619cc7e4b85b3746aa3052b8cc25501846b"
+      "sha256": "4a053552b704ebd34686c66491971cc3de13a3e34ef28d4ccac7d764ccc48ea6"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/text.ts",
@@ -368,7 +368,7 @@
       "target": "packages/react/scripts/copy-assets.mjs",
       "source": null,
       "blob": null,
-      "sha256": "5eaf7ea757ad14bbe5dfa8dcbe13aef91a50207c00a6e3d69a09b30569aac8ae"
+      "sha256": "f5b471bc35ae32065a9e1fd884c0c5d9fc3a9d7beae7e062b5c21b19ed334954"
     },
     {
       "target": "packages/react/src/features/inflight/InflightBoard.tsx",
@@ -680,7 +680,7 @@
       "target": "packages/react/src/features/inflight/lib/claude-code-mark.ts",
       "source": null,
       "blob": null,
-      "sha256": "6109e86df1098e66963913bda8f4fd8095052643ceee55e375b45a7a4354ad1d"
+      "sha256": "28cbfa38ae79a77f3f456a0d49a241af5899d45354a5672cc433c7e9b6ac7960"
     },
     {
       "target": "packages/react/src/features/inflight/lib/context.ts",
@@ -860,13 +860,13 @@
       "target": "packages/react/styles/inflight/inflight-base.css",
       "source": "src/index.css",
       "blob": "0a54e98af1724a471676c3dd6725102107005b43",
-      "sha256": "213bc043a3de2913f91c0eb50bb0b43dc82747a1f52019cd291825796c24ded0"
+      "sha256": "a0880e64e9589f6102531bda8c4234e2d0a02fc73a89a50976e48349f8238c7f"
     },
     {
       "target": "packages/react/styles/inflight/inflight.css",
       "source": null,
       "blob": null,
-      "sha256": "4448ef95a6b0856bf1e746e70d1d8dc4a4f1b9f8dbeebfa8d4d840ae7ff7c8ee"
+      "sha256": "c0df50ee456fa71afea469791d3e46753e51c795cc6f22f8a1b3c67693952ef6"
     }
   ]
 }

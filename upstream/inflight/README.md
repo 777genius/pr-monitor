@@ -47,6 +47,39 @@ It records original Git blobs and assigns each file exactly one of the five
 §15.2 dispositions, with concrete package/host replacement references or the
 explicit development-only use.
 The 144-file replay inventory is the adapted target closure, not that complete
-original-file inventory. The disposition also records the outstanding S114
-event-patch/debounce gap and the current polling behavior; replay does not
-establish webhook or latency parity or waive the plan's remaining requirements.
+original-file inventory. On 2026-12-02 the owner accepted the existing Desktop
+polling path for this delivery. The disposition records that decision and the
+unimplemented native event-patch/debounce/SSE path as future work. Replay does
+not establish webhook or latency parity; the remaining functional, native,
+visual and packaged acceptance requirements are unchanged.
+
+## Review and adopt a later upstream revision
+
+The update path is explicit and reviewed; `--sync` reconstructs the accepted pin
+and does not automatically upgrade it. Keep the previous producer cohort and
+its exact source receipt available throughout an update.
+
+1. Fetch the candidate commit into a separate original checkout and compare its
+   complete tracked tree with the accepted pin. Review new/deleted paths,
+   dependencies, assets and behavior, including files excluded from the current
+   package. Do not execute upstream maintenance or deployment scripts.
+2. Update the explicit source pin and original blob mappings only for the reviewed
+   candidate. Rebase the existing adaptations against those original bytes and
+   resolve conflicts in the source; do not weaken hash or conflict checks.
+3. Record the reviewed adaptations, verify with the candidate checkout and replay
+   into two new empty directories. Both results must match the new receipt.
+   Run the existing repeatability, tamper, conflict and rollback regressions.
+4. Qualify and publish all three packages from one producer commit. Adopt that
+   exact artifact manifest and its three archive hashes in Desktop, regenerate
+   its normal lock, and run the installed, native, original-pair and packaged
+   acceptance gates. Review any intentional UI changes before normal PR merge.
+5. If qualification fails, retain the previous pin/cohort. Rollback restores the
+   complete qualified cohort and lock; never combine old and new package bytes.
+
+The latest reviewed comparison on 2026-12-02 is
+[`55f9859` → `7ae8a6a`](https://github.com/theexperiencecompany/inflight/compare/55f9859add5a5e968b5af95940d7ab7524abef64...7ae8a6a32e8afa643016fd66988decf9820e6a0b):
+four commits and seven files, limited to icon assets, HTML icon links and icon
+generation tooling. The UI source, pure functions, collectors, deploy files,
+fonts, brand assets and demo snapshot are unchanged. The accepted pin remains
+`55f9859add5a5e968b5af95940d7ab7524abef64`; this review is not an executed
+upgrade to `7ae8a6a` or evidence of automatic conflict-free future upgrades.

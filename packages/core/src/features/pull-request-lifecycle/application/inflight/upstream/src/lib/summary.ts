@@ -29,7 +29,7 @@ export function summarize(rows: Row[]): Summary {
       (!r.pr.evidenceCoverage || r.pr.evidenceCoverage.agents === "complete"),
   );
   const review = inSection("review");
-  const landed = rows.filter((r) => r.pr.state === "merged");
+  const landed = inSection("landed");
   return {
     needYou: {
       ready: ready.length,

@@ -53,7 +53,38 @@ assert.doesNotMatch(
   /--tw-/,
   "The board must not change the host's Tailwind property registrations.",
 );
-assert.match(boardCss, /@import "\.\/components\/Timeline\.css";/);
+assert.match(scopedHeroCss, /@layer inflight-heroui-theme\b/);
+assert.match(scopedHeroCss, /@layer inflight-heroui-components\b/);
+assert.match(scopedHeroCss, /@layer inflight-heroui-utilities\b/);
+assert.match(boardCss, /@scope\s*\(\.inflight-board\)\s*\{[^}]*all:\s*revert-layer;/);
+assert.doesNotMatch(boardCss, /all:\s*revert-layer\s*!important/);
+const originalImports = [...boardCss.matchAll(/@import "([^"\n]+)"(?: layer\(([^)]+)\))?;/g)];
+assert.equal(originalImports[0]?.[1], "./heroui-scoped.css");
+assert.equal(originalImports[0][2], undefined);
+for (const entry of originalImports.slice(1)) {
+  assert.equal(entry[2], "inflight-board", "Every original override must follow HeroUI's layers.");
+  const componentCss = await readFile(new URL(entry[1]!, boardEntry), "utf8");
+  assert.match(componentCss, /@scope\s*\(\.inflight-board\)/);
+  assert.doesNotMatch(componentCss, /@keyframes\s+(?!inflight-board-)/);
+}
+assert.match(
+  scopedHeroCss,
+  /--spacing:\s*3\.5px[;}]/,
+  "The original 14px root must determine HeroUI spacing independently of the host root.",
+);
+const scopedBaseCss = await readFile(new URL("./inflight-base.css", boardEntry), "utf8");
+assert.match(scopedBaseCss, /--font-sans:\s*var\(--font\)/);
+assert.match(scopedBaseCss, /--font-mono:\s*var\(--font\)/);
+assert.match(scopedBaseCss, /--surface:\s*#101013;/);
+assert.match(scopedBaseCss, /--radius:\s*16px;/);
+assert.match(scopedBaseCss, /:scope :focus-visible\s*\{\s*outline:\s*2px solid var\(--queue\);/);
+assert.match(
+  scopedBaseCss,
+  /:scope\s+\*\s*\{[^}]*scrollbar-width:\s*auto;[^}]*scrollbar-color:\s*auto;/,
+  "A host's standard scrollbar properties must not replace the original 12px scrollbars.",
+);
+assert.match(scopedBaseCss, /:scope\s+\.text-sm\s*\{\s*font-size:\s*12\.25px;/);
+assert.match(boardCss, /@import "\.\/components\/Timeline\.css" layer\(inflight-board\);/);
 const boardModule = await readFile(boardEntry, "utf8");
 assert.doesNotMatch(
   boardModule,

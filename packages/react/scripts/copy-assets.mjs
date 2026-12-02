@@ -8,6 +8,52 @@ const stylesSource = resolve("styles/inflight");
 const assetsSource = resolve("assets/inflight");
 const destination = resolve("dist/features/inflight");
 const allowed = new Set([".css", ".woff2", ".png", ".svg", ".txt"]);
+const baseStyles = parse(await readFile(join(stylesSource, "inflight-base.css"), "utf8"));
+const boardStyle = baseStyles.nodes.find(
+  (node) => node.type === "rule" && node.selector === ".inflight-board",
+);
+const boardFont = boardStyle?.nodes.find(
+  (node) => node.type === "decl" && node.prop === "font-size",
+);
+assert.match(
+  boardFont?.value ?? "",
+  /^\d+(?:\.\d+)?px$/,
+  "The board must own its original root font size.",
+);
+const rootFontPixels = Number.parseFloat(boardFont.value);
+
+function normalizeRootLengths(styles) {
+  // rem declarations belong to the original document's 14px root. A scoped board
+  // cannot change the host's html size. Media-query rem thresholds remain intact:
+  // CSS media queries use the browser's initial font size, not document styles.
+  styles.walkDecls((declaration) => {
+    declaration.value = declaration.value.replace(
+      /(?<![\w.-])-?(?:\d*\.)?\d+rem\b/g,
+      (dimension) => `${Number((Number.parseFloat(dimension) * rootFontPixels).toFixed(6))}px`,
+    );
+  });
+}
+
+function namespaceAnimations(styles, prefix) {
+  const animations = new Map();
+  styles.walkAtRules("keyframes", (rule) => {
+    const name = rule.params;
+    animations.set(name, prefix + name);
+    rule.params = prefix + name;
+  });
+  styles.walkDecls((declaration) => {
+    if (
+      declaration.prop === "animation" ||
+      declaration.prop === "animation-name" ||
+      declaration.prop.startsWith("--animate-")
+    ) {
+      declaration.value = declaration.value.replace(
+        /[a-zA-Z_][\w-]*/g,
+        (word) => animations.get(word) ?? word,
+      );
+    }
+  });
+}
 
 async function copy(sourceRoot, destinationRoot) {
   async function visit(directory) {
@@ -22,7 +68,32 @@ async function copy(sourceRoot, destinationRoot) {
       }
       const target = join(destinationRoot, relative(sourceRoot, path));
       await mkdir(join(target, ".."), { recursive: true });
-      await cp(path, target);
+      if (extname(entry.name) === ".css") {
+        const styles = parse(await readFile(path, "utf8"));
+        normalizeRootLengths(styles);
+        namespaceAnimations(styles, "inflight-board-");
+        // Component selector lists also contain upstream unprefixed alternatives.
+        // Keep every rule inside the board; font faces remain document assets.
+        if (entry.name !== "inflight.css") {
+          styles.walkRules((rule) => {
+            if (rule.parent?.type !== "atrule" || !rule.parent.name.endsWith("keyframes")) {
+              rule.selector = rule.selector.replace(/\.inflight-board(?![\w-])/g, ":scope");
+            }
+          });
+          const fonts = styles.nodes.filter(
+            (node) => node.type === "atrule" && node.name === "font-face",
+          );
+          for (const font of fonts) {
+            font.remove();
+          }
+          const scoped = atRule({ name: "scope", params: "(.inflight-board)" });
+          scoped.append(styles.nodes);
+          styles.append(...fonts, scoped);
+        }
+        await writeFile(target, styles.toString());
+      } else {
+        await cp(path, target);
+      }
     }
   }
   await visit(sourceRoot);
@@ -72,25 +143,11 @@ const parsed = parse(
     .replaceAll("--tw-", "--inflight-tw-")
     .replaceAll("--scroll-shadow-", "--inflight-heroui-scroll-shadow-"),
 );
-const animations = new Map();
-parsed.walkAtRules("keyframes", (rule) => {
-  const name = rule.params;
-  const scoped = `inflight-heroui-${name}`;
-  animations.set(name, scoped);
-  rule.params = scoped;
-});
-parsed.walkDecls((declaration) => {
-  if (declaration.prop !== "animation" && declaration.prop !== "animation-name") {
-    return;
-  }
-  declaration.value = declaration.value.replace(
-    /[a-zA-Z_][\w-]*/g,
-    (word) => animations.get(word) ?? word,
-  );
-});
+namespaceAnimations(parsed, "inflight-heroui-");
 parsed.walkAtRules("layer", (rule) => {
   rule.params = rule.params.replace(/[\w-]+/g, (name) => `inflight-heroui-${name}`);
 });
+normalizeRootLengths(parsed);
 parsed.walkRules((rule) => {
   if (rule.parent?.type === "atrule" && rule.parent.name.endsWith("keyframes")) {
     return;

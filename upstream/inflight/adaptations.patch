@@ -7620,7 +7620,7 @@ index 0000000000000000000000000000000000000000..728e5d8c51e5c09e27c964ce8c00305b
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/summary.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/summary.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6a33b939ab8447ecc8f68da15b606653ff9cb08c
+index 0000000000000000000000000000000000000000..f41b623ee63a8f0ccdc0aa3a8ecef0e38eef8585
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/summary.ts
 @@ -0,0 +1,97 @@
@@ -7655,7 +7655,7 @@ index 0000000000000000000000000000000000000000..6a33b939ab8447ecc8f68da15b606653
 +      (!r.pr.evidenceCoverage || r.pr.evidenceCoverage.agents === "complete"),
 +  );
 +  const review = inSection("review");
-+  const landed = rows.filter((r) => r.pr.state === "merged");
++  const landed = inSection("landed");
 +  return {
 +    needYou: {
 +      ready: ready.length,
@@ -8241,10 +8241,10 @@ index 0000000000000000000000000000000000000000..f603662ca1f6b52453ca0421bcaa64f4
 +}
 diff --git a/packages/react/scripts/copy-assets.mjs b/packages/react/scripts/copy-assets.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e24c3d0fbfd964e1730eb39229dd190f7c1238f0
+index 0000000000000000000000000000000000000000..a0583fde5ea58913d8d6eb47e4affccb243896fa
 --- /dev/null
 +++ b/packages/react/scripts/copy-assets.mjs
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,171 @@
 +import assert from "node:assert/strict";
 +import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 +import { createRequire } from "node:module";
@@ -8255,6 +8255,52 @@ index 0000000000000000000000000000000000000000..e24c3d0fbfd964e1730eb39229dd190f
 +const assetsSource = resolve("assets/inflight");
 +const destination = resolve("dist/features/inflight");
 +const allowed = new Set([".css", ".woff2", ".png", ".svg", ".txt"]);
++const baseStyles = parse(await readFile(join(stylesSource, "inflight-base.css"), "utf8"));
++const boardStyle = baseStyles.nodes.find(
++  (node) => node.type === "rule" && node.selector === ".inflight-board",
++);
++const boardFont = boardStyle?.nodes.find(
++  (node) => node.type === "decl" && node.prop === "font-size",
++);
++assert.match(
++  boardFont?.value ?? "",
++  /^\d+(?:\.\d+)?px$/,
++  "The board must own its original root font size.",
++);
++const rootFontPixels = Number.parseFloat(boardFont.value);
++
++function normalizeRootLengths(styles) {
++  // rem declarations belong to the original document's 14px root. A scoped board
++  // cannot change the host's html size. Media-query rem thresholds remain intact:
++  // CSS media queries use the browser's initial font size, not document styles.
++  styles.walkDecls((declaration) => {
++    declaration.value = declaration.value.replace(
++      /(?<![\w.-])-?(?:\d*\.)?\d+rem\b/g,
++      (dimension) => `${Number((Number.parseFloat(dimension) * rootFontPixels).toFixed(6))}px`,
++    );
++  });
++}
++
++function namespaceAnimations(styles, prefix) {
++  const animations = new Map();
++  styles.walkAtRules("keyframes", (rule) => {
++    const name = rule.params;
++    animations.set(name, prefix + name);
++    rule.params = prefix + name;
++  });
++  styles.walkDecls((declaration) => {
++    if (
++      declaration.prop === "animation" ||
++      declaration.prop === "animation-name" ||
++      declaration.prop.startsWith("--animate-")
++    ) {
++      declaration.value = declaration.value.replace(
++        /[a-zA-Z_][\w-]*/g,
++        (word) => animations.get(word) ?? word,
++      );
++    }
++  });
++}
 +
 +async function copy(sourceRoot, destinationRoot) {
 +  async function visit(directory) {
@@ -8269,7 +8315,32 @@ index 0000000000000000000000000000000000000000..e24c3d0fbfd964e1730eb39229dd190f
 +      }
 +      const target = join(destinationRoot, relative(sourceRoot, path));
 +      await mkdir(join(target, ".."), { recursive: true });
-+      await cp(path, target);
++      if (extname(entry.name) === ".css") {
++        const styles = parse(await readFile(path, "utf8"));
++        normalizeRootLengths(styles);
++        namespaceAnimations(styles, "inflight-board-");
++        // Component selector lists also contain upstream unprefixed alternatives.
++        // Keep every rule inside the board; font faces remain document assets.
++        if (entry.name !== "inflight.css") {
++          styles.walkRules((rule) => {
++            if (rule.parent?.type !== "atrule" || !rule.parent.name.endsWith("keyframes")) {
++              rule.selector = rule.selector.replace(/\.inflight-board(?![\w-])/g, ":scope");
++            }
++          });
++          const fonts = styles.nodes.filter(
++            (node) => node.type === "atrule" && node.name === "font-face",
++          );
++          for (const font of fonts) {
++            font.remove();
++          }
++          const scoped = atRule({ name: "scope", params: "(.inflight-board)" });
++          scoped.append(styles.nodes);
++          styles.append(...fonts, scoped);
++        }
++        await writeFile(target, styles.toString());
++      } else {
++        await cp(path, target);
++      }
 +    }
 +  }
 +  await visit(sourceRoot);
@@ -8319,25 +8390,11 @@ index 0000000000000000000000000000000000000000..e24c3d0fbfd964e1730eb39229dd190f
 +    .replaceAll("--tw-", "--inflight-tw-")
 +    .replaceAll("--scroll-shadow-", "--inflight-heroui-scroll-shadow-"),
 +);
-+const animations = new Map();
-+parsed.walkAtRules("keyframes", (rule) => {
-+  const name = rule.params;
-+  const scoped = `inflight-heroui-${name}`;
-+  animations.set(name, scoped);
-+  rule.params = scoped;
-+});
-+parsed.walkDecls((declaration) => {
-+  if (declaration.prop !== "animation" && declaration.prop !== "animation-name") {
-+    return;
-+  }
-+  declaration.value = declaration.value.replace(
-+    /[a-zA-Z_][\w-]*/g,
-+    (word) => animations.get(word) ?? word,
-+  );
-+});
++namespaceAnimations(parsed, "inflight-heroui-");
 +parsed.walkAtRules("layer", (rule) => {
 +  rule.params = rule.params.replace(/[\w-]+/g, (name) => `inflight-heroui-${name}`);
 +});
++normalizeRootLengths(parsed);
 +parsed.walkRules((rule) => {
 +  if (rule.parent?.type === "atrule" && rule.parent.name.endsWith("keyframes")) {
 +    return;
@@ -15353,11 +15410,11 @@ index 0000000000000000000000000000000000000000..8361130a867da4aff70099d81589347f
 +}
 diff --git a/packages/react/src/features/inflight/lib/claude-code-mark.ts b/packages/react/src/features/inflight/lib/claude-code-mark.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ffe9dee1e8be6879a333500896b682a6bf39a305
+index 0000000000000000000000000000000000000000..2a34d6e87c71ed300a58a7b8bf0a7707a00d52ec
 --- /dev/null
 +++ b/packages/react/src/features/inflight/lib/claude-code-mark.ts
 @@ -0,0 +1,3 @@
-+/** Simple Icons 16.39.0, icons/claudecode.svg (blob 9b0061b76005e0ad6a92d6bade24f68dc0d9b971). */
++/** Simple Icons 16.38.1, icons/claudecode.svg (blob 9b0061b76005e0ad6a92d6bade24f68dc0d9b971). */
 +export const CLAUDE_CODE_PATH =
 +  "M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z";
 diff --git a/packages/react/src/features/inflight/lib/context.ts b/packages/react/src/features/inflight/lib/context.ts
@@ -18417,7 +18474,7 @@ index 9920782d2edc3084b412c2e9bf95dfe0504b7921..81b9b415aac69b1f23fe34f9d0cdeef9
    }
  }
 diff --git a/packages/react/styles/inflight/inflight-base.css b/packages/react/styles/inflight/inflight-base.css
-index 0a54e98af1724a471676c3dd6725102107005b43..0297f32293cfd86908ce7c06eb33f8e6b1ee5f42 100644
+index 0a54e98af1724a471676c3dd6725102107005b43..4d38592395574af189231a91928d8b228fa45317 100644
 --- a/packages/react/styles/inflight/inflight-base.css
 +++ b/packages/react/styles/inflight/inflight-base.css
 @@ -1,21 +1,12 @@
@@ -18444,7 +18501,17 @@ index 0a54e98af1724a471676c3dd6725102107005b43..0297f32293cfd86908ce7c06eb33f8e6
    /* Surfaces, darkest to lightest: the room, the board, a row, a lifted overlay. */
    --bg: #08080a;
    --surface: #101013;
-@@ -76,118 +67,128 @@
+@@ -66,6 +57,9 @@
+   --axis: 52px;
+ 
+   --font: "Allo", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
++  /* The original @theme uses Allo for HeroUI's proportional and mono slots. */
++  --font-sans: var(--font);
++  --font-mono: var(--font);
+   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+ 
+   color-scheme: dark;
+@@ -76,118 +70,131 @@
    font-optical-sizing: auto;
    color: var(--text);
    background: var(--bg);
@@ -18461,6 +18528,9 @@ index 0a54e98af1724a471676c3dd6725102107005b43..0297f32293cfd86908ce7c06eb33f8e6
 -* {
 +.inflight-board * {
    box-sizing: border-box;
++  /* Standard host scrollbar rules otherwise override the original WebKit geometry. */
++  scrollbar-width: auto;
++  scrollbar-color: auto;
  }
  
 -html,
@@ -18611,22 +18681,47 @@ index 0a54e98af1724a471676c3dd6725102107005b43..0297f32293cfd86908ce7c06eb33f8e6
 +}
 diff --git a/packages/react/styles/inflight/inflight.css b/packages/react/styles/inflight/inflight.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..6cf1c1e3d253482d096919cb8fb04eaa0b4e11b9
+index 0000000000000000000000000000000000000000..c66d287846d2cf0575bd577cb7934754ec8ab904
 --- /dev/null
 +++ b/packages/react/styles/inflight/inflight.css
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,40 @@
 +@import "./heroui-scoped.css";
-+@import "./inflight-base.css";
-+@import "./components/icons.css";
-+@import "./components/ImageList.css";
-+@import "./components/Key.css";
-+@import "./components/Tips.css";
-+@import "./components/PanelCards.css";
-+@import "./components/DetailPanel.css";
-+@import "./components/RunSheet.css";
-+@import "./components/RowLabel.css";
-+@import "./components/ProgressPill.css";
-+@import "./components/Track.css";
-+@import "./components/Timeline.css";
-+@import "./components/RefreshButton.css";
-+@import "./components/TopBar.css";
++@import "./inflight-base.css" layer(inflight-board);
++@import "./components/icons.css" layer(inflight-board);
++@import "./components/ImageList.css" layer(inflight-board);
++@import "./components/Key.css" layer(inflight-board);
++@import "./components/Tips.css" layer(inflight-board);
++@import "./components/PanelCards.css" layer(inflight-board);
++@import "./components/DetailPanel.css" layer(inflight-board);
++@import "./components/RunSheet.css" layer(inflight-board);
++@import "./components/RowLabel.css" layer(inflight-board);
++@import "./components/ProgressPill.css" layer(inflight-board);
++@import "./components/Track.css" layer(inflight-board);
++@import "./components/Timeline.css" layer(inflight-board);
++@import "./components/RefreshButton.css" layer(inflight-board);
++@import "./components/TopBar.css" layer(inflight-board);
++
++/* Ignore host unlayered resets inside the board. The original layer order stays
++   intact: HeroUI theme/base/components/utilities, then the board's own overrides.
++   Normal inline geometry and presentation attributes retain their native priority. */
++@scope (.inflight-board) {
++  :scope,
++  :scope *,
++  :scope::before,
++  :scope::after,
++  :scope *::before,
++  :scope *::after {
++    all: revert-layer;
++  }
++
++  :scope::-webkit-scrollbar,
++  :scope *::-webkit-scrollbar,
++  :scope::-webkit-scrollbar-thumb,
++  :scope *::-webkit-scrollbar-thumb,
++  :scope::-webkit-scrollbar-track,
++  :scope *::-webkit-scrollbar-track,
++  :scope::-webkit-scrollbar-corner,
++  :scope *::-webkit-scrollbar-corner {
++    all: revert-layer;
++  }
++}
