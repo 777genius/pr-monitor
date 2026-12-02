@@ -62,8 +62,8 @@ assert.doesNotMatch(
   "Functional :host selectors must not become invalid functional :scope selectors.",
 );
 assert.match(scopedHeroCss, /:scope:is\(\[data-theme=dark\]\)/);
-const darkThemeRules = [...scopedHeroCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((rule) =>
-  rule[1]?.includes(":scope:is([data-theme=dark])"),
+const darkThemeRules = [...scopedHeroCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
+  (rule) => rule[1]?.includes(":scope:is([data-theme=dark])") === true,
 );
 for (const property of ["--default", "--default-hover", "--overlay", "--overlay-shadow"]) {
   assert.ok(

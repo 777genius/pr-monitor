@@ -60,7 +60,61 @@ try {
   run([manager, "install", "--ignore-scripts", "--config.strict-peer-dependencies=true"], fixture);
   await copyFile(".test-build/tools/packed-consumer.js", join(fixture, "packed-consumer.js"));
   run([join(fixture, "packed-consumer.js")], fixture);
-  console.log("Packed public entrypoints passed in a clean installation.");
+  run(
+    [
+      "--input-type=module",
+      "-e",
+      String.raw`
+import assert from "node:assert/strict";
+import { InflightBoard } from "@pr-monitor/react/inflight";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+assert.equal(typeof document, "undefined");
+const at = "2026-11-30T12:00:00.000Z";
+const snapshot = {
+  generatedAt: at,
+  windowStart: "2026-11-29T06:00:00.000Z",
+  repo: "example/repo",
+  prs: [],
+  sessions: [],
+  medians: { checks: 900, queue: 0, verify: 0, deploy: 0 },
+  p90: { checks: 1800, queue: 0, verify: 0, deploy: 0 },
+  workflow: [],
+  jobDurations: {},
+  etaFactor: { checks: 1, queue: 1 },
+  etaBand: { checks: 0, queue: 0 },
+  sources: { githubAt: at, localAt: "", githubError: null },
+  accuracy: { checks: null, live: null },
+  registry: { builds: {}, live: [], readAt: at },
+};
+const markup = renderToStaticMarkup(
+  createElement(InflightBoard, {
+    snapshot,
+    projectKey: "ssr-board",
+    clock: Date.parse(at),
+    isActive: false,
+    refresh: null,
+    onRefresh: () => {
+      assert.fail("Server rendering must not refresh provider data.");
+    },
+    onOpenUrl: () => {
+      assert.fail("Server rendering must not navigate.");
+    },
+  }),
+);
+assert.match(markup, /class="inflight-board"/);
+assert.match(markup, /data-theme="dark"/);
+assert.match(markup, /class="topbar"/);
+assert.match(markup, /Display/);
+assert.match(markup, /aria-label="Zoom out"/);
+assert.match(markup, /aria-label="Zoom in"/);
+assert.doesNotMatch(markup, /role="tooltip"|boundaryElement|\[object HTMLElement\]/);
+`,
+    ],
+    fixture,
+  );
+  console.log("Packed public entrypoints and Inflight SSR passed in a clean installation.");
 } finally {
   await rm(fixture, { recursive: true, force: true });
 }
