@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { elapsedMs, formatDuration, projectRepositoryBoardToInflight } from "@pr-monitor/core";
 import { createGitHubReader, parseGitHubRemote } from "@pr-monitor/github";
 import { githubGroup } from "@pr-monitor/github/module";
@@ -28,6 +29,13 @@ assert.match(html, /No open pull requests/);
 assert.equal(typeof projectRepositoryBoardToInflight, "function");
 // The board is a browser entrypoint: resolve its actual installed export and verify its assets.
 const boardEntry = new URL(import.meta.resolve("@pr-monitor/react/inflight"));
+const hostTailwindPath = createRequire(import.meta.url).resolve("tailwindcss/package.json");
+const boardTailwindPath = createRequire(boardEntry).resolve("tailwindcss/package.json");
+const hostTailwind = JSON.parse(await readFile(hostTailwindPath, "utf8")) as { version: string };
+const boardTailwind = JSON.parse(await readFile(boardTailwindPath, "utf8")) as { version: string };
+assert.equal(hostTailwind.version, "3.4.19", "The host must retain its own Tailwind version.");
+assert.match(boardTailwind.version, /^4\./, "HeroUI requires the library's own Tailwind v4.");
+assert.notEqual(hostTailwindPath, boardTailwindPath);
 const boardCssEntry = new URL(import.meta.resolve("@pr-monitor/react/inflight.css"));
 const boardCssInfo = await stat(boardCssEntry);
 assert.ok(boardCssInfo.isFile() && boardCssInfo.size > 0, "Missing exported Inflight stylesheet.");

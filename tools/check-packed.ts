@@ -41,7 +41,13 @@ try {
   }
   await writeFile(
     join(fixture, "package.json"),
-    JSON.stringify({ private: true, type: "module", dependencies }),
+    JSON.stringify({
+      private: true,
+      type: "module",
+      dependencies,
+      // Match Desktop's independent Tailwind major: HeroUI must resolve the library's own v4.
+      devDependencies: { tailwindcss: "3.4.19" },
+    }),
   );
   await writeFile(
     join(fixture, "pnpm-workspace.yaml"),
