@@ -1,0 +1,1 @@
+{"version":3,"file":"graphql-documents.d.ts","sourceRoot":"","sources":["../../../../src/features/github-pull-requests/adapters/graphql-documents.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,sBAAsB,EAAE,MAAM,gBAAgB,CAAC;AAE7D,4GAA4G;AAC5G,eAAO,MAAM,iBAAiB,EAAE,QAAQ,CAAC,MAAM,CAAC,sBAAsB,EAAE,MAAM,CAAC,CAkN9E,CAAC"}

@@ -1,0 +1,164 @@
+import { hasText } from "./upstream/src/lib/text.js";
+const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
+function positiveId(value) {
+    return Number.isSafeInteger(value) && value > 0;
+}
+function boundRun(item, board) {
+    const run = item.run;
+    return (run.repositoryId === board.repositoryId &&
+        run.headRepositoryId === board.repositoryId &&
+        run.event === "push" &&
+        run.headBranch === board.defaultBranch &&
+        hasText(run.nodeId) &&
+        SHA.test(run.headSha) &&
+        positiveId(run.id) &&
+        positiveId(run.workflowId) &&
+        positiveId(run.attempt) &&
+        Number.isFinite(Date.parse(run.createdAt)) &&
+        Date.parse(run.createdAt) <= Date.parse(board.generatedAt));
+}
+function boundHistory(item, repositoryId) {
+    const { run, commitHistory } = item;
+    return (commitHistory.repositoryId === repositoryId &&
+        commitHistory.headSha === run.headSha &&
+        commitHistory.coverage !== "unavailable" &&
+        commitHistory.commits.length <= 100 &&
+        commitHistory.commits.includes(run.headSha) &&
+        commitHistory.commits.every((sha) => SHA.test(sha)));
+}
+/** Shared admission for timeline, production and observed-outcome scoring. */
+export function shippingRuns(board) {
+    const source = board.shipping;
+    const now = Date.parse(board.generatedAt);
+    if (!source ||
+        source.repositoryId !== board.repositoryId ||
+        source.defaultBranch !== board.defaultBranch ||
+        source.coverage === "unavailable" ||
+        !Number.isFinite(Date.parse(source.observedAt)) ||
+        Date.parse(source.observedAt) > now ||
+        now - Date.parse(source.observedAt) > 120_000 ||
+        source.runs.length > 4) {
+        return [];
+    }
+    const latest = new Map();
+    for (const item of source.runs) {
+        const { run } = item;
+        if (!boundRun(item, board) || !boundHistory(item, board.repositoryId)) {
+            continue;
+        }
+        const prior = latest.get(run.id);
+        if (!prior || prior.run.attempt < run.attempt) {
+            latest.set(run.id, item);
+        }
+    }
+    return [...latest.values()];
+}
+export function includesMergedCommit(item, pr, board) {
+    return (pr.state === "merged" &&
+        pr.baseBranch === board.defaultBranch &&
+        hasText(pr.mergeCommitSha) &&
+        SHA.test(pr.mergeCommitSha) &&
+        hasText(pr.mergedAt) &&
+        Date.parse(item.run.createdAt) >= Date.parse(pr.mergedAt) &&
+        item.commitHistory.commits.includes(pr.mergeCommitSha));
+}
+export function shippingTargetDeployments(item, environment) {
+    const run = item.run;
+    return item.deployments.filter((deployment) => deployment.repositoryId === run.repositoryId &&
+        deployment.sha === run.headSha &&
+        deployment.environment === environment &&
+        run.jobs.some((job) => job.id === deployment.jobId));
+}
+function selectReplacement(ordered, own, environment) {
+    const replacements = ordered.filter((item) => item.run.id !== own.run.id &&
+        item.run.conclusion !== "cancelled" &&
+        Date.parse(item.run.createdAt) > Date.parse(own.run.createdAt) &&
+        item.commitHistory.commits.includes(own.run.headSha));
+    const targetedReplacement = hasText(environment)
+        ? replacements.find((item) => shippingTargetDeployments(item, environment).length > 0)
+        : undefined;
+    return own.run.conclusion === "cancelled" ? (targetedReplacement ?? replacements[0] ?? own) : own;
+}
+/** Select actual target evidence; replacement needs the same workflow and positive immutable ancestry. */
+export function selectShippingRun(board, pr, environment = board.production?.environment) {
+    const candidates = shippingRuns(board).filter((item) => includesMergedCommit(item, pr, board));
+    const policy = board.shipping?.policy.deployment;
+    const deployed = hasText(environment)
+        ? candidates.filter((item) => shippingTargetDeployments(item, environment).length > 0)
+        : [];
+    const workflowIds = new Set((deployed.length ? deployed : candidates).map(({ run }) => run.workflowId));
+    const workflowId = policy?.workflowId ?? (workflowIds.size === 1 ? [...workflowIds][0] : undefined);
+    if (workflowId === undefined) {
+        return null;
+    }
+    const ordered = candidates
+        .filter(({ run }) => run.workflowId === workflowId)
+        .toSorted((a, b) => Date.parse(a.run.createdAt) - Date.parse(b.run.createdAt) || a.run.id - b.run.id);
+    const first = ordered.find(({ run }) => run.headSha === pr.mergeCommitSha) ?? ordered[0];
+    // A successful build without the selected target must not hide a later actual deployment.
+    // Positive target evidence still cannot replace an earlier deployment of this merge.
+    const own = first && hasText(environment) && shippingTargetDeployments(first, environment).length === 0
+        ? (ordered.find((item) => shippingTargetDeployments(item, environment).length > 0) ?? first)
+        : first;
+    if (!own) {
+        return null;
+    }
+    const selected = selectReplacement(ordered, own, environment);
+    const selectedTarget = hasText(environment) && shippingTargetDeployments(selected, environment).length > 0;
+    const superseded = ordered.filter((item) => item.run.id !== selected.run.id &&
+        (item.run.conclusion === "cancelled" ||
+            (selectedTarget &&
+                hasText(environment) &&
+                shippingTargetDeployments(item, environment).length === 0)) &&
+        Date.parse(item.run.createdAt) < Date.parse(selected.run.createdAt) &&
+        selected.commitHistory.commits.includes(item.run.headSha));
+    return { selected, superseded };
+}
+/** Native registry reads use the same selected shipper as the board; a missing proof retains the exact merge SHA. */
+export function repositoryBoardProductionCommit(board, environment) {
+    const pr = board.pullRequests
+        .filter((item) => item.state === "merged" &&
+        item.baseBranch === board.defaultBranch &&
+        hasText(item.mergeCommitSha) &&
+        SHA.test(item.mergeCommitSha))
+        .toSorted((a, b) => Date.parse(b.mergedAt ?? "") - Date.parse(a.mergedAt ?? "") || b.number - a.number)[0];
+    return pr
+        ? (selectShippingRun(board, pr, environment)?.selected.run.headSha ?? pr.mergeCommitSha)
+        : null;
+}
+/** Reject reports that predate their exact job; a successful status may precede the job's final cleanup. */
+export function shippingDeploymentTime(deployment, item, wall) {
+    const jobs = item.run.jobs.filter((job) => job.id === deployment.jobId);
+    const start = Date.parse(jobs[0]?.startedAt ?? "");
+    const reported = Date.parse(deployment.observedAt ?? "");
+    return jobs.length === 1 &&
+        Number.isFinite(start) &&
+        Number.isFinite(reported) &&
+        start >= Date.parse(item.run.createdAt) &&
+        reported >= start &&
+        reported <= wall
+        ? reported
+        : null;
+}
+/** A successful target report is an actual outcome, not a claim that this deployment remains live. */
+export function shippingDeploymentAt(board, pr, environment) {
+    const selected = selectShippingRun(board, pr, environment)?.selected;
+    if (!selected || selected.run.jobsCoverage !== "complete") {
+        return null;
+    }
+    const deployments = shippingTargetDeployments(selected, environment);
+    if (!deployments.length ||
+        deployments.some((deployment) => deployment.state !== "success" ||
+            shippingDeploymentTime(deployment, selected, Date.parse(board.generatedAt)) === null ||
+            !selected.run.jobs.some((job) => job.id === deployment.jobId &&
+                job.status === "completed" &&
+                job.conclusion === "success" &&
+                hasText(job.completedAt) &&
+                hasText(job.startedAt) &&
+                Date.parse(job.completedAt) >= Date.parse(job.startedAt) &&
+                Date.parse(job.completedAt) <= Date.parse(board.generatedAt)))) {
+        return null;
+    }
+    return Math.max(...deployments.map((deployment) => Date.parse(deployment.observedAt)));
+}
+//# sourceMappingURL=shipping-evidence.js.map
