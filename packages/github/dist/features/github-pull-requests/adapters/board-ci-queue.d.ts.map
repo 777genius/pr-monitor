@@ -1,0 +1,1 @@
+{"version":3,"file":"board-ci-queue.d.ts","sourceRoot":"","sources":["../../../../src/features/github-pull-requests/adapters/board-ci-queue.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,0BAA0B,EAAE,WAAW,EAAE,MAAM,kBAAkB,CAAC;AAChF,OAAO,KAAK,EAAW,WAAW,EAAE,MAAM,qBAAqB,CAAC;AAiChE,8FAA8F;AAC9F,wBAAsB,WAAW,CAAC,EAAE,EAAE,0BAA0B,EAAE,KAAK,EAAE,WAAW;;;;;;;;;;eAoDnF"}
