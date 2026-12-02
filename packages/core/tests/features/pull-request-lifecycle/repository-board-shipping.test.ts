@@ -229,7 +229,6 @@ await test("deployment progress, failure and rollback stay separate from success
   for (const [state, outcome, status] of [
     ["pending", "running", "deploying"],
     ["failure", "failure", "failed"],
-    ["inactive", "cancelled", "merged"],
   ] as const) {
     const snapshot = projectRepositoryBoardToInflight(
       shippingBoard({

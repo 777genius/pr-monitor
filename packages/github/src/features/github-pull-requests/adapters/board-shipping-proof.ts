@@ -106,6 +106,7 @@ export async function readShippingProof(input: {
   }
   const result: RepositoryBoardShippingRun[] = [];
   const seen = new Set<string>();
+  const observedAt = timestamp(input.now());
   for (const value of nodes) {
     if (value === null) {
       continue;
@@ -117,12 +118,10 @@ export async function readShippingProof(input: {
     }
     seen.add(string(node.id));
     const suite = verifyRun(node, candidate.run, input.board);
-    const jobs = proveShippingJobs(
-      suite.checkRuns,
-      candidate.jobs,
-      candidate.run,
-      input.includeDeployments,
-    );
+    const jobs = proveShippingJobs(suite.checkRuns, candidate.jobs, candidate.run, {
+      includeDeployments: input.includeDeployments,
+      observedAt,
+    });
     result.push({
       run: { ...candidate.run, jobs: jobs.jobs, jobsCoverage: jobs.coverage },
       commitHistory: commitHistory(suite.commit, candidate.run),

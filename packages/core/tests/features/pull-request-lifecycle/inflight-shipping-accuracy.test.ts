@@ -12,6 +12,7 @@ import {
 import { generatedAt } from "./repository-board-fixtures.js";
 import {
   deployedAt,
+  inactiveShipping,
   mergeA,
   replacementSha,
   shipping,
@@ -176,6 +177,30 @@ await test("unrelated, superseded, foreign, wrong-environment and pre-estimate d
       { ...frame(), target: { key: "other", environment: "production" } },
       now,
     ).accuracy.live,
+    null,
+  );
+});
+
+await test("a first observation after inactivity scores the earliest proven success once", () => {
+  const source = inactiveShipping();
+  const observed = frame(shippingBoard(source));
+  const first = trackInflightAccuracy(log(), observed, now);
+  assert.equal(first.accuracy.live?.estimates, 1);
+  assert.equal(first.accuracy.live.medianAbsSec, 30);
+  assert.equal(first.log.scored[0]?.actual, Date.parse(deployedAt));
+  assert.equal(trackInflightAccuracy(first.log, observed, now).accuracy.live?.estimates, 1);
+  const incomplete = {
+    ...source,
+    runs: source.runs.map((item) => ({
+      ...item,
+      deployments: item.deployments.map((deployment) => ({
+        ...deployment,
+        statusHistory: { ...deployment.statusHistory!, coverage: "partial" as const },
+      })),
+    })),
+  };
+  assert.equal(
+    trackInflightAccuracy(log(), frame(shippingBoard(incomplete)), now).accuracy.live,
     null,
   );
 });

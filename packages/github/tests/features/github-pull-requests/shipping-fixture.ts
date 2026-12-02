@@ -126,6 +126,7 @@ export function shippingFixture(
     readonly graphError?: boolean;
     readonly status?: number;
     readonly maximum?: number;
+    readonly observedAt?: string;
   } = {},
 ) {
   const runs = [rawRun(oldId, mergeA, true), rawRun(newId, replacement, false)];
@@ -184,7 +185,7 @@ export function shippingFixture(
   const configuration: GitHubReaderOptions = {
     transport: api.transport,
     graphql,
-    now: () => now,
+    now: () => options.observedAt ?? now,
     observeDeployments: true,
     expectedRepositoryId: targetRepo.node_id,
     ...(options.maximum !== undefined ? { maxBoardGraphQLCalls: options.maximum } : {}),

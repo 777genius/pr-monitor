@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "2f4e6a11f86667754eb326cfacca27dc3634f1539389a6351e7ac43f3d1224f9",
+  "patchSha256": "a02a0dad114a77588a3ae8342f567e5f74bda4e7e3d1fab938f8b3aeb9b6836e",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -104,7 +104,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-evidence.ts",
       "source": null,
       "blob": null,
-      "sha256": "78f2d2a75eb9151b088e5b7881a652d405d18ad9cae3d58bcd2b6f7f069a1fb7"
+      "sha256": "b496aa754153012d0e01bfa660b2178dc1422f0bb637cec33d58f536d620608d"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-projection.ts",
@@ -116,7 +116,7 @@
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-span.ts",
       "source": null,
       "blob": null,
-      "sha256": "99f1e2d9a9e6895e3b4f30e64987995f4e7936a143d40e1a9a08797c7eb4f1c2"
+      "sha256": "b473928e37906d0e23ff3ed63e7bfbae88d2226102ce0a766a912e14a1649298"
     },
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts",

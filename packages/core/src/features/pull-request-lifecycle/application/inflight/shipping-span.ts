@@ -46,9 +46,6 @@ function reportedOutcome(states: readonly string[]): Outcome | null {
   if (states.some((state) => state === "failure" || state === "error")) {
     return "failure";
   }
-  if (states.some((state) => state === "inactive")) {
-    return "cancelled";
-  }
   if (states.every((state) => ["success", "pending", "queued", "in_progress"].includes(state))) {
     return states.every((state) => state === "success") ? "success" : "running";
   }
@@ -70,13 +67,16 @@ function deploymentGeometry(
   ) {
     return null;
   }
+  const reportTimes = selected.reports.flatMap((report) => {
+    const at = shippingDeploymentTime(report, item, wall);
+    return at === null ? [] : [at];
+  });
   const reportState = selected.reports.length
-    ? reportedOutcome(selected.reports.map((report) => report.state))
+    ? reportedOutcome(
+        selected.reports.map((report) => (report.state === "inactive" ? "success" : report.state)),
+      )
     : undefined;
-  if (
-    reportState === null ||
-    selected.reports.some((report) => shippingDeploymentTime(report, item, wall) === null)
-  ) {
+  if (reportState === null || reportTimes.length !== selected.reports.length) {
     return null;
   }
   const state = combined([
@@ -88,10 +88,7 @@ function deploymentGeometry(
     state !== "running" && state !== "queued" && lanes.every((lane) => hasText(lane.end));
   const end = ended
     ? new Date(
-        Math.max(
-          ...lanes.map((lane) => Date.parse(lane.end!)),
-          ...selected.reports.map((report) => Date.parse(report.observedAt!)),
-        ),
+        Math.max(...lanes.map((lane) => Date.parse(lane.end!)), ...reportTimes),
       ).toISOString()
     : null;
   return { start, end, outcome: state, lanes };

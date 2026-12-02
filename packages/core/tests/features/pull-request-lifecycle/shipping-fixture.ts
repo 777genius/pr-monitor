@@ -1,5 +1,6 @@
 import type {
   RepositoryBoardShipping,
+  RepositoryBoardShippingDeployment,
   RepositoryBoardShippingRun,
   WorkflowRun,
 } from "../../../src/index.js";
@@ -186,5 +187,43 @@ export function targetedReplacement(): RepositoryBoardShipping {
         })),
       },
     ],
+  };
+}
+
+export function inactiveShipping(): RepositoryBoardShipping {
+  const source = shipping();
+  return {
+    ...source,
+    runs: source.runs.map((item) => ({
+      ...item,
+      deployments: item.deployments.map((deployment): RepositoryBoardShippingDeployment => ({
+        ...deployment,
+        state: "inactive",
+        observedAt: "2026-11-30T11:00:00.000Z",
+        statusHistory: {
+          coverage: "complete",
+          items: [
+            {
+              id: "STATUS_INACTIVE",
+              state: "inactive",
+              environment: deployment.environment,
+              createdAt: "2026-11-30T11:00:00.000Z",
+            },
+            {
+              id: "STATUS_REPEAT_SUCCESS",
+              state: "success",
+              environment: deployment.environment,
+              createdAt: "2026-11-30T10:16:00.000Z",
+            },
+            {
+              id: "STATUS_SUCCESS",
+              state: "success",
+              environment: deployment.environment,
+              createdAt: deployedAt,
+            },
+          ],
+        },
+      })),
+    })),
   };
 }

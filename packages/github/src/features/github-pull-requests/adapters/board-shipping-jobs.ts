@@ -4,12 +4,14 @@ import { readPages, type ReadContext, type SourceItems } from "./pagination.js";
 import { assertRepositoryIdentity } from "./repository-binding.js";
 import {
   array,
+  boolean,
   integer,
   InvalidResponse,
   optionalTimestamp,
   record,
   sha,
   string,
+  timestamp,
 } from "./validation.js";
 
 export interface ShippingJob {
@@ -51,10 +53,63 @@ function matchesCheck(raw: Record<string, unknown>, item: ShippingJob): boolean 
   );
 }
 
+function deploymentHistory(
+  value: unknown,
+  job: WorkflowJob,
+  observedAt: string,
+): NonNullable<RepositoryBoardShippingDeployment["statusHistory"]> {
+  if (value === undefined || value === null) {
+    return { coverage: "unavailable", items: [] };
+  }
+  try {
+    const connection = record(value);
+    const nodes = array(connection.nodes);
+    if (nodes.length > 20) {
+      throw new InvalidResponse();
+    }
+    const items = nodes.flatMap((node) => {
+      if (node === null) {
+        return [];
+      }
+      const status = record(node);
+      return [
+        {
+          id: string(status.id, 512),
+          state: string(status.state, 32).toLowerCase(),
+          environment: status.environment === null ? null : string(status.environment, 256),
+          createdAt: timestamp(status.createdAt),
+        },
+      ];
+    });
+    if (new Set(items.map((item) => item.id)).size !== items.length) {
+      throw new InvalidResponse();
+    }
+    // GitHub deletes previous statuses after 90 days even when pagination is exhausted.
+    const jobStart = Date.parse(job.startedAt ?? "");
+    const retainedFrom = Date.parse(observedAt) - 90 * 24 * 60 * 60 * 1000;
+    return {
+      items,
+      coverage:
+        boolean(record(connection.pageInfo).hasNextPage) ||
+        items.length !== nodes.length ||
+        !Number.isFinite(jobStart) ||
+        jobStart < retainedFrom
+          ? "partial"
+          : "complete",
+    };
+  } catch (error) {
+    if (!(error instanceof InvalidResponse)) {
+      throw error;
+    }
+    return { coverage: "unavailable", items: [] };
+  }
+}
+
 function deploymentFor(
   value: unknown,
-  jobId: number,
+  job: WorkflowJob,
   run: WorkflowRun,
+  observedAt: string,
 ): RepositoryBoardShippingDeployment | null {
   if (value === undefined || value === null) {
     return null;
@@ -65,14 +120,18 @@ function deploymentFor(
     return null;
   }
   const status = source.latestStatus === null ? null : record(source.latestStatus);
+  const state = status ? string(status.state, 32).toLowerCase() : "unknown";
   return {
     id: string(source.id, 512),
-    jobId,
+    jobId: job.id,
     repositoryId: run.repositoryId!,
     sha: run.headSha,
     environment: string(source.environment, 256),
-    state: status ? string(status.state, 32).toLowerCase() : "unknown",
+    state,
     observedAt: status ? optionalTimestamp(status.createdAt) : null,
+    ...(state === "inactive"
+      ? { statusHistory: deploymentHistory(source.statuses, job, observedAt) }
+      : {}),
   };
 }
 
@@ -81,7 +140,7 @@ export function proveShippingJobs(
   value: unknown,
   source: SourceItems<ShippingJob>,
   run: WorkflowRun,
-  includeDeployments: boolean,
+  options: { readonly includeDeployments: boolean; readonly observedAt: string },
 ) {
   const connection = record(value);
   const nodes = array(connection.nodes);
@@ -109,8 +168,8 @@ export function proveShippingJobs(
       continue;
     }
     jobs.push(item.job);
-    const deployment = includeDeployments
-      ? deploymentFor(check.deployment, item.job.id, run)
+    const deployment = options.includeDeployments
+      ? deploymentFor(check.deployment, item.job, run, options.observedAt)
       : null;
     if (deployment) {
       deployments.push(deployment);

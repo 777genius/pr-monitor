@@ -10,6 +10,16 @@ export interface RepositoryBoardShippingDeployment {
   readonly environment: string;
   readonly state: string;
   readonly observedAt: string | null;
+  /** Bounded provider history; an inactive latest state does not erase an earlier success. */
+  readonly statusHistory?: {
+    readonly coverage: Coverage;
+    readonly items: readonly {
+      readonly id: string;
+      readonly state: string;
+      readonly environment: string | null;
+      readonly createdAt: string;
+    }[];
+  };
 }
 
 /** An exact default-branch run and a bounded positive ancestry witness for its commit. */

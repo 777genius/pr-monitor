@@ -28,6 +28,10 @@ export const GRAPHQL_DOCUMENTS: Readonly<Record<GitHubGraphQLOperation, string>>
                   id commitOid environment
                   repository { id }
                   latestStatus { state createdAt }
+                  statuses(first: 20) {
+                    nodes { id state environment createdAt }
+                    pageInfo { hasNextPage }
+                  }
                 }
               }
               pageInfo { hasNextPage }

@@ -205,3 +205,204 @@ await test("shipping query encoding admits Git default refs while retaining a fi
     assert.equal(isGitHubReadPath(path), false);
   }
 });
+
+type RawDeployment = NonNullable<
+  ShippingProofNode["checkSuite"]["checkRuns"]["nodes"][number]["deployment"]
+>;
+
+function changedDeployment(
+  change: (value: RawDeployment) => unknown,
+  completeAncestry = false,
+  observedAt = now,
+) {
+  return shippingFixture({
+    observedAt,
+    proof: (value) => ({
+      ...value,
+      checkSuite: {
+        ...value.checkSuite,
+        commit: {
+          ...value.checkSuite.commit,
+          history: {
+            ...value.checkSuite.commit.history,
+            pageInfo: { hasNextPage: !completeAncestry },
+          },
+        },
+        checkRuns: {
+          ...value.checkSuite.checkRuns,
+          nodes: value.checkSuite.checkRuns.nodes.map((check) => ({
+            ...check,
+            deployment: check.deployment === null ? null : change(check.deployment),
+          })),
+        },
+      },
+    }),
+  });
+}
+
+function inactiveDeployment(value: RawDeployment) {
+  return {
+    ...value,
+    latestStatus: { state: "INACTIVE", createdAt: "2026-11-30T11:00:00.000Z" },
+    statuses: {
+      nodes: [
+        {
+          id: "STATUS_INACTIVE",
+          state: "INACTIVE",
+          environment: value.environment,
+          createdAt: "2026-11-30T11:00:00.000Z",
+        },
+        { id: "STATUS_SUCCESS", ...value.latestStatus, environment: value.environment },
+      ],
+      pageInfo: { hasNextPage: false },
+    },
+  };
+}
+
+await test("raw inactive deployment statuses preserve the original success and keep current health unproven", async () => {
+  const source = changedDeployment(inactiveDeployment, true);
+  const result = await source.read();
+  assert.ok(result.ok);
+  assert.equal(result.value.shipping?.coverage, "complete");
+  const deployment = result.value.shipping.runs.find((item) => item.run.id === newId)
+    ?.deployments[0];
+  assert.equal(deployment?.state, "inactive");
+  assert.equal(deployment.statusHistory?.coverage, "complete");
+  const snapshot = projectRepositoryBoardToInflight({
+    ...result.value,
+    production: { environment: "production", observedAt: now, health: null, registry: null },
+  });
+  const span = snapshot.prs[0]?.spans.find((item) => item.kind === "deploy");
+  assert.equal(span?.outcome, "success");
+  assert.equal(span.end, "2026-11-30T10:15:00.000Z");
+  assert.equal(
+    buildInflightRows(snapshot, Date.parse(now)).some((row) => row.status.kind === "live"),
+    false,
+  );
+  assert.equal(
+    source.graphs.filter((request) => request.operation === "repository-board-shipping").length,
+    1,
+  );
+});
+
+await test("bounded inactive status history retains explicit partial or unavailable coverage without losing run evidence", async () => {
+  type History = ReturnType<typeof inactiveDeployment>["statuses"];
+  const cases: { change: (value: History) => unknown; coverage: string }[] = [
+    { change: () => null, coverage: "unavailable" },
+    { change: (value) => ({ ...value, pageInfo: { hasNextPage: true } }), coverage: "partial" },
+    { change: (value) => ({ ...value, nodes: [...value.nodes, null] }), coverage: "partial" },
+    {
+      change: (value) => ({ ...value, nodes: [...value.nodes, value.nodes[0]!] }),
+      coverage: "unavailable",
+    },
+    {
+      change: (value) => ({
+        ...value,
+        nodes: Array.from({ length: 21 }, (_, index) => ({
+          ...value.nodes[1]!,
+          id: `STATUS_${index}`,
+        })),
+      }),
+      coverage: "unavailable",
+    },
+    {
+      change: (value) => ({
+        ...value,
+        nodes: value.nodes.map((status) => ({ ...status, createdAt: "invalid" })),
+      }),
+      coverage: "unavailable",
+    },
+  ];
+  for (const item of cases) {
+    const result = await changedDeployment((value) => {
+      const inactive = inactiveDeployment(value);
+      return { ...inactive, statuses: item.change(inactive.statuses) };
+    }, true).read();
+    assert.ok(result.ok);
+    assert.equal(result.value.shipping?.coverage, "partial");
+    assert.equal(result.value.shipping.runs.length, 2);
+    const deployment = result.value.shipping.runs.find((run) => run.run.id === newId)
+      ?.deployments[0];
+    assert.equal(deployment?.state, "inactive");
+    assert.equal(deployment.statusHistory?.coverage, item.coverage);
+  }
+});
+
+await test("nullable or changed historical environments cannot lend success to the current deployment target", async () => {
+  for (const environment of [null, "staging"]) {
+    const result = await changedDeployment((value) => {
+      const inactive = inactiveDeployment(value);
+      return {
+        ...inactive,
+        statuses: {
+          ...inactive.statuses,
+          nodes: inactive.statuses.nodes.map((status) => ({ ...status, environment })),
+        },
+      };
+    }).read();
+    assert.ok(result.ok);
+    const snapshot = projectRepositoryBoardToInflight({
+      ...result.value,
+      production: { environment: "production", observedAt: now, health: null, registry: null },
+    });
+    assert.equal(
+      snapshot.prs[0]?.spans.some((span) => span.kind === "deploy"),
+      false,
+    );
+    assert.equal(
+      snapshot.prs[0].markers.some((marker) => marker.kind === "deployed"),
+      false,
+    );
+  }
+});
+
+await test("exhausted pagination cannot prove the first deployment success outside GitHub's status retention window", async () => {
+  const observedAt = "2027-03-01T12:00:00.000Z";
+  const result = await changedDeployment(
+    (value) => {
+      const inactive = inactiveDeployment(value);
+      return {
+        ...inactive,
+        latestStatus: { state: "INACTIVE", createdAt: observedAt },
+        statuses: {
+          ...inactive.statuses,
+          nodes: inactive.statuses.nodes.map((status) => ({
+            ...status,
+            createdAt: status.state === "SUCCESS" ? "2027-03-01T11:59:00.000Z" : observedAt,
+          })),
+        },
+      };
+    },
+    true,
+    observedAt,
+  ).read();
+  assert.ok(result.ok);
+  assert.equal(result.value.shipping?.coverage, "partial");
+  const deployment = result.value.shipping.runs.find((run) => run.run.id === newId)?.deployments[0];
+  assert.equal(deployment?.state, "inactive");
+  assert.equal(deployment.statusHistory?.coverage, "partial");
+  const snapshot = projectRepositoryBoardToInflight({
+    ...result.value,
+    production: { environment: "production", observedAt, health: null, registry: null },
+  });
+  assert.equal(
+    snapshot.prs[0]?.spans.some((span) => span.kind === "deploy"),
+    false,
+  );
+  assert.equal(
+    snapshot.prs[0].markers.some((marker) => marker.kind === "deployed"),
+    false,
+  );
+});
+
+await test("unneeded status history does not degrade an independently proven current successful deployment", async () => {
+  for (const statuses of [null, { nodes: ["malformed"] }]) {
+    const result = await changedDeployment((value) => ({ ...value, statuses }), true).read();
+    assert.ok(result.ok);
+    assert.equal(result.value.shipping?.coverage, "complete");
+    const deployment = result.value.shipping.runs.find((run) => run.run.id === newId)
+      ?.deployments[0];
+    assert.equal(deployment?.state, "success");
+    assert.equal(deployment.statusHistory, undefined);
+  }
+});

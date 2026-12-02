@@ -121,7 +121,13 @@ async function shippingEvidence(
     selected.complete &&
     runs.length === selected.items.length &&
     runs.every(
-      (item) => item.commitHistory.coverage === "complete" && item.run.jobsCoverage === "complete",
+      (item) =>
+        item.commitHistory.coverage === "complete" &&
+        item.run.jobsCoverage === "complete" &&
+        item.deployments.every(
+          (deployment) =>
+            deployment.state !== "inactive" || deployment.statusHistory?.coverage === "complete",
+        ),
     );
   if (!complete) {
     issues.push(truncated("workflows"));

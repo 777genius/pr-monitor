@@ -187,7 +187,31 @@ export function repositoryBoardProductionCommit(
     : null;
 }
 
-/** Reject reports that predate their exact job; a successful status may precede the job's final cleanup. */
+function inactiveSuccessTime(
+  deployment: RepositoryBoardShippingDeployment,
+  start: number,
+  latest: number,
+): number | null {
+  const history = deployment.statusHistory;
+  // Use the first success for this exact job/environment, not an earlier attempt or inactivity.
+  // Partial history cannot establish that first report for duration or accuracy.
+  if (!history || history.coverage !== "complete" || history.items.length > 20) {
+    return null;
+  }
+  const successes = history.items.flatMap((status) => {
+    const at = Date.parse(status.createdAt);
+    return status.state === "success" &&
+      status.environment === deployment.environment &&
+      Number.isFinite(at) &&
+      at >= start &&
+      at <= latest
+      ? [at]
+      : [];
+  });
+  return successes.length ? Math.min(...successes) : null;
+}
+
+/** Inactive reports retain a proven success time; they never supply a cancellation or replacement time. */
 export function shippingDeploymentTime(
   deployment: RepositoryBoardShippingDeployment,
   item: RepositoryBoardShippingRun,
@@ -196,14 +220,19 @@ export function shippingDeploymentTime(
   const jobs = item.run.jobs.filter((job) => job.id === deployment.jobId);
   const start = Date.parse(jobs[0]?.startedAt ?? "");
   const reported = Date.parse(deployment.observedAt ?? "");
-  return jobs.length === 1 &&
+  const valid =
+    jobs.length === 1 &&
     Number.isFinite(start) &&
     Number.isFinite(reported) &&
     start >= Date.parse(item.run.createdAt) &&
     reported >= start &&
-    reported <= wall
-    ? reported
-    : null;
+    reported <= wall;
+  if (!valid) {
+    return null;
+  }
+  return deployment.state === "inactive"
+    ? inactiveSuccessTime(deployment, start, reported)
+    : reported;
 }
 
 /** A successful target report is an actual outcome, not a claim that this deployment remains live. */
@@ -221,7 +250,7 @@ export function shippingDeploymentAt(
     !deployments.length ||
     deployments.some(
       (deployment) =>
-        deployment.state !== "success" ||
+        !["success", "inactive"].includes(deployment.state) ||
         shippingDeploymentTime(deployment, selected, Date.parse(board.generatedAt)) === null ||
         !selected.run.jobs.some(
           (job) =>
@@ -237,5 +266,9 @@ export function shippingDeploymentAt(
   ) {
     return null;
   }
-  return Math.max(...deployments.map((deployment) => Date.parse(deployment.observedAt!)));
+  return Math.max(
+    ...deployments.map((deployment) =>
+      shippingDeploymentTime(deployment, selected, Date.parse(board.generatedAt))!,
+    ),
+  );
 }
