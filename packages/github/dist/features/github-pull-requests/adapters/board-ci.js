@@ -1,0 +1,87 @@
+import { attachStageHistory } from "./board-ci-stage-history.js";
+import { attachShipping } from "./board-shipping.js";
+import { issue } from "./board-values.js";
+import { boardCiKey } from "./board-ci-types.js";
+import { selectCiTargets, attachCi } from "./board-ci-state.js";
+import { readTargetCi } from "./board-ci-target.js";
+import { truncated } from "./pagination.js";
+import { timestamp, hasText } from "./validation.js";
+import { rememberRunHistory, retainRunHistory, withRunHistory } from "./board-ci-history.js";
+import { rememberPendingRuns, rememberReconciledRuns } from "./board-ci-pending.js";
+function acceptTarget(pr, target, slice) {
+    const { state } = slice;
+    slice.issues.push(...target.issues);
+    if (target.queue !== undefined) {
+        slice.queues.set(pr.number, target.queue);
+    }
+    const ci = target.ci;
+    if (!ci) {
+        state.observed.delete(boardCiKey(pr));
+        return;
+    }
+    slice.enriched.set(pr.number, ci);
+    state.observed.set(boardCiKey(pr), ci);
+    rememberRunHistory(pr, ci, state.runHistory);
+    rememberReconciledRuns(target.reconciledRuns ?? [], state.runHistory, state.pendingRuns);
+    rememberPendingRuns(pr, ci, state.pendingRuns, slice.board.repositoryId);
+    state.visited.set(boardCiKey(pr), Date.parse(ci.observedAt ?? slice.board.generatedAt));
+}
+function observedBoard(slice, observedAt) {
+    const { board, state, queues, enriched, issues } = slice;
+    const value = { ...board, generatedAt: observedAt };
+    state.runHistory = retainRunHistory(state.runHistory, value);
+    return {
+        ...value,
+        pullRequests: board.pullRequests.map((pr) => {
+            const current = queues.has(pr.number) ? { ...pr, queue: queues.get(pr.number) } : pr;
+            return withRunHistory(attachCi(current, enriched, state.observed), state.runHistory);
+        }),
+        issues,
+    };
+}
+/** Bounded fair slices within one grant. Retained terminal attempts are history only. */
+export async function readBoardCi(request, context) {
+    const result = await context.inventory.read(request);
+    if (!result.ok) {
+        return result;
+    }
+    const board = result.value;
+    const input = {
+        request,
+        board,
+        prefix: `/repos/${request.repository.owner}/${request.repository.repo}`,
+        reader: context.reader,
+        verifyRead: context.verifyRead,
+        queueRead: context.queueRead,
+        definitionRead: context.definitionRead,
+    };
+    const { state, targets, candidateCount } = selectCiTargets(board, context.previous);
+    const slice = {
+        board,
+        state,
+        enriched: new Map(),
+        queues: new Map(),
+        issues: [...board.issues],
+    };
+    if (targets.length < candidateCount) {
+        slice.issues.push(truncated("workflows"));
+    }
+    for (const pr of targets) {
+        request.signal?.throwIfAborted();
+        state.visited.set(boardCiKey(pr), Date.parse(timestamp(context.reader.now())));
+        const targetSha = pr.state === "merged" ? pr.mergeCommitSha : pr.headSha;
+        if (!hasText(targetSha) || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(targetSha)) {
+            slice.issues.push(issue("head", "invalid_response", "The PR head could not be verified."));
+            continue;
+        }
+        const target = await readTargetCi(pr, targetSha, input, state.pendingRuns);
+        if (!target.ok) {
+            return target;
+        }
+        acceptTarget(pr, target.value, slice);
+    }
+    const value = observedBoard(slice, timestamp(context.reader.now()));
+    const withHistory = await attachStageHistory(value, request, context, state);
+    return { ok: true, value: await attachShipping(withHistory, request, context) };
+}
+//# sourceMappingURL=board-ci.js.map

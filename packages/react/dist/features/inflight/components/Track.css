@@ -1,0 +1,270 @@
+.inflight-board .track {
+  --rail-top: 12px;
+  --rail-h: 24px;
+  position: relative;
+  height: var(--row);
+  flex: none;
+}
+.inflight-board .track.history {
+  --rail-top: 8px;
+  --rail-h: 20px;
+  height: var(--row-history);
+}
+
+/* The PR's whole life: a quiet rail the stages sit on. */
+.inflight-board .bar {
+  position: absolute;
+  top: var(--rail-top);
+  height: var(--rail-h);
+  border-radius: 8px;
+  background: var(--rail);
+}
+.bar-merged,
+.inflight-board .bar-closed {
+  background: transparent;
+}
+
+.inflight-board .seg {
+  position: absolute;
+  top: var(--rail-top);
+  height: var(--rail-h);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  transition: filter 150ms var(--ease);
+}
+.inflight-board .seg:hover {
+  filter: brightness(1.3);
+}
+/* A run you can open: on hover it brightens with a ring in its own colour, so it reads as clickable without a white
+   frame around it. */
+.inflight-board .seg.openable {
+  cursor: pointer;
+  /* Only the brightness eases; a ring that grows in reads as the block changing shape. */
+  transition: filter 120ms var(--ease);
+}
+.inflight-board .seg.openable:hover {
+  filter: brightness(1.35);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+}
+.inflight-board .seg-failure {
+  box-shadow: inset 0 0 0 1px rgba(239, 91, 96, 0.5);
+}
+/* Cancelled by a newer push: an outline of where it would have been, nothing more. */
+.inflight-board .seg-cancelled {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  color: var(--text-4) !important;
+}
+/* A stage still in progress is one pill: ProgressPill draws its solid and dithered halves inside, so the pill itself
+   carries no fill, sheen or ring of its own. */
+.inflight-board .seg.seg-pill {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+.inflight-board .seg-label {
+  padding: 0 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.inflight-board .history .seg-label {
+  font-size: 12px;
+}
+
+/* Sitting in the merge queue with nothing building it: the queue's colour, faint, so the wait itself is visible. */
+.inflight-board .seg-wait {
+  background: var(--stage-wait);
+  color: color-mix(in srgb, var(--queue) 80%, var(--text-3));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--queue) 22%, transparent);
+}
+
+/* The projection: from now to when the PR should be live, each stage dashed in its own colour (queue purple, shipping blue). */
+.inflight-board .projection {
+  position: absolute;
+  top: var(--rail-top);
+  height: var(--rail-h);
+}
+.inflight-board .proj-part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1.5px dashed color-mix(in srgb, currentColor 65%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  transition:
+    background-color 120ms var(--ease),
+    border-color 120ms var(--ease);
+}
+/* Hovering the forecast lifts every dashed part together: a fuller fill and a brighter edge, never a thicker one. */
+.inflight-board .projection:hover .proj-part {
+  border-color: color-mix(in srgb, currentColor 90%, transparent);
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.inflight-board .seg-wait:not(.seg-pill):hover {
+  background: color-mix(in srgb, var(--queue) 18%, var(--rail));
+}
+.inflight-board .proj-part + .proj-part {
+  border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+/* Slow is a heads-up, not a failure: amber, and red stays for runs that broke. */
+.inflight-board .proj-part.overdue {
+  color: var(--attention) !important;
+}
+.inflight-board .proj-label {
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 560;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.inflight-board .proj-end {
+  position: absolute;
+  top: calc(var(--rail-top) + var(--rail-h) / 2);
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  z-index: 2;
+}
+.inflight-board .proj-end.live {
+  background: color-mix(in srgb, var(--ship) 20%, var(--surface));
+  color: var(--ship);
+}
+.inflight-board .proj-end:hover {
+  background: var(--text-4);
+}
+.inflight-board .proj-end.live:hover {
+  background: color-mix(in srgb, var(--ship) 34%, var(--surface));
+}
+/* Running past its usual length: the live segment itself says so. */
+.inflight-board .seg.running-long {
+  box-shadow: inset -3px 0 0 var(--attention);
+}
+
+/* What happens next, said where the rail ends: the one instruction a glance should carry away. */
+.inflight-board .rail-next {
+  position: absolute;
+  top: calc(var(--rail-top) + var(--rail-h) / 2);
+  translate: 0 -50%;
+  font-size: 13px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.inflight-board .rail-next.tone-neutral {
+  color: var(--text-2);
+}
+
+.inflight-board .marker {
+  position: absolute;
+  top: calc(var(--rail-top) + var(--rail-h) / 2);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  z-index: 2;
+}
+.inflight-board .marker::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.inflight-board .marker-opened {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--text-3);
+}
+.inflight-board .marker-enqueued {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--queue);
+}
+.inflight-board .marker-ejected {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+.inflight-board .marker-merged {
+  background: var(--pr-merged);
+}
+.inflight-board .marker-deployed {
+  background: var(--ship);
+  border-radius: 50%;
+  transform: none;
+}
+
+/* Under the rail: when an agent was working this branch, and what failed locally. */
+.inflight-board .activity {
+  position: absolute;
+  top: calc(var(--rail-top) + var(--rail-h) + 7px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text-3);
+}
+.inflight-board .activity::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.inflight-board .activity-live {
+  background: var(--text);
+}
+.inflight-board .local-run {
+  position: absolute;
+  top: calc(var(--rail-top) + var(--rail-h) + 5px);
+  height: 7px;
+  border-radius: 4px;
+  background: #44444d;
+  z-index: 1;
+}
+.inflight-board .local-run.failed {
+  background: rgba(239, 91, 96, 0.7);
+}
+.inflight-board .tick {
+  position: absolute;
+  top: calc(var(--rail-top) + var(--rail-h) + 4px);
+  width: 3px;
+  height: 9px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--danger);
+  z-index: 1;
+}
+.inflight-board .tick::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.inflight-board .agent-mark {
+  position: absolute;
+  top: calc(var(--rail-top) + var(--rail-h) + 2px);
+  translate: calc(-100% - 4px) 0;
+  display: grid;
+  place-items: center;
+  height: 12px;
+}
+.inflight-board .shipped-note {
+  position: absolute;
+  top: calc(var(--rail-top) + var(--rail-h) / 2);
+  translate: 0 -50%;
+  color: var(--text-3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* A pill already has its outline; the clickable ring would draw a second one around it. */
+.inflight-board .seg.openable.seg-pill:hover {
+  box-shadow: none;
+}
