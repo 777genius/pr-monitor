@@ -37,3 +37,16 @@ Review the resulting patch and source manifest changes with the source edits. Th
 The fixture tests cover repeat recording, two reconstructions, modified adapted bytes, modified patch bytes, a changed upstream blob, an actual patch conflict and restoration of a previous receipt into a separate output. They establish source reproducibility and failure behavior. Native visual comparison, package qualification, consumer adoption and packaged rollback are separate evidence in the Desktop E2E workflow.
 
 To inspect a previous source cohort, use that producer commit's receipt, patch and upstream pin in a separate checkout and run the same verification. For a deployed consumer rollback, restore all three packages from one previously qualified artifact manifest, refresh the consumer lock and run the native checks; never mix packages from different source commits.
+
+## Complete original-file disposition
+
+The [complete source disposition](source-disposition.md) accounts for every one
+of the 102 tracked files in the pinned original tree, including the standalone
+collectors, local/session infrastructure, deployment tools and demo/build files.
+It records original Git blobs and assigns each file exactly one of the five
+§15.2 dispositions, with concrete package/host replacement references or the
+explicit development-only use.
+The 144-file replay inventory is the adapted target closure, not that complete
+original-file inventory. The disposition also records the outstanding S114
+event-patch/debounce gap and the current polling behavior; replay does not
+establish webhook or latency parity or waive the plan's remaining requirements.
