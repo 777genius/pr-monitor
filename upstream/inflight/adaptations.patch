@@ -18517,7 +18517,7 @@ index 9920782d2edc3084b412c2e9bf95dfe0504b7921..81b9b415aac69b1f23fe34f9d0cdeef9
    }
  }
 diff --git a/packages/react/styles/inflight/inflight-base.css b/packages/react/styles/inflight/inflight-base.css
-index 0a54e98af1724a471676c3dd6725102107005b43..68571dd9b97cde33cf962d6ced35cd9495afc4cc 100644
+index 0a54e98af1724a471676c3dd6725102107005b43..ce61ba971b03779f903b871e4b0a522b707b9d1a 100644
 --- a/packages/react/styles/inflight/inflight-base.css
 +++ b/packages/react/styles/inflight/inflight-base.css
 @@ -1,21 +1,12 @@
@@ -18708,7 +18708,7 @@ index 0a54e98af1724a471676c3dd6725102107005b43..68571dd9b97cde33cf962d6ced35cd94
 +
 +.inflight-board .text-sm {
 +  font-size: 0.875rem;
-+  line-height: 1.25rem;
++  line-height: calc(1.25 / 0.875);
 +}
 +.inflight-board .max-w-xl {
 +  max-width: 36rem;

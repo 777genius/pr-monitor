@@ -184,7 +184,7 @@
 
 .inflight-board .text-sm {
   font-size: 0.875rem;
-  line-height: 1.25rem;
+  line-height: calc(1.25 / 0.875);
 }
 .inflight-board .max-w-xl {
   max-width: 36rem;
