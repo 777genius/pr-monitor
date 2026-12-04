@@ -11851,7 +11851,7 @@ index 0000000000000000000000000000000000000000..fe818f9c01ea8a664cc74714e09373e5
 +  );
 +}
 diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages/react/src/features/inflight/components/Text.tsx
-index 00d72553f12501b9b5cd67530620c645617d3e52..5dc6a23043eb349df7270b6b2f0780f6a74083cc 100644
+index 00d72553f12501b9b5cd67530620c645617d3e52..611456cfcae2a188fe85245081774b379451a8ef 100644
 --- a/packages/react/src/features/inflight/components/Text.tsx
 +++ b/packages/react/src/features/inflight/components/Text.tsx
 @@ -1,32 +1,202 @@
@@ -12003,7 +12003,7 @@ index 00d72553f12501b9b5cd67530620c645617d3e52..5dc6a23043eb349df7270b6b2f0780f6
 +      <BoardTooltipSurface
 +        state={state}
 +        targetRef={trigger.triggerRef}
-+        id={trigger.id}
++        id={"id" in trigger && typeof trigger.id === "string" ? trigger.id : undefined}
 +        onExited={onExited}
 +      >
 +        {children}

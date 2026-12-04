@@ -142,7 +142,7 @@ function BoardTooltipContent({ children }: { children: ReactNode }) {
       <BoardTooltipSurface
         state={state}
         targetRef={trigger.triggerRef}
-        id={trigger.id}
+        id={"id" in trigger && typeof trigger.id === "string" ? trigger.id : undefined}
         onExited={onExited}
       >
         {children}
