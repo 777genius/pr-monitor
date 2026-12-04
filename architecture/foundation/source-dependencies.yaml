@@ -180,6 +180,7 @@ boundaries:
         - "@pr-monitor/core"
         - react
         - react-aria
+        - react-aria-components
         - "@heroui/react"
         - "@heroui/styles"
         - "@theexperiencecompany/gaia-icons"

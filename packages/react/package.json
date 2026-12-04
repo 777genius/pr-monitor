@@ -40,6 +40,7 @@
     "@theexperiencecompany/gaia-icons": "catalog:",
     "clsx": "catalog:",
     "react-aria": "catalog:",
+    "react-aria-components": "catalog:",
     "simple-icons": "catalog:",
     "tailwind-merge": "catalog:",
     "tailwindcss": "catalog:"
