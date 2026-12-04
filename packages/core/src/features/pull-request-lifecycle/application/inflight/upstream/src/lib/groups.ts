@@ -94,9 +94,12 @@ export function conversationGroups(rows: Row[], order: OrderBy): Group[] {
   }
   const groups: Group[] = [...bySession].map(([key, list]) => {
     const session = list[0]?.lead;
+    // Legacy original snapshots have no source coverage contract. Live projections
+    // always carry coverage and must keep the portable, evidence-scoped wording.
+    const legacy = list.every((row) => row.pr.evidenceCoverage === undefined);
     return {
       key,
-      title: session?.title ?? "No linked session",
+      title: session?.title ?? (legacy ? "No session found on this Mac" : "No linked session"),
       summary: session
         ? session.state === "running"
           ? "working now"
@@ -106,7 +109,9 @@ export function conversationGroups(rows: Row[], order: OrderBy): Group[] {
         : null,
       explain: session
         ? `PRs this ${TOOL_NAME[session.tool]} session worked on, by the branches it had checked out.`
-        : "PRs whose branches no linked session was observed for.",
+        : legacy
+          ? "PRs whose branches no agent session on this Mac has worked on."
+          : "PRs whose branches no linked session was observed for.",
       summaryExplain: null,
       tone: session?.state === "running" ? "live" : "muted",
       icon: "working",

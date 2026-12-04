@@ -4,6 +4,7 @@ import {
   inflightTimeSplit,
   agentAbsence,
   buildInflightRows,
+  groupInflightRows,
   projectRepositoryBoardToInflight,
   statusMeaning,
   summarizeInflightRows,
@@ -322,4 +323,27 @@ await test("stale historical failure does not claim unobserved red waiting time"
   const result = inflightTimeSplit(rows, Date.parse(generatedAt));
   assert.equal(result.totalMs, 3_600_000);
   assert.ok(result.parts.every((part) => part.bucket !== "red"));
+});
+
+await test("legacy conversation grouping preserves original wording without claiming platform for live evidence", () => {
+  const snapshot = projectRepositoryBoardToInflight(
+    board([pr({ draft: true }), pr({ number: 8, nodeId: "PR_node_8", draft: true })]),
+  );
+  const now = Date.parse(generatedAt);
+  const group = (value: typeof snapshot) =>
+    groupInflightRows(buildInflightRows(value, now), now, "conversation", "number").find(
+      (item) => item.key === "none",
+    );
+  const live = group(snapshot);
+  assert.equal(live?.title, "No linked session");
+  assert.equal(live?.explain, "PRs whose branches no linked session was observed for.");
+  const legacyPrs = snapshot.prs.map((value) => {
+    const legacy = { ...value };
+    delete legacy.evidenceCoverage;
+    return legacy;
+  });
+  const legacy = group({ ...snapshot, prs: legacyPrs });
+  assert.equal(legacy?.title, "No session found on this Mac");
+  assert.equal(legacy?.explain, "PRs whose branches no agent session on this Mac has worked on.");
+  assert.equal(group({ ...snapshot, prs: [legacyPrs[0]!, snapshot.prs[1]!] })?.title, "No linked session");
 });

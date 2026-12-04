@@ -6682,10 +6682,10 @@ index 0000000000000000000000000000000000000000..fd80c6625b9e5689bfbeb5ce2ba0ee62
 +}
 diff --git a/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/groups.ts b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/groups.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..bf9251160f4977a8e7117e232081619b1d308042
+index 0000000000000000000000000000000000000000..501bbbdebda32eaf2b76ca93c7d01b2694f62d45
 --- /dev/null
 +++ b/packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/groups.ts
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,152 @@
 +import type { Row, Group, GroupBy, OrderBy } from "./derive-types.js";
 +import { SECTION_MEANING, SUMMARY_MEANING } from "./explain.js";
 +import { SECTIONS, sectionOf, SORT, sectionSummary } from "./sections.js";
@@ -6782,9 +6782,12 @@ index 0000000000000000000000000000000000000000..bf9251160f4977a8e7117e232081619b
 +  }
 +  const groups: Group[] = [...bySession].map(([key, list]) => {
 +    const session = list[0]?.lead;
++    // Legacy original snapshots have no source coverage contract. Live projections
++    // always carry coverage and must keep the portable, evidence-scoped wording.
++    const legacy = list.every((row) => row.pr.evidenceCoverage === undefined);
 +    return {
 +      key,
-+      title: session?.title ?? "No linked session",
++      title: session?.title ?? (legacy ? "No session found on this Mac" : "No linked session"),
 +      summary: session
 +        ? session.state === "running"
 +          ? "working now"
@@ -6794,7 +6797,9 @@ index 0000000000000000000000000000000000000000..bf9251160f4977a8e7117e232081619b
 +        : null,
 +      explain: session
 +        ? `PRs this ${TOOL_NAME[session.tool]} session worked on, by the branches it had checked out.`
-+        : "PRs whose branches no linked session was observed for.",
++        : legacy
++          ? "PRs whose branches no agent session on this Mac has worked on."
++          : "PRs whose branches no linked session was observed for.",
 +      summaryExplain: null,
 +      tone: session?.state === "running" ? "live" : "muted",
 +      icon: "working",
