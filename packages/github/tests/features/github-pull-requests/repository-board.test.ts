@@ -227,7 +227,10 @@ async function checkReviewContinuation(truncatedThread: string | null): Promise<
     truncatedThread === null ? "complete" : "partial",
   );
   assert.equal(result.value.coverage.timeline, "complete");
-  assert.equal(calls.filter((call) => call.operation === "repository-board-continuation").length, 1);
+  assert.equal(
+    calls.filter((call) => call.operation === "repository-board-continuation").length,
+    1,
+  );
 }
 
 await test("review threads and timeline events continue through their GraphQL cursors", async () => {
