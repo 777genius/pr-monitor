@@ -151,7 +151,8 @@ await test("legacy matrix aliases preserve original presentation without merging
   const specific = buildInflightFlow(span(lanes, workflow), [], {}, graphNow);
   assert.equal(specific.nodes.filter((node) => node.label.startsWith("test (")).length, 6);
   assert.equal(specific.nodes.some((node) => node.id === "matrix"), false);
-  assert.equal(specific.edges.length, 0);
+  assert.equal(specific.edges.length, 1);
+  assert(specific.edges.some((edge) => edge.from === "prepare" && edge.to === "finish"));
 });
 
 await test("cyclic or duplicate-ID graphs fall back to observed jobs", () => {
