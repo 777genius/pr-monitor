@@ -345,5 +345,8 @@ await test("legacy conversation grouping preserves original wording without clai
   const legacy = group({ ...snapshot, prs: legacyPrs });
   assert.equal(legacy?.title, "No session found on this Mac");
   assert.equal(legacy.explain, "PRs whose branches no agent session on this Mac has worked on.");
-  assert.equal(group({ ...snapshot, prs: [legacyPrs[0]!, snapshot.prs[1]!] })?.title, "No linked session");
+  assert.equal(
+    group({ ...snapshot, prs: [legacyPrs[0]!, snapshot.prs[1]!] })?.title,
+    "No linked session",
+  );
 });

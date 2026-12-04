@@ -135,11 +135,10 @@ await test("legacy matrix aliases preserve original presentation without merging
     },
     definition("finish", "finish", ["matrix-engines"]),
   ];
+  const matrixNames = ["render", "integration", "unit-a", "bridge", "unit-b", "browser"];
   const lanes = [
     lane("1", "prepare"),
-    ...["render", "integration", "unit-a", "bridge", "unit-b", "browser"].map((name) =>
-      lane(name, `test (${name})`),
-    ),
+    ...matrixNames.map((name) => lane(name, `test (${name})`)),
     lane("finish", "finish"),
   ];
   const legacy = buildInflightFlow(span(lanes), workflow, {}, graphNow);

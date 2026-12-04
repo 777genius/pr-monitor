@@ -14,5 +14,9 @@
     "tests/**/*.ts",
     "tools/packed-consumer.ts"
   ],
-  "exclude": ["packages/*/dist", "node_modules", "packages/react/tests/features/inflight/agent-card.test.tsx"]
+  "exclude": [
+    "packages/*/dist",
+    "node_modules",
+    "packages/react/tests/features/inflight/agent-card.test.tsx"
+  ]
 }
