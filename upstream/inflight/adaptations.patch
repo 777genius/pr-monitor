@@ -11867,10 +11867,9 @@ index 0000000000000000000000000000000000000000..fe818f9c01ea8a664cc74714e09373e5
 +  );
 +}
 diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages/react/src/features/inflight/components/Text.tsx
-index 00d72553f12501b9b5cd67530620c645617d3e52..e0a6e1f188e17e64ce03968164f0bedda75d75fd 100644
 --- a/packages/react/src/features/inflight/components/Text.tsx
 +++ b/packages/react/src/features/inflight/components/Text.tsx
-@@ -1,56 +1,248 @@
+@@ -1,56 +1,250 @@
 -import { Tooltip } from "@heroui/react";
 -import { type ComponentProps, type PointerEvent, type ReactNode, useState } from "react";
 -import { usePrUrl } from "../lib/context.ts";
@@ -11943,12 +11942,14 @@ index 00d72553f12501b9b5cd67530620c645617d3e52..e0a6e1f188e17e64ce03968164f0bedd
 +} from "react";
 +import { OverlayContainer } from "react-aria";
 +import { useTooltip } from "react-aria/useTooltipTrigger";
++import { useSlottedContext } from "react-aria-components";
++// HeroUI's Tooltip.Trigger uses the Tooltip subpath. Consume the same React Aria
++// context entrypoint so Vite cannot split the provider from its content consumer.
 +import {
 +  TooltipContext,
 +  type TooltipTriggerState,
 +  TooltipTriggerStateContext,
-+  useSlottedContext,
-+} from "react-aria-components";
++} from "react-aria-components/Tooltip";
 +import { useBoardTooltipPosition } from "../lib/board-tooltip-position.js";
 +import { useOpenUrl, usePrUrl } from "../lib/context.js";
 +import { tokens } from "../lib/text.js";

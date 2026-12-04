@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "9387e2ca795ece8b19bce7535ecf7d063b01306a2bb6ec2e3b1ea14adf18f46d",
+  "patchSha256": "a2a224ae8f09d6ab5a8c153267c4f89b5647fe4499a9a88940a5a555cf2a7766",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -518,7 +518,7 @@
       "target": "packages/react/src/features/inflight/components/Text.tsx",
       "source": "src/components/Text.tsx",
       "blob": "00d72553f12501b9b5cd67530620c645617d3e52",
-      "sha256": "1a3731ff7bcba55b0f45e10f85c5e6ce353e235149dd9bbf2a66236e499a9404"
+      "sha256": "aef1a2acf54b6f532b6c2d4166a8e9b615ada93203e94e9ce09a9cf8f89f71e5"
     },
     {
       "target": "packages/react/src/features/inflight/components/Timeline.tsx",
