@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { globSync, symlinkSync, unlinkSync } from "node:fs";
+import { globSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -16,11 +16,31 @@ for (const name of ["core", "github", "react"]) {
     `Missing compiled ${name} test inventory. Run pnpm build.`,
   );
 }
-// Compiled React SSR tests must resolve the package's own pnpm dependencies.
-// The junction lives only in compiler output, never in a source or packed tree.
+// Link canonical package roots individually: an outer junction can resolve nested
+// relative pnpm links against the compiled test tree instead of the workspace.
+function linkReactModules(source: string, target: string): void {
+  for (const name of readdirSync(source)) {
+    if (name.startsWith(".")) {
+      continue;
+    }
+    const from = resolve(source, name);
+    const to = resolve(target, name);
+    if (name.startsWith("@")) {
+      mkdirSync(to);
+      for (const scoped of readdirSync(from)) {
+        symlinkSync(realpathSync.native(resolve(from, scoped)), resolve(to, scoped), "junction");
+      }
+    } else {
+      symlinkSync(realpathSync.native(from), to, "junction");
+    }
+  }
+}
+
+// Only this new directory and its generated links are removed after the tests.
 const reactModules = resolve(".test-build/packages/react/node_modules");
-symlinkSync(resolve("packages/react/node_modules"), reactModules, "junction");
+mkdirSync(reactModules);
 try {
+  linkReactModules(resolve("packages/react/node_modules"), reactModules);
   const result = spawnSync(process.execPath, ["--test", ...files], {
     stdio: "inherit",
     timeout: 180000,
@@ -28,5 +48,5 @@ try {
   assert.equal(result.error, undefined, "Native test process failed.");
   assert.equal(result.status, 0, "Native tests failed or were terminated.");
 } finally {
-  unlinkSync(reactModules);
+  rmSync(reactModules, { recursive: true, force: true });
 }

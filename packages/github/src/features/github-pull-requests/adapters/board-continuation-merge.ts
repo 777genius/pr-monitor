@@ -32,7 +32,7 @@ function mergeReviews(
     );
   }
   const reviewThreads = [...merged.values()];
-  const complete =
+  const threadsComplete =
     nextCursor.trustworthy &&
     !page.hasNextPage &&
     page.count !== null &&
@@ -41,12 +41,13 @@ function mergeReviews(
     ...state.inventory.get(result.id)!,
     reviewThreads,
     reviewThreadCount: page.count ?? existing.reviewThreadCount,
-    reviewThreadsComplete: complete,
+    reviewThreadsComplete:
+      threadsComplete && reviewThreads.every((thread) => thread.commentsComplete),
   });
-  nextCursor.reviewAfter = complete ? null : page.endCursor;
+  nextCursor.reviewAfter = threadsComplete ? null : page.endCursor;
   nextCursor.reviewPages += 1;
   if (
-    !complete &&
+    !threadsComplete &&
     (!hasText(page.endCursor) ||
       page.endCursor === result.cursor.reviewAfter ||
       nextCursor.reviewPages >= maxReviewPages)

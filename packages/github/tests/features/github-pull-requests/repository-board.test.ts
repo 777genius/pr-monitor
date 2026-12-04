@@ -122,7 +122,15 @@ await test("repository board explicitly reports missing GraphQL capability", asy
   assert.match(result.error.message, /repository-level GitHub reads are unavailable/i);
 });
 
-await test("review threads and timeline events continue through their GraphQL cursors", async () => {
+async function checkReviewContinuation(truncatedThread: string | null): Promise<void> {
+  const fixtureThread = (id: string, path: string, line: number) => ({
+    id,
+    isResolved: false,
+    isOutdated: false,
+    path,
+    line,
+    comments: { pageInfo: { hasNextPage: truncatedThread === id }, nodes: [] },
+  });
   const calls: GitHubGraphQLRequest[] = [];
   const graphql = async (request: GitHubGraphQLRequest) => {
     calls.push(request);
@@ -150,16 +158,7 @@ await test("review threads and timeline events continue through their GraphQL cu
               reviewThreads: {
                 totalCount: 2,
                 pageInfo: { hasNextPage: true, endCursor: "review-cursor-1" },
-                nodes: [
-                  {
-                    id: "thread-1",
-                    isResolved: false,
-                    isOutdated: false,
-                    path: "src/a.ts",
-                    line: 1,
-                    comments: { pageInfo: { hasNextPage: false }, nodes: [] },
-                  },
-                ],
+                nodes: [fixtureThread("thread-1", "src/a.ts", 1)],
               },
               timelineItems: {
                 pageInfo: { hasPreviousPage: true, startCursor: "timeline-cursor-1" },
@@ -186,16 +185,7 @@ await test("review threads and timeline events continue through their GraphQL cu
           reviewThreads: {
             totalCount: 2,
             pageInfo: { hasNextPage: false, endCursor: "review-cursor-2" },
-            nodes: [
-              {
-                id: "thread-2",
-                isResolved: false,
-                isOutdated: false,
-                path: "src/b.ts",
-                line: 2,
-                comments: { pageInfo: { hasNextPage: false }, nodes: [] },
-              },
-            ],
+            nodes: [fixtureThread("thread-2", "src/b.ts", 2)],
           },
           timelineItems: {
             pageInfo: { hasPreviousPage: false, startCursor: "timeline-cursor-2" },
@@ -225,15 +215,28 @@ await test("review threads and timeline events continue through their GraphQL cu
   const item = result.value.pullRequests[0]!;
   assert.equal(item.reviewThreadCount, 2);
   assert.equal(item.reviewThreads.length, 2);
-  assert.equal(item.reviewThreadsComplete, true);
+  assert.deepEqual(
+    item.reviewThreads.map((thread) => thread.commentsComplete),
+    [truncatedThread !== "thread-1", truncatedThread !== "thread-2"],
+  );
+  assert.equal(item.reviewThreadsComplete, truncatedThread === null);
   assert.equal(item.timeline.length, 2);
   assert.equal(item.timelineComplete, true);
-  assert.equal(result.value.coverage.reviewThreads, "complete");
-  assert.equal(result.value.coverage.timeline, "complete");
   assert.equal(
-    calls.some((call) => call.operation === "repository-board-continuation"),
-    true,
+    result.value.coverage.reviewThreads,
+    truncatedThread === null ? "complete" : "partial",
   );
+  assert.equal(result.value.coverage.timeline, "complete");
+  assert.equal(calls.filter((call) => call.operation === "repository-board-continuation").length, 1);
+}
+
+await test("review threads and timeline events continue through their GraphQL cursors", async () => {
+  await checkReviewContinuation(null);
+});
+
+await test("paginated threads retain partial comment coverage without rereading the final page", async () => {
+  await checkReviewContinuation("thread-1");
+  await checkReviewContinuation("thread-2");
 });
 
 await test("zero-valued PR counters and an empty complete review connection are valid evidence", async () => {
