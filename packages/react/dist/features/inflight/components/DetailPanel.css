@@ -1,0 +1,279 @@
+@scope (.inflight-board) {:scope .panel {
+  position: fixed;
+  top: calc(var(--header) + 0px);
+  right: 24px;
+  bottom: 24px;
+  z-index: 30;
+  width: 460px;
+  overflow-y: auto;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  animation: inflight-board-panel-in 160ms var(--ease);
+  overscroll-behavior: contain;
+}
+@keyframes inflight-board-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+/* Number, title, state and links stay on screen while the path and context scroll beneath. */
+:scope .panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 18px 22px 18px;
+  background: var(--surface-2);
+}
+:scope .panel-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3);
+}
+:scope .panel-number {
+  color: var(--text-2);
+  font-weight: 600;
+}
+:scope .panel-branch {
+  flex: 1;
+  color: var(--text-3);
+}
+:scope .panel h2 {
+  margin: 12px 0 14px;
+  font-size: 18px;
+  font-weight: 640;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+:scope .callout {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.callout.tone-neutral,
+:scope .callout.tone-muted {
+  background: var(--surface-3);
+}
+:scope .callout-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+:scope .callout-main {
+  font-weight: 640;
+}
+:scope .callout-fact {
+  font-weight: 500;
+}
+:scope .callout-next {
+  color: var(--text-2);
+  font-size: 13px;
+}
+:scope .panel-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+:scope .panel-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:scope .panel-links a:hover {
+  color: var(--text);
+}
+:scope .diffstat {
+  margin-left: auto;
+  color: var(--text-3);
+}
+
+:scope .panel section {
+  padding: 18px 22px;
+  box-shadow: 0 -1px 0 var(--hairline);
+}
+:scope .panel h3 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+
+/* A stepper: newest at the top, one rail through every dot's centre, expected steps hollow and dashed. */
+:scope .path {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+:scope .path li {
+  position: relative;
+}
+:scope .path li::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 21px;
+  bottom: -21px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--hairline-strong);
+}
+:scope .path li:last-child::before {
+  display: none;
+}
+:scope .path li.forecast::before {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--hairline-strong) 0 3px,
+    transparent 3px 6px
+  );
+}
+:scope .path-item {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+:scope button.path-item {
+  cursor: pointer;
+}
+:scope button.path-item:hover {
+  background: var(--surface-3);
+}
+:scope button.path-item:hover .path-open {
+  color: var(--text);
+}
+:scope .path-dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 8px 0 0 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--surface-2);
+}
+:scope .path-dot.hollow {
+  background: var(--surface-2);
+  border: 1.5px dashed;
+}
+:scope .path-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+:scope .path-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+:scope .path-label {
+  font-weight: 580;
+}
+:scope .muted {
+  color: var(--text-3);
+}
+:scope .path-time {
+  color: var(--text-3);
+  font-size: 13px;
+}
+:scope .stage-bar {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+:scope .stage-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+:scope .stage-usual {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-2);
+}
+:scope .path-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+:scope .path-open {
+  margin-left: auto;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+:scope .facts {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+:scope .fact-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 13.5px;
+}
+:scope .fact-row dt {
+  color: var(--text-3);
+}
+:scope .fact-row dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-2);
+}
+:scope .fact-agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-weight: 580;
+}
+:scope .pnl-fact-sub {
+  display: block;
+  margin-top: 2px;
+  padding-left: 24px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+:scope .local-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+}
+:scope .local-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+:scope .local-list .num {
+  color: var(--text-3);
+}
+}

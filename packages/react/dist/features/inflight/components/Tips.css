@@ -1,0 +1,186 @@
+@scope (.inflight-board) {:scope .tip {
+  display: grid;
+  gap: 10px;
+  min-width: 220px;
+  /* Text wraps at a readable measure; only tips that are tables (images, jobs, PR lists) get more room. */
+  max-width: 380px;
+  /* HeroUI's tooltip padding is tight for a paragraph; the tip keeps its text clear of the rounded edge. */
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: left;
+}
+:scope .tip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+:scope .tip-title {
+  font-weight: 650;
+  color: var(--text);
+}
+:scope .tip-state {
+  flex: none;
+  color: var(--text-3);
+  font-size: 12px;
+}
+:scope .tip-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0;
+}
+:scope .tip-facts > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+:scope .tip-facts dt {
+  color: var(--text-3);
+}
+:scope .tip-facts dd {
+  margin: 0;
+  color: var(--text);
+}
+:scope .tip-section {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline-strong);
+}
+:scope .tip-section-title {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+:scope .tip-list {
+  display: grid;
+  gap: 4px;
+}
+:scope .tip-lane {
+  display: grid;
+  grid-template-columns: 160px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+}
+:scope .tip-lane-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+:scope .tip-lane-track {
+  height: 4px;
+}
+:scope .tip-lane-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text-4);
+}
+:scope .tip-lane-bar.o-failure {
+  background: var(--danger);
+}
+:scope .tip-lane-bar.o-running {
+  background: var(--queue);
+}
+:scope .tip-lane-dur {
+  text-align: right;
+  color: var(--text-3);
+}
+.tip-more,
+.tip-hint,
+:scope .tip-dim {
+  color: var(--text-3);
+}
+:scope .tip-hint {
+  font-size: 12px;
+}
+:scope .tip-pr {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 8px;
+  color: var(--text-2);
+}
+:scope .tip-strong {
+  color: var(--text);
+  font-weight: 600;
+}
+:scope .tip-text {
+  min-width: 0;
+  white-space: pre-line;
+  line-height: 1.5;
+}
+
+:scope .tip-job {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+:scope .tip-job-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-4);
+}
+.tip-job-dot.s-success,
+:scope .tip-job-dot.s-cancelled {
+  background: var(--live);
+}
+.tip-job-dot.s-running,
+:scope .tip-job-dot.s-queued {
+  background: var(--queue);
+}
+:scope .tip-job-dot.s-failure {
+  background: var(--danger);
+}
+
+:scope .tip-lead {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+:scope .tip-job {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+:scope .tip-job-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:scope .tip-job-time {
+  flex: none;
+}
+
+:scope .tip-agent {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+
+:scope .tip.tip-wide {
+  max-width: 500px;
+}
+:scope .tip-said {
+  display: grid;
+  gap: 2px;
+}
+:scope .tip-said-text {
+  color: var(--text-2);
+  line-height: 1.4;
+}
+:scope .tip-did {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+}
