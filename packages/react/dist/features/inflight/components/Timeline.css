@@ -1,0 +1,238 @@
+@scope (.inflight-board) {:scope .board {
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  overflow: hidden;
+}
+:scope .scroller {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:scope .canvas {
+  position: relative;
+  min-height: 100%;
+}
+
+:scope .axis-row {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  height: var(--axis);
+  background: var(--surface);
+}
+:scope .corner {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  width: var(--gutter);
+  background: var(--surface);
+}
+:scope .axis {
+  position: relative;
+  flex: none;
+}
+:scope .tick-label {
+  position: absolute;
+  bottom: 8px;
+  translate: -50% 0;
+  font-size: 12.5px;
+  color: var(--text-4);
+  white-space: nowrap;
+}
+:scope .tick-label.hour {
+  color: var(--text-3);
+}
+:scope .tick-label .day {
+  color: var(--text-2);
+  font-weight: 620;
+}
+:scope .now-label {
+  position: absolute;
+  bottom: 5px;
+  translate: -50% 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--now);
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+/* Each production deploy is a globe on the axis. */
+:scope .deploy-mark {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ship) 18%, transparent);
+  color: var(--ship);
+}
+:scope .deploy-mark:hover {
+  background: rgba(82, 207, 145, 0.3);
+}
+
+:scope .body {
+  position: relative;
+}
+:scope .grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--gutter);
+  pointer-events: none;
+}
+/* Only now and the day boundary run down the board; the time still to come is a shade lighter. */
+:scope .gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+:scope .gridline.midnight {
+  background: rgba(255, 255, 255, 0.09);
+}
+:scope .future {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  background: rgba(255, 255, 255, 0.015);
+}
+:scope .now-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--now);
+  opacity: 0.45;
+}
+
+/* Sections are set apart by space alone, no rule. */
+:scope .section + .section .section-heading {
+  margin-top: 6px;
+}
+/* The lines run unbroken through every section; only the title itself sits on a solid backing, so no line crosses it. */
+:scope .section-heading {
+  position: relative;
+  z-index: 7;
+  margin: 0;
+}
+/* The trigger itself is pinned to the left edge: focusing a track-wide button made the browser scroll the timeline back to its start. */
+:scope .section-head {
+  position: sticky;
+  left: 0;
+  display: block;
+  background: var(--surface);
+  /* The left column's width, so the chevron can sit at its right end. */
+  width: var(--gutter);
+  height: 56px;
+  padding-top: 8px;
+  text-align: left;
+}
+/* HeroUI pads a disclosure's body; rows here run edge to edge so the left column never shows a gap. */
+.section [data-slot="disclosure-body"],
+:scope .section-body {
+  padding: 0;
+}
+:scope .section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 20px 0 14px;
+  min-width: 0;
+}
+:scope .chev {
+  flex: none;
+  margin: 0 0 0 auto;
+  color: var(--text-4);
+}
+
+:scope .section-head:hover .chev {
+  color: var(--text-2);
+}
+:scope .section-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.section-icon.tone-neutral,
+:scope .section-icon.tone-muted {
+  background: var(--surface-2);
+}
+:scope .section-name {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+:scope .section-count {
+  color: var(--text-3);
+  font-size: 14px;
+  font-weight: 600;
+}
+:scope .section-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-left: 4px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+:scope .row {
+  position: relative;
+  display: flex;
+  height: var(--row);
+  cursor: pointer;
+}
+:scope .section.history .row {
+  height: var(--row-history);
+}
+:scope .gutter {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  flex: none;
+  width: var(--gutter);
+  height: 100%;
+  background: var(--surface);
+}
+.row:hover,
+:scope .row:hover .gutter {
+  background: var(--row-hover);
+}
+.row.selected,
+:scope .row.selected .gutter {
+  background: var(--row-selected);
+}
+.row:hover .stack-node,
+:scope .row.selected .stack-node {
+  box-shadow: none;
+}
+
+/* Out-of-date data fades back so it never passes for live; the top bar says what is behind. */
+:scope .board .canvas {
+  transition:
+    opacity 0.4s ease,
+    filter 0.4s ease;
+}
+:scope .board.stale .canvas {
+  opacity: 0.45;
+  filter: saturate(0.3);
+}
+}

@@ -1,0 +1,41 @@
+@scope (.inflight-board) {:scope .pr-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+:scope .pr-icon.open {
+  color: var(--pr-open);
+}
+:scope .pr-icon.draft {
+  color: var(--text-3);
+}
+:scope .pr-icon.merged {
+  color: var(--pr-merged);
+}
+:scope .pr-icon.closed {
+  color: var(--danger);
+}
+
+:scope .tool-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+:scope .tool-icon img {
+  border-radius: 5px;
+}
+
+:scope .spin {
+  animation: inflight-board-spin 1.6s linear infinite;
+}
+@keyframes inflight-board-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :scope .spin {
+    animation: none;
+  }
+}
+}
