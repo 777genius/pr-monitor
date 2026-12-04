@@ -1,0 +1,1 @@
+{"version":3,"file":"board-continuation.d.ts","sourceRoot":"","sources":["../../../../src/features/github-pull-requests/adapters/board-continuation.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,YAAY,EAAE,UAAU,EAA6B,MAAM,oBAAoB,CAAC;AA8D9F,wBAAsB,eAAe,CAAC,OAAO,EAAE,YAAY,EAAE,KAAK,EAAE,UAAU,GAAG,OAAO,CAAC,IAAI,CAAC,CAwB7F"}
