@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "b8e28615ed76fbde7bcafb8ae74abf3128d087f8cc67350ec87082ec5847996f",
+  "patchSha256": "5d3c282cd255b896e88aeffd1e154e081e91a85c4be0849aed1a0a394cf9ad0c",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -518,7 +518,7 @@
       "target": "packages/react/src/features/inflight/components/Text.tsx",
       "source": "src/components/Text.tsx",
       "blob": "00d72553f12501b9b5cd67530620c645617d3e52",
-      "sha256": "536968925d3000c278785d7e4c74f249feaf5b4b63a465b6d0bc4c08d75300aa"
+      "sha256": "1a3731ff7bcba55b0f45e10f85c5e6ce353e235149dd9bbf2a66236e499a9404"
     },
     {
       "target": "packages/react/src/features/inflight/components/Timeline.tsx",
@@ -669,6 +669,12 @@
       "source": null,
       "blob": null,
       "sha256": "0bc482d809708443a04f8508453ea90b4171fa2a76179ce107692998782ba400"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/board-tooltip-position.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "b6c7d5e17428b7513fcf8959f9eb558460ee090dfacfa24df5a9b11169ce5839"
     },
     {
       "target": "packages/react/src/features/inflight/lib/board-viewport.ts",

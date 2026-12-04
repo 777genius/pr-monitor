@@ -1,13 +1,3 @@
-import {
-  autoUpdate,
-  computePosition,
-  flip,
-  getOverflowAncestors,
-  offset,
-  type Placement,
-  shift,
-  size,
-} from "@floating-ui/dom";
 import { Tooltip } from "@heroui/react";
 import {
   type ComponentProps,
@@ -30,104 +20,12 @@ import {
   TooltipTriggerStateContext,
   useSlottedContext,
 } from "react-aria-components";
-import { useBoardOverlayBoundary, useOpenUrl, usePrUrl } from "../lib/context.js";
+import { useBoardTooltipPosition } from "../lib/board-tooltip-position.js";
+import { useOpenUrl, usePrUrl } from "../lib/context.js";
 import { tokens } from "../lib/text.js";
 import { TextTip } from "./Tips.js";
 
 type TriggerProps = Omit<ComponentProps<typeof Tooltip.Trigger>, "children">;
-
-interface TooltipPosition {
-  x: number;
-  y: number;
-  placement: Placement;
-  anchor: string;
-}
-
-/** Use a single DOM positioner that converts the host offset-parent coordinates correctly. */
-function useBoardTooltipPosition(
-  open: boolean,
-  targetRef: RefObject<Element | null>,
-  overlayRef: RefObject<HTMLDivElement | null>,
-) {
-  const { boundaryElement } = useBoardOverlayBoundary();
-  const [position, setPosition] = useState<TooltipPosition | null>(null);
-
-  useLayoutEffect(() => {
-    const target = targetRef.current;
-    const overlay = overlayRef.current;
-    if (!open || target === null || overlay === null || boundaryElement === undefined) {
-      return;
-    }
-    overlay.style.removeProperty("max-width");
-    overlay.style.removeProperty("max-height");
-    const cssMaxWidth = Number.parseFloat(getComputedStyle(overlay).maxWidth);
-    const widthCap = Number.isFinite(cssMaxWidth) ? cssMaxWidth : Infinity;
-    const boundary = [
-      boundaryElement,
-      ...getOverflowAncestors(boundaryElement).filter(
-        (ancestor): ancestor is Element => ancestor instanceof Element,
-      ),
-    ];
-    const collision = { boundary, padding: 12 };
-    let active = true;
-    let sequence = 0;
-
-    const update = () => {
-      const generation = ++sequence;
-      let anchor = "";
-      overlay.style.removeProperty("max-width");
-      overlay.style.removeProperty("max-height");
-      void computePosition(target, overlay, {
-        placement: "top",
-        strategy: "absolute",
-        middleware: [
-          offset(3),
-          flip({ ...collision, crossAxis: false }),
-          shift(collision),
-          size({
-            ...collision,
-            apply({ availableWidth, availableHeight }) {
-              if (active && generation === sequence) {
-                overlay.style.maxWidth = `${Math.max(0, Math.min(widthCap, availableWidth))}px`;
-                overlay.style.maxHeight = `${Math.max(0, availableHeight)}px`;
-              }
-            },
-          }),
-          {
-            name: "triggerAnchor",
-            fn({ x, rects, placement }) {
-              const center = rects.reference.x + rects.reference.width / 2 - x;
-              anchor = `${center}px ${placement === "top" ? rects.floating.height : 0}px`;
-              return {};
-            },
-          },
-        ],
-      }).then(
-        ({ x, y, placement }) => {
-          if (active && generation === sequence) {
-            setPosition({ x, y, placement, anchor });
-          }
-        },
-        () => {
-          if (active && generation === sequence) {
-            setPosition(null);
-          }
-        },
-      );
-    };
-
-    const stop = autoUpdate(target, overlay, update);
-    const observer = new ResizeObserver(update);
-    observer.observe(boundaryElement);
-    return () => {
-      active = false;
-      observer.disconnect();
-      stop();
-    };
-  }, [open, targetRef, overlayRef, boundaryElement]);
-
-  return position;
-}
 
 interface BoardTooltipSurfaceProps {
   children: ReactNode;
@@ -137,21 +35,15 @@ interface BoardTooltipSurfaceProps {
   onExited: () => void;
 }
 
-/** Preserve React Aria tooltip accessibility while using the board-bound positioner. */
-function BoardTooltipSurface({
-  children,
-  state,
-  targetRef,
-  id,
-  onExited,
-}: BoardTooltipSurfaceProps) {
-  const overlayRef = useRef<HTMLDivElement>(null);
+function useTooltipAnimation(
+  overlayRef: RefObject<HTMLDivElement | null>,
+  state: TooltipTriggerState,
+  ready: boolean,
+  onExited: () => void,
+) {
   const [entering, setEntering] = useState(true);
   const open = state.isOpen;
   const skipAnimation = state.shouldSkipAnimation;
-  const position = useBoardTooltipPosition(open, targetRef, overlayRef);
-  const { tooltipProps } = useTooltip(id === undefined ? {} : { id }, state);
-  const ready = position !== null;
 
   useLayoutEffect(() => {
     const element = overlayRef.current;
@@ -177,7 +69,8 @@ function BoardTooltipSurface({
       return;
     }
     let current = true;
-    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+    const finishAnimations = async () => {
+      await Promise.allSettled(animations.map((animation) => animation.finished));
       if (current) {
         if (!open) {
           // HeroUI's exit keyframe has no fill; do not flash the final frame.
@@ -185,11 +78,31 @@ function BoardTooltipSurface({
         }
         finish();
       }
-    });
+    };
+    void finishAnimations();
     return () => {
       current = false;
     };
   }, [open, ready, entering, skipAnimation, onExited]);
+
+  return entering;
+}
+
+/** Preserve React Aria tooltip accessibility while using the board-bound positioner. */
+function BoardTooltipSurface({
+  children,
+  state,
+  targetRef,
+  id,
+  onExited,
+}: BoardTooltipSurfaceProps) {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const open = state.isOpen;
+  const skipAnimation = state.shouldSkipAnimation;
+  const position = useBoardTooltipPosition(open, targetRef, overlayRef);
+  const { tooltipProps } = useTooltip(id === undefined ? {} : { id }, state);
+  const ready = position !== null;
+  const entering = useTooltipAnimation(overlayRef, state, ready, onExited);
 
   return (
     <div
@@ -229,7 +142,9 @@ function BoardTooltipContent({ children }: { children: ReactNode }) {
       setRetained(true);
     }
   }, [open]);
-  const onExited = useCallback(() => setRetained(false), []);
+  const onExited = useCallback(() => {
+    setRetained(false);
+  }, []);
   if (state === null || trigger?.triggerRef === undefined || (!open && !retained)) {
     return null;
   }
