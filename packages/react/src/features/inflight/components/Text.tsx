@@ -14,12 +14,14 @@ import {
 } from "react";
 import { OverlayContainer } from "react-aria";
 import { useTooltip } from "react-aria/useTooltipTrigger";
+import { useSlottedContext } from "react-aria-components";
+// HeroUI's Tooltip.Trigger uses the Tooltip subpath. Consume the same React Aria
+// context entrypoint so Vite cannot split the provider from its content consumer.
 import {
   TooltipContext,
   type TooltipTriggerState,
   TooltipTriggerStateContext,
-  useSlottedContext,
-} from "react-aria-components";
+} from "react-aria-components/Tooltip";
 import { useBoardTooltipPosition } from "../lib/board-tooltip-position.js";
 import { useOpenUrl, usePrUrl } from "../lib/context.js";
 import { tokens } from "../lib/text.js";
