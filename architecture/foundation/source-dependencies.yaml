@@ -181,6 +181,7 @@ boundaries:
         - react
         - react-aria
         - react-aria-components
+        - "@floating-ui/dom"
         - "@heroui/react"
         - "@heroui/styles"
         - "@theexperiencecompany/gaia-icons"

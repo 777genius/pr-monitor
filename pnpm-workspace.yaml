@@ -1,6 +1,7 @@
 packages:
   - packages/*
 catalog:
+  "@floating-ui/dom": 1.7.6
   "@get-modular/core": 0.8.0
   "@get-modular/assembly": 0.8.0
   "@get-modular/conformance": 0.5.2
