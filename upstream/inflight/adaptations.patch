@@ -15492,7 +15492,7 @@ index 0000000000000000000000000000000000000000..394e77651b66d329ea237023ddf9b745
 +}
 diff --git a/packages/react/src/features/inflight/lib/board-tooltip-position.ts b/packages/react/src/features/inflight/lib/board-tooltip-position.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..95b325438a3b0611b18040de514a73e1b0b10bb4
+index 0000000000000000000000000000000000000000..b386b54f64458111fd8152a45f594a8318f24743
 --- /dev/null
 +++ b/packages/react/src/features/inflight/lib/board-tooltip-position.ts
 @@ -0,0 +1,122 @@
@@ -15526,7 +15526,7 @@ index 0000000000000000000000000000000000000000..95b325438a3b0611b18040de514a73e1
 +  let anchor = "";
 +  overlay.style.removeProperty("max-width");
 +  overlay.style.removeProperty("max-height");
-+  const { x, y, placement } = await computePosition(target, overlay, {
++  const position = await computePosition(target, overlay, {
 +    placement: "top",
 +    strategy: "absolute",
 +    middleware: [
@@ -15552,7 +15552,7 @@ index 0000000000000000000000000000000000000000..95b325438a3b0611b18040de514a73e1
 +      },
 +    ],
 +  });
-+  return { x, y, placement, anchor };
++  return { x: position.x, y: position.y, placement: position.placement, anchor };
 +}
 +
 +/** Use a single DOM positioner that converts the host offset-parent coordinates correctly. */

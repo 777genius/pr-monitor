@@ -28,7 +28,7 @@ async function computeBoardTooltipPosition(
   let anchor = "";
   overlay.style.removeProperty("max-width");
   overlay.style.removeProperty("max-height");
-  const { x, y, placement } = await computePosition(target, overlay, {
+  const position = await computePosition(target, overlay, {
     placement: "top",
     strategy: "absolute",
     middleware: [
@@ -54,7 +54,7 @@ async function computeBoardTooltipPosition(
       },
     ],
   });
-  return { x, y, placement, anchor };
+  return { x: position.x, y: position.y, placement: position.placement, anchor };
 }
 
 /** Use a single DOM positioner that converts the host offset-parent coordinates correctly. */

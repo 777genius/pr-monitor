@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "5d3c282cd255b896e88aeffd1e154e081e91a85c4be0849aed1a0a394cf9ad0c",
+  "patchSha256": "9387e2ca795ece8b19bce7535ecf7d063b01306a2bb6ec2e3b1ea14adf18f46d",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -674,7 +674,7 @@
       "target": "packages/react/src/features/inflight/lib/board-tooltip-position.ts",
       "source": null,
       "blob": null,
-      "sha256": "b6c7d5e17428b7513fcf8959f9eb558460ee090dfacfa24df5a9b11169ce5839"
+      "sha256": "173226a34f206645608b27b0e766a09e65c6dfe56ab4cb9e6caf77575e5d774b"
     },
     {
       "target": "packages/react/src/features/inflight/lib/board-viewport.ts",
