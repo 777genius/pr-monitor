@@ -125,7 +125,7 @@ await test("ambiguous duplicate labels keep distinct runtime jobs without fabric
   assert.deepEqual(graph.edges, []);
 });
 
-await test("legacy matrix aliases preserve original presentation without merging run-specific jobs", () => {
+await test("legacy matrix aliases keep run-specific jobs distinct", () => {
   const workflow = [
     definition("prepare", "prepare"),
     definition("matrix", "test", ["prepare"]),
@@ -135,10 +135,14 @@ await test("legacy matrix aliases preserve original presentation without merging
     },
     definition("finish", "finish", ["matrix-engines"]),
   ];
-  const matrixNames = ["render", "integration", "unit-a", "bridge", "unit-b", "browser"];
   const lanes = [
     lane("1", "prepare"),
-    ...matrixNames.map((name) => lane(name, `test (${name})`)),
+    lane("render", "test (render)"),
+    lane("integration", "test (integration)"),
+    lane("unit-a", "test (unit-a)"),
+    lane("bridge", "test (bridge)"),
+    lane("unit-b", "test (unit-b)"),
+    lane("browser", "test (browser)"),
     lane("finish", "finish"),
   ];
   const legacy = buildInflightFlow(span(lanes), workflow, {}, graphNow);
