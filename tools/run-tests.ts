@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { globSync } from "node:fs";
+import { globSync, symlinkSync, unlinkSync } from "node:fs";
+import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const files = globSync(".test-build/packages/*/tests/**/*.test.js")
@@ -15,9 +16,17 @@ for (const name of ["core", "github", "react"]) {
     `Missing compiled ${name} test inventory. Run pnpm build.`,
   );
 }
-const result = spawnSync(process.execPath, ["--test", ...files], {
-  stdio: "inherit",
-  timeout: 180000,
-});
-assert.equal(result.error, undefined, "Native test process failed.");
-assert.equal(result.status, 0, "Native tests failed or were terminated.");
+// Compiled React SSR tests must resolve the package's own pnpm dependencies.
+// The junction lives only in compiler output, never in a source or packed tree.
+const reactModules = resolve(".test-build/packages/react/node_modules");
+symlinkSync(resolve("packages/react/node_modules"), reactModules, "junction");
+try {
+  const result = spawnSync(process.execPath, ["--test", ...files], {
+    stdio: "inherit",
+    timeout: 180000,
+  });
+  assert.equal(result.error, undefined, "Native test process failed.");
+  assert.equal(result.status, 0, "Native tests failed or were terminated.");
+} finally {
+  unlinkSync(reactModules);
+}
