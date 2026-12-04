@@ -39,19 +39,7 @@ jobs:
       - run: npm install --global pnpm@11.25.0 --ignore-scripts
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Full source qualification
-        id: source_qualification
         run: pnpm check
-      - name: Show exact formatter patch for the failing projection test
-        if: ${{ failure() && steps.source_qualification.outcome == 'failure' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          file=packages/core/tests/features/pull-request-lifecycle/inflight-projection.test.ts
-          formatter_root="$(dirname "$(realpath node_modules/stack-toolchain)")/oxfmt"
-          formatter_bin="$(node -p 'const p = require(process.argv[1]); if (p.version !== "0.74.0") throw new Error("Unexpected formatter version"); typeof p.bin === "string" ? p.bin : p.bin.oxfmt' "$formatter_root/package.json")"
-          "$formatter_root/$formatter_bin" "$file"
-          git diff -- "$file"
-          pnpm format:check
       - name: Replay the pinned original source
         shell: bash
         run: |
