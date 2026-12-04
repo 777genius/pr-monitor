@@ -125,6 +125,35 @@ await test("ambiguous duplicate labels keep distinct runtime jobs without fabric
   assert.deepEqual(graph.edges, []);
 });
 
+await test("legacy matrix aliases preserve original presentation without merging run-specific jobs", () => {
+  const workflow = [
+    definition("prepare", "prepare"),
+    definition("matrix", "test", ["prepare"]),
+    {
+      ...definition("matrix-engines", "test", ["prepare"]),
+      bases: ["test", "matrix-engines"],
+    },
+    definition("finish", "finish", ["matrix-engines"]),
+  ];
+  const lanes = [
+    lane("1", "prepare"),
+    ...["render", "integration", "unit-a", "bridge", "unit-b", "browser"].map((name) =>
+      lane(name, `test (${name})`),
+    ),
+    lane("finish", "finish"),
+  ];
+  const legacy = buildInflightFlow(span(lanes), workflow, {}, graphNow);
+  assert.equal(legacy.nodes.length, 3);
+  assert.equal(legacy.nodes.find((node) => node.id === "matrix")?.jobs.length, 6);
+  assert.equal(legacy.edges.length, 2);
+  assert(legacy.edges.some((edge) => edge.from === "matrix" && edge.to === "finish"));
+
+  const specific = buildInflightFlow(span(lanes, workflow), [], {}, graphNow);
+  assert.equal(specific.nodes.filter((node) => node.label.startsWith("test (")).length, 6);
+  assert.equal(specific.nodes.some((node) => node.id === "matrix"), false);
+  assert.equal(specific.edges.length, 0);
+});
+
 await test("cyclic or duplicate-ID graphs fall back to observed jobs", () => {
   for (const workflow of [
     [definition("a", "build", ["b"]), definition("b", "test", ["a"])],

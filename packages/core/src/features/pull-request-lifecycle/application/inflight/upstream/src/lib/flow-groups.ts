@@ -33,19 +33,28 @@ export function declaredGroups(span: Span, workflow: WorkflowJob[]) {
   const groups: Group[] = [];
   const alias = new Map<string, Group>();
   for (const def of workflow) {
-    const g = {
-      id: def.id,
-      label: def.label,
-      needs: [...new Set(def.needs)],
-      gated: def.gated,
-      jobs: [] as Lane[],
-    };
     // Duplicate definition IDs cannot establish a unique graph.
     if (alias.has(def.id)) {
       return null;
     }
-    groups.push(g);
-    alias.set(def.id, g);
+    // Legacy Inflight definitions describe presentation groups by label.
+    // Run-specific definitions retain distinct job identities.
+    const legacyGroup =
+      span.workflow === undefined ? groups.find((g) => g.label === def.label) : undefined;
+    if (legacyGroup) {
+      legacyGroup.needs = [...new Set([...legacyGroup.needs, ...def.needs])];
+      alias.set(def.id, legacyGroup);
+    } else {
+      const g = {
+        id: def.id,
+        label: def.label,
+        needs: [...new Set(def.needs)],
+        gated: def.gated,
+        jobs: [] as Lane[],
+      };
+      groups.push(g);
+      alias.set(def.id, g);
+    }
   }
   const basesOf = new Map(
     groups.map((g) => [
