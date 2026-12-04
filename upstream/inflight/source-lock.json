@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "aa0064257a89cf2225696ff0f677c6d1761d4db0f84eafe2816b34d8e492cd10",
+  "patchSha256": "b8e28615ed76fbde7bcafb8ae74abf3128d087f8cc67350ec87082ec5847996f",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -416,7 +416,7 @@
       "target": "packages/react/src/features/inflight/components/DetailPanel.tsx",
       "source": "src/components/DetailPanel.tsx",
       "blob": "2b2d4b27fc4ae8ebb7be1219a2cb63223d122550",
-      "sha256": "0f716a1312631a52048c3dcf44f61a24f0db2999d825b05b3ed32a71a79748ee"
+      "sha256": "6715e20a1af0510378bb56f7fccce89d8268c29826c58b8ce879f5c474e4d304"
     },
     {
       "target": "packages/react/src/features/inflight/components/DetailPath.tsx",
@@ -458,7 +458,7 @@
       "target": "packages/react/src/features/inflight/components/PanelCards.tsx",
       "source": "src/components/PanelCards.tsx",
       "blob": "5bae757617f2453182e7ee78a49f7ac6c10ca8f8",
-      "sha256": "ae522231e2c88806fb1589d8f464189f148c874b8609cdfbd80fe65ef8bc3356"
+      "sha256": "26baa7911ff30db3dd3cbd28ef34b8561ca4536dd06e79fe5a0a302399c12f11"
     },
     {
       "target": "packages/react/src/features/inflight/components/ProgressPill.tsx",

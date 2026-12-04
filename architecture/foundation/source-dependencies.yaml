@@ -196,6 +196,8 @@ boundaries:
       - packages/react/src/features/inflight/lib/span-statistics.ts
       # Browser visibility evidence, exercised with bounded geometry fixtures.
       - packages/react/src/features/inflight/lib/board-observation.ts
+      # Agent card presentation, exercised with source-backed and legacy SSR inputs.
+      - packages/react/src/features/inflight/components/PanelCards.tsx
     packageExports:
       - ./inflight
   - id: core.tests

@@ -9224,10 +9224,10 @@ index 0000000000000000000000000000000000000000..e17183c92b9cab69cb3bcf6f40531137
 +  );
 +}
 diff --git a/packages/react/src/features/inflight/components/DetailPanel.tsx b/packages/react/src/features/inflight/components/DetailPanel.tsx
-index 2b2d4b27fc4ae8ebb7be1219a2cb63223d122550..5bfdbb16f084054c44cd929395ac9a9f59747a24 100644
+index 2b2d4b27fc4ae8ebb7be1219a2cb63223d122550..513b7c8ccc2e808cf7fe36a6073d15bc48c852ea 100644
 --- a/packages/react/src/features/inflight/components/DetailPanel.tsx
 +++ b/packages/react/src/features/inflight/components/DetailPanel.tsx
-@@ -1,220 +1,51 @@
+@@ -1,220 +1,57 @@
 -import { Button } from "@heroui/react";
 -import { ArrowUpRight01Icon, Cancel01Icon, Github01Icon, Layers01Icon } from "@theexperiencecompany/gaia-icons/solid-rounded";
 -import type { Row } from "../lib/derive.ts";
@@ -9274,7 +9274,13 @@ index 2b2d4b27fc4ae8ebb7be1219a2cb63223d122550..5bfdbb16f084054c44cd929395ac9a9f
 -        <Hint content={<TextTip text={`The tick is the usual time: ${formatDuration(usual)}`} />} className="stage-usual" style={{ left: `${Math.min(100, (usual / longest) * 100)}%` }} />
 +    <section>
 +      {sessions.map((s) => (
-+        <AgentCard key={s.id} session={s} branch={pr.branch} now={now} />
++        <AgentCard
++          key={s.id}
++          session={s}
++          branch={pr.branch}
++          now={now}
++          showObservedTokens={pr.evidenceCoverage !== undefined}
++        />
 +      ))}
 +      {pr.local && <LocalCard local={pr.local} now={now} />}
 +      {pr.evidenceCoverage?.agents === "partial" && (
@@ -10144,10 +10150,10 @@ index 0000000000000000000000000000000000000000..50b39ba0592253b897baa6d210fd656d
 +  );
 +}
 diff --git a/packages/react/src/features/inflight/components/PanelCards.tsx b/packages/react/src/features/inflight/components/PanelCards.tsx
-index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..42caf468dd107d2a71c42c1d8ecf45df069b4348 100644
+index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..bf8598c400d8470d99ad6382aae01022f5c79691 100644
 --- a/packages/react/src/features/inflight/components/PanelCards.tsx
 +++ b/packages/react/src/features/inflight/components/PanelCards.tsx
-@@ -1,36 +1,46 @@
+@@ -1,36 +1,48 @@
 +import { hasText } from "../lib/values.js";
  import { Button, ScrollShadow } from "@heroui/react";
 -import {
@@ -10206,17 +10212,19 @@ index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..42caf468dd107d2a71c42c1d8ecf45df
 +  session,
 +  branch,
 +  now,
++  showObservedTokens,
 +}: {
 +  session: Session;
 +  branch: string;
 +  now: number;
++  showObservedTokens: boolean;
 +}) {
    const state = agentState(session, branch, now);
 -  const ctx = session.contextPct;
    return (
      <div className="card">
        <div className="card-head">
-@@ -47,29 +57,14 @@ export function AgentCard({ session, branch, now }: { session: Session; branch:
+@@ -47,29 +59,14 @@
          session.lastWords && (
            <Hint content={<TextTip text={session.lastWords.text} />} className="quote">
              <span className="quote-text">{session.lastWords.text}</span>
@@ -10246,12 +10254,12 @@ index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..42caf468dd107d2a71c42c1d8ecf45df
 -        </Button>
 +        )
        )}
-+      <AgentMetadata session={session} />
++      <AgentMetadata session={session} showObservedTokens={showObservedTokens} />
 +      <AgentAction session={session} />
      </div>
    );
  }
-@@ -98,7 +93,9 @@ function Conversation({ session, now }: { session: Session; now: number }) {
+@@ -98,7 +95,9 @@
    const list = useRef<HTMLDivElement>(null);
    // Start at the newest message, scrolling only the conversation, never the panel around it.
    useEffect(() => {
@@ -10262,12 +10270,18 @@ index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..42caf468dd107d2a71c42c1d8ecf45df
    }, [session.recent]);
    return (
      <ScrollShadow ref={list} className="convo" hideScrollBar={false}>
-@@ -118,72 +115,61 @@ function Conversation({ session, now }: { session: Session; now: number }) {
+@@ -118,72 +117,69 @@
    );
  }
  
 -function Fact({ icon, tone, children, sub }: { icon: ReactNode; tone: string; children: ReactNode; sub?: ReactNode }) {
-+function AgentMetadata({ session }: { session: Session }) {
++function AgentMetadata({
++  session,
++  showObservedTokens,
++}: {
++  session: Session;
++  showObservedTokens: boolean;
++}) {
 +  const ctx = session.contextPct;
    return (
 -    <div className={`local-fact tone-${tone}`}>
@@ -10281,7 +10295,9 @@ index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..42caf468dd107d2a71c42c1d8ecf45df
 +      <span>{session.folder}</span>
 +      {hasText(session.model) && <span>{session.model}</span>}
 +      {session.costUsd !== null && <span>${session.costUsd.toFixed(2)}</span>}
-+      {session.tokens !== null && <span>{session.tokens.toLocaleString()} tokens</span>}
++      {showObservedTokens && session.tokens !== null && (
++        <span>{session.tokens.toLocaleString()} tokens</span>
++      )}
 +      {ctx !== null && (
 +        <Hint
 +          content={

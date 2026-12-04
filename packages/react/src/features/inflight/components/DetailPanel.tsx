@@ -22,7 +22,13 @@ function LocalEvidence({ row, now }: { row: Row; now: number }) {
   return (
     <section>
       {sessions.map((s) => (
-        <AgentCard key={s.id} session={s} branch={pr.branch} now={now} />
+        <AgentCard
+          key={s.id}
+          session={s}
+          branch={pr.branch}
+          now={now}
+          showObservedTokens={pr.evidenceCoverage !== undefined}
+        />
       ))}
       {pr.local && <LocalCard local={pr.local} now={now} />}
       {pr.evidenceCoverage?.agents === "partial" && (

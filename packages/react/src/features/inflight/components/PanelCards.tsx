@@ -35,10 +35,12 @@ export function AgentCard({
   session,
   branch,
   now,
+  showObservedTokens,
 }: {
   session: Session;
   branch: string;
   now: number;
+  showObservedTokens: boolean;
 }) {
   const state = agentState(session, branch, now);
   return (
@@ -63,7 +65,7 @@ export function AgentCard({
           </Hint>
         )
       )}
-      <AgentMetadata session={session} />
+      <AgentMetadata session={session} showObservedTokens={showObservedTokens} />
       <AgentAction session={session} />
     </div>
   );
@@ -115,7 +117,13 @@ function Conversation({ session, now }: { session: Session; now: number }) {
   );
 }
 
-function AgentMetadata({ session }: { session: Session }) {
+function AgentMetadata({
+  session,
+  showObservedTokens,
+}: {
+  session: Session;
+  showObservedTokens: boolean;
+}) {
   const ctx = session.contextPct;
   return (
     <div className="card-meta num">
@@ -123,7 +131,9 @@ function AgentMetadata({ session }: { session: Session }) {
       <span>{session.folder}</span>
       {hasText(session.model) && <span>{session.model}</span>}
       {session.costUsd !== null && <span>${session.costUsd.toFixed(2)}</span>}
-      {session.tokens !== null && <span>{session.tokens.toLocaleString()} tokens</span>}
+      {showObservedTokens && session.tokens !== null && (
+        <span>{session.tokens.toLocaleString()} tokens</span>
+      )}
       {ctx !== null && (
         <Hint
           content={
