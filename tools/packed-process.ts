@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { performance } from "node:perf_hooks";
 
 // Failed launches can return absent streams despite the encoded spawn result's string type.
 function capturedOutput(value: unknown): string {
