@@ -24,7 +24,9 @@ async function containingHeight(overlay: HTMLDivElement) {
     return overlay.ownerDocument.documentElement.clientHeight;
   }
   const style = overlay.ownerDocument.defaultView?.getComputedStyle(offsetParent);
-  if (style === undefined) return offsetParent.clientHeight;
+  if (style === undefined) {
+    return offsetParent.clientHeight;
+  }
   const adjustment =
     style.boxSizing === "border-box"
       ? -Number.parseFloat(style.borderTopWidth) - Number.parseFloat(style.borderBottomWidth)

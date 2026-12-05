@@ -23,17 +23,23 @@ interface Geometry {
   widthCap?: number;
 }
 
+function extent(natural: number, cap: string) {
+  return cap === "" ? natural : Math.min(natural, Number.parseFloat(cap));
+}
+
 function surface(geometry: Geometry) {
   const style = {
     maxWidth: "",
     maxHeight: "",
     removeProperty(name: string) {
-      if (name === "max-width") style.maxWidth = "";
-      if (name === "max-height") style.maxHeight = "";
+      if (name === "max-width") {
+        style.maxWidth = "";
+      }
+      if (name === "max-height") {
+        style.maxHeight = "";
+      }
     },
   };
-  const extent = (natural: number, cap: string) =>
-    cap === "" ? natural : Math.min(natural, Number.parseFloat(cap));
   return {
     style,
     ownerDocument: {
@@ -80,9 +86,12 @@ function fixture(t: TestContext, geometry: Geometry) {
   const target = {} as Element;
   const boundary = {} as Element;
   const viewport = {};
-  const offsetParent = geometry.viewportParent
-    ? viewport
-    : { clientHeight: Math.round(geometry.parentHeight ?? 788) - (geometry.scrollbarHeight ?? 0) };
+  const offsetParent =
+    geometry.viewportParent === true
+      ? viewport
+      : {
+          clientHeight: Math.round(geometry.parentHeight ?? 788) - (geometry.scrollbarHeight ?? 0),
+        };
   t.mock.method(platform, "getOffsetParent", () => offsetParent);
   t.mock.method(platform, "isElement", (element: unknown) => element !== viewport);
   t.mock.method(platform, "getScale", () => ({ x: 1, y: 1 }));
