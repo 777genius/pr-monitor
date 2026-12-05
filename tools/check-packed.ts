@@ -1,23 +1,21 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parse, stringify } from "yaml";
+import { runPackedProcess as run } from "./packed-process.ts";
 
 const manager = process.env.npm_execpath;
 assert.ok(typeof manager === "string", "Run packed qualification through the pinned pnpm script.");
 const artifactRoot = resolve("artifacts/packages");
 await mkdir(artifactRoot, { recursive: true });
 
-function run(arguments_: readonly string[], cwd: string, timeout = 180000): void {
-  const result = spawnSync(process.execPath, arguments_, { cwd, encoding: "utf8", timeout });
-  assert.equal(result.error, undefined, "Child process failed.");
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-}
-
 for (const name of ["core", "github", "react"]) {
-  run([manager, "pack", "--pack-destination", artifactRoot], resolve(`packages/${name}`));
+  run(
+    `pack @pr-monitor/${name}`,
+    [manager, "pack", "--pack-destination", artifactRoot],
+    resolve(`packages/${name}`),
+  );
 }
 const fixture = await mkdtemp(join(tmpdir(), "pr-monitor-packed-"));
 try {
@@ -57,10 +55,15 @@ try {
       ),
     }),
   );
-  run([manager, "install", "--ignore-scripts", "--config.strict-peer-dependencies=true"], fixture);
-  await copyFile(".test-build/tools/packed-consumer.js", join(fixture, "packed-consumer.js"));
-  run([join(fixture, "packed-consumer.js")], fixture);
   run(
+    "install packed consumer",
+    [manager, "install", "--ignore-scripts", "--config.strict-peer-dependencies=true"],
+    fixture,
+  );
+  await copyFile(".test-build/tools/packed-consumer.js", join(fixture, "packed-consumer.js"));
+  run("verify packed public entrypoints", [join(fixture, "packed-consumer.js")], fixture);
+  run(
+    "verify Inflight SSR",
     [
       "--input-type=module",
       "-e",
