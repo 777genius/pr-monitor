@@ -23,3 +23,17 @@ export {
   elapsedMs,
   formatDuration,
 } from "./features/pull-request-lifecycle/index.js";
+export type {
+  RepositoryBoardReviewComment,
+  RepositoryBoardReviewThread,
+  RepositoryBoardTimelineKind,
+  RepositoryBoardTimelineEvent,
+  RepositoryBoardQueueEntry,
+  RepositoryBoardPullRequest,
+  RepositoryBoardCoverage,
+  RepositoryBoardSnapshot,
+  RepositoryBoardReadRequest,
+  RepositoryBoardReader,
+  PullRequestReaderWithBoard,
+} from "./features/pull-request-lifecycle/index.js";
+export * from "./features/pull-request-lifecycle/index.js";

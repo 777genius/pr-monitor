@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.quality.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "skipLibCheck": false
+  },
+  "include": [
+    "packages/core/**/*.ts",
+    "packages/github/**/*.ts",
+    "packages/react/src/index.ts",
+    "packages/react/src/features/timeline/**/*.ts",
+    "packages/react/src/features/timeline/**/*.tsx",
+    "packages/react/tests/features/timeline/**/*.tsx",
+    "tools/**/*.ts",
+    "tests/**/*.ts"
+  ]
+}

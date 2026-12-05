@@ -1,6 +1,6 @@
 {
   "name": "@pr-monitor/github",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "PR Monitor github library.",
   "license": "UNLICENSED",
   "repository": {
@@ -30,7 +30,8 @@
   "dependencies": {
     "@get-modular/assembly": "catalog:",
     "@get-modular/core": "catalog:",
-    "@pr-monitor/core": "workspace:*"
+    "@pr-monitor/core": "workspace:*",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@get-modular/conformance": "catalog:",

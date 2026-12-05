@@ -1,0 +1,88 @@
+name: Publish qualified consumer artifacts
+
+on:
+  push:
+    branches:
+      - feat/inflight-board-core
+    paths:
+      - packages/core/**
+      - packages/github/**
+      - packages/react/**
+      - tools/**
+      - upstream/inflight/**
+      - architecture/**
+      - package.json
+      - pnpm-workspace.yaml
+      - pnpm-lock.yaml
+      - .github/workflows/publish-consumer-artifacts.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: consumer-artifacts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+      - run: npm install --global pnpm@11.25.0 --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Full source qualification
+        run: pnpm check
+      - name: Replay the pinned original source
+        shell: bash
+        run: |
+          set -euo pipefail
+          INFLIGHT_SOURCE_REF="$(node -p "JSON.parse(require('node:fs').readFileSync('upstream/inflight/source-lock.json', 'utf8')).sourceRef")"
+          git init --quiet "$RUNNER_TEMP/inflight-source"
+          git -C "$RUNNER_TEMP/inflight-source" fetch --depth 1 https://github.com/theexperiencecompany/inflight.git "$INFLIGHT_SOURCE_REF"
+          node tools/inflight-source.ts --verify "$RUNNER_TEMP/inflight-source"
+      - name: Pack the exact qualified workspace packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pr-monitor-consumer-artifacts
+          pnpm --dir packages/core pack --pack-destination /tmp/pr-monitor-consumer-artifacts
+          pnpm --dir packages/github pack --pack-destination /tmp/pr-monitor-consumer-artifacts
+          pnpm --dir packages/react pack --pack-destination /tmp/pr-monitor-consumer-artifacts
+          cd /tmp/pr-monitor-consumer-artifacts
+          sha256sum *.tgz > SHA256SUMS
+          printf '{\n  "sourceRepository": "https://github.com/%s",\n  "sourceSha": "%s",\n  "packages": [\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > manifest.json
+          first=1
+          for file in *.tgz; do
+            name="$(tar -xOf "$file" package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).name))')"
+            version="$(tar -xOf "$file" package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).version))')"
+            hash="$(sha256sum "$file" | cut -d' ' -f1)"
+            if [ "$first" -eq 0 ]; then printf ',\n' >> manifest.json; fi
+            first=0
+            printf '    {"name":"%s","version":"%s","file":"%s","sha256":"%s"}' "$name" "$version" "$file" "$hash" >> manifest.json
+          done
+          printf '\n  ]\n}\n' >> manifest.json
+      - name: Publish immutable artifacts to a source-pinned branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan "consumer-artifacts/${SOURCE_SHA}"
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p packages
+          cp /tmp/pr-monitor-consumer-artifacts/* packages/
+          git add packages
+          git commit -m "build: publish qualified consumer packages for ${SOURCE_SHA}"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" push "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/consumer-artifacts/${SOURCE_SHA}"

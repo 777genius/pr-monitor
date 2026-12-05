@@ -1,10 +1,11 @@
-import type { GitHubTransport } from "./transport.js";
+import type { GitHubGraphQLTransport, GitHubTransport } from "./transport.js";
+import { GRAPHQL_DOCUMENTS } from "./graphql-documents.js";
 import { InvalidResponse } from "./validation.js";
 import { isGitHubReadPath } from "./request-path.js";
 
 export interface FetchTransportOptions {
   /** Called inside the trusted host. Credentials are never stored by PR Monitor. */
-  readonly getToken?: () => Promise<string>;
+  readonly getToken?: (signal?: AbortSignal) => Promise<string>;
   readonly fetch?: typeof globalThis.fetch;
 }
 
@@ -56,14 +57,54 @@ async function readBoundedJson(response: Response): Promise<unknown> {
   return parsed;
 }
 
+/** Fixed-operation GraphQL reads use the same ephemeral host credential as REST. */
+export function createFetchGraphQLTransport(
+  options: FetchTransportOptions = {},
+): GitHubGraphQLTransport {
+  const fetcher = options.fetch ?? globalThis.fetch;
+  return async (request) => {
+    const query = GRAPHQL_DOCUMENTS[request.operation];
+    if (!query) {
+      throw new InvalidResponse();
+    }
+    const token = await options.getToken?.(request.signal);
+    const response = await fetcher("https://api.github.com/graphql", {
+      method: "POST",
+      redirect: "error",
+      headers: {
+        accept: "application/vnd.github+json",
+        "content-type": "application/json",
+        "x-github-api-version": "2026-03-10",
+        ...(token !== undefined && token.length > 0 ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ query, variables: request.variables }),
+      signal: request.signal
+        ? AbortSignal.any([request.signal, AbortSignal.timeout(20_000)])
+        : AbortSignal.timeout(20_000),
+    });
+    const headers: Record<string, string> = {};
+    for (const name of ["retry-after", "x-ratelimit-remaining", "x-ratelimit-reset"]) {
+      const value = response.headers.get(name);
+      if (value !== null) {
+        headers[name] = value;
+      }
+    }
+    if (response.status !== 200) {
+      await response.body?.cancel().catch(() => {});
+      return { status: response.status, headers, body: null };
+    }
+    return { status: response.status, headers, body: await readBoundedJson(response) };
+  };
+}
+
 /** Official api.github.com only; redirect and response-size limits keep this out of generic proxy territory. */
 export function createFetchTransport(options: FetchTransportOptions = {}): GitHubTransport {
   const fetcher = options.fetch ?? globalThis.fetch;
-  return async (request) => {
+  const transport: GitHubTransport = async (request) => {
     if (!isGitHubReadPath(request.path)) {
       throw new Error("Invalid GitHub API path.");
     }
-    const token = await options.getToken?.();
+    const token = await options.getToken?.(request.signal);
     const response = await fetcher(`https://api.github.com${request.path}`, {
       method: "GET",
       redirect: "error",
@@ -96,4 +137,5 @@ export function createFetchTransport(options: FetchTransportOptions = {}): GitHu
     }
     return { status: response.status, headers, body: await readBoundedJson(response) };
   };
+  return Object.assign(transport, { graphql: createFetchGraphQLTransport(options) });
 }

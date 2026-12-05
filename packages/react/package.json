@@ -1,6 +1,6 @@
 {
   "name": "@pr-monitor/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "PR Monitor react library.",
   "license": "UNLICENSED",
   "repository": {
@@ -10,23 +10,44 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "INFLIGHT_LOCAL_ADAPTATIONS.md",
+    "INFLIGHT_SOURCE_MANIFEST.json"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./inflight": {
+      "types": "./dist/features/inflight/InflightBoard.d.ts",
+      "import": "./dist/features/inflight/InflightBoard.js"
+    },
+    "./inflight.css": "./dist/features/inflight/inflight.css"
   },
   "scripts": {
-    "build": "stack-toolchain compile --project tsconfig.build.json"
+    "build": "stack-toolchain compile --project tsconfig.build.json && node scripts/copy-assets.mjs"
   },
   "dependencies": {
-    "@pr-monitor/core": "workspace:*"
+    "@floating-ui/dom": "catalog:",
+    "@heroui/react": "catalog:",
+    "@heroui/styles": "catalog:",
+    "@pr-monitor/core": "workspace:*",
+    "@theexperiencecompany/gaia-icons": "catalog:",
+    "clsx": "catalog:",
+    "react-aria": "catalog:",
+    "react-aria-components": "catalog:",
+    "simple-icons": "catalog:",
+    "tailwind-merge": "catalog:",
+    "tailwindcss": "catalog:"
   },
   "devDependencies": {
+    "postcss": "catalog:",
     "react-dom": "catalog:"
   },
   "peerDependencies": {

@@ -11,6 +11,8 @@ export interface PullRequestKey {
 }
 
 export interface PullRequestSummary extends PullRequestKey {
+  /** Immutable base-repository identity from the same provider PR response, when available. */
+  readonly repositoryId?: string;
   readonly title: string;
   readonly url: string;
   readonly author: string;
@@ -70,7 +72,47 @@ export interface WorkflowJob {
 
 export interface WorkflowRun {
   readonly id: number;
+  readonly nodeId?: string;
   readonly workflowId: number;
+  /** Provider event and PR association, when present. Not inferred from branch names. */
+  readonly event?: string;
+  readonly headBranch?: string;
+  readonly pullRequestNumbers?: readonly number[];
+  readonly repositoryId?: string;
+  readonly headRepositoryId?: string;
+  readonly repositoryDatabaseId?: number;
+  readonly headRepositoryDatabaseId?: number;
+  readonly pullRequestRefs?: readonly {
+    number: number;
+    headSha: string;
+    headRepositoryDatabaseId: number;
+    baseRepositoryDatabaseId: number;
+  }[];
+  readonly definitionPath?: string;
+  readonly definition?: {
+    readonly commitSha: string;
+    readonly blobSha: string;
+    readonly path: string;
+    /** Provider proof of the executed file; its revision can differ from a PR head SHA. */
+    readonly runBinding?: {
+      readonly runId: number;
+      readonly runNodeId: string;
+      readonly workflowId: number;
+      readonly attempt: number;
+      readonly repositoryId: string;
+      readonly headSha: string;
+      readonly event: string;
+    };
+    readonly jobs: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly bases: readonly string[];
+      readonly needs: readonly string[];
+      readonly gated: boolean;
+      readonly reusable: boolean;
+    }[];
+  };
+  readonly jobsCoverage?: Coverage;
   readonly name: string;
   readonly headSha: string;
   readonly attempt: number;
@@ -118,8 +160,17 @@ export interface ReaderError {
 }
 
 export interface SnapshotIssue {
-  readonly section: "checks" | "workflows" | "jobs" | "reviews" | "head";
-  readonly code: ReaderErrorKind | "truncated" | "head_changed";
+  readonly section:
+    | "checks"
+    | "workflows"
+    | "jobs"
+    | "reviews"
+    | "head"
+    | "repository"
+    | "timeline"
+    | "merge_queue"
+    | "deployments";
+  readonly code: ReaderErrorKind | "truncated" | "head_changed" | "source_permission_missing";
   readonly message: string;
   readonly retryAt: string | null;
 }

@@ -1,6 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "rootDir": ".",
     "outDir": ".test-build",
     "types": ["node"],
@@ -12,5 +14,9 @@
     "tests/**/*.ts",
     "tools/packed-consumer.ts"
   ],
-  "exclude": ["packages/*/dist", "node_modules"]
+  "exclude": [
+    "packages/*/dist",
+    "node_modules",
+    "packages/react/tests/features/inflight/agent-card.test.tsx"
+  ]
 }

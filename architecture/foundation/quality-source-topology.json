@@ -5,11 +5,11 @@
   "sourceRoots": ["packages/core/src", "packages/github/src", "packages/react/src"],
   "testRoots": ["packages/core/tests", "packages/github/tests", "packages/react/tests"],
   "excludedRoots": [".test-build", "artifacts"],
-  "toolingFiles": [],
+  "toolingFiles": ["packages/react/scripts/copy-assets.mjs"],
   "derivedFrom": [
     {
       "path": "architecture/foundation/feature-modules.json",
-      "sha256": "853cef165870771f2d02c1671149761803e73524f89607b1cacf6f764086e6ef"
+      "sha256": "8dbef93c6f5d2fe2a86877d292e786ec9577b1e77a7f7772c1ec19e958631672"
     }
   ]
 }

@@ -84,3 +84,11 @@ export function safeUrl(value: unknown): string | null {
     return null;
   }
 }
+
+export function hasText(value: string | null | undefined): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+export function hasNonzeroNumber(value: number | null | undefined): value is number {
+  return typeof value === "number" && value !== 0 && !Number.isNaN(value);
+}

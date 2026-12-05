@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { realpath, stat } from "node:fs/promises";
+import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { observeSourceGraph } from "@agent-teams/engineering-foundation/source-graph";
 import {
   checkFeatureModuleOnDisk,
@@ -8,13 +10,71 @@ import { checkModuleLayout } from "@get-modular/conformance";
 import type { LayoutImport } from "@get-modular/conformance";
 import type { ModuleProfile } from "./module-profile.ts";
 
+export interface StaticAssetReference {
+  from: string;
+  specifier: string;
+  kind: string;
+  mode: string;
+}
+
+/**
+ * The source graph intentionally models executable modules, not bundler assets.
+ * Permit only existing CSS/PNG files contained by the package source root; a
+ * missing asset, external path, symlink escape, or executable import remains
+ * an unresolved runtime reference and fails the architecture gate.
+ */
+export async function isOwnedStaticAssetReference(
+  root: string,
+  sourceRoot: string,
+  reference: StaticAssetReference,
+): Promise<boolean> {
+  if (
+    reference.kind !== "static" ||
+    reference.mode !== "runtime" ||
+    isAbsolute(reference.specifier)
+  ) {
+    return false;
+  }
+
+  const extension = extname(reference.specifier).toLowerCase();
+  if (extension !== ".css" && extension !== ".png") {
+    return false;
+  }
+
+  try {
+    const sourceDirectory = await realpath(resolve(root, sourceRoot));
+    const importer = resolve(root, reference.from);
+    const target = await realpath(resolve(dirname(importer), reference.specifier));
+    const relativeTarget = relative(sourceDirectory, target);
+    if (
+      relativeTarget === "" ||
+      relativeTarget === ".." ||
+      relativeTarget.startsWith(`..${sep}`) ||
+      isAbsolute(relativeTarget)
+    ) {
+      return false;
+    }
+    return (await stat(target)).isFile();
+  } catch {
+    return false;
+  }
+}
+
 export async function checkModule(root: string, module: ModuleProfile) {
   const graph = await observeSourceGraph({
     consumerRoot: root,
     roots: [module.sourceRoot, module.testFeaturesRoot],
   });
   assert.deepEqual(graph.parseFailures, [], module.id);
-  assert.deepEqual(graph.unresolved, [], module.id);
+  const unresolvedReferences: Array<(typeof graph.unresolved)[number]> = [];
+  for (const reference of graph.unresolved) {
+    if (await isOwnedStaticAssetReference(root, module.sourceRoot, reference)) {
+      continue;
+    }
+    unresolvedReferences.push(reference);
+  }
+  assert.deepEqual(unresolvedReferences, [], module.id);
+  // Non-literal runtime loads have expressions, not static asset specifiers.
   assert.deepEqual(graph.unresolvedRuntimeReferences, [], module.id);
   const moduleComposition = graph.files.filter((file) =>
     module.moduleAssembly.some((path) => file === path || file.startsWith(path + "/")),

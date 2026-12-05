@@ -12,6 +12,7 @@ governedRoots:
   - packages/github/tests
   - packages/react/src
   - packages/react/tests
+  - packages/react/scripts
   - tools
 boundaries:
   - id: core.module
@@ -60,6 +61,8 @@ boundaries:
       runtimeReferences: []
     entrypoints:
       - packages/core/src/features/pull-request-lifecycle/application/models/snapshot.ts
+      - packages/core/src/features/pull-request-lifecycle/application/models/repository-board.ts
+      - packages/core/src/features/pull-request-lifecycle/application/inflight/index.ts
       - packages/core/src/features/pull-request-lifecycle/application/use-cases/project-snapshot.ts
   - id: github.module
     roots:
@@ -96,14 +99,24 @@ boundaries:
       boundaries: []
       packages:
         - "@pr-monitor/core"
+        - yaml
       builtins: []
       runtimeReferences: []
     entrypoints:
       - packages/github/src/features/github-pull-requests/adapters/reader.ts
+      - packages/github/src/features/github-pull-requests/adapters/repository-board-reader.ts
+      - packages/github/src/features/github-pull-requests/adapters/source-coordinator.ts
       - packages/github/src/features/github-pull-requests/adapters/fetch-transport.ts
       - packages/github/src/features/github-pull-requests/adapters/remote.ts
       - packages/github/src/features/github-pull-requests/adapters/transport.ts
       - packages/github/src/features/github-pull-requests/adapters/request-path.ts
+      # Public host persistence contract and canonical checkpoint admission.
+      - packages/github/src/features/github-pull-requests/adapters/history-port.ts
+      - packages/github/src/features/github-pull-requests/adapters/history-checkpoint.ts
+      # Exact feature-test seams; these are not public package exports.
+      - packages/github/src/features/github-pull-requests/adapters/deployment-evidence.ts
+      - packages/github/src/features/github-pull-requests/adapters/pagination.ts
+      - packages/github/src/features/github-pull-requests/adapters/workflow-definition.ts
   - id: github.composition
     roots:
       - packages/github/src/features/github-pull-requests/composition
@@ -158,6 +171,35 @@ boundaries:
     entrypoints:
       - packages/react/src/features/timeline/adapters/pull-request-list.tsx
       - packages/react/src/features/timeline/adapters/pull-request-timeline.tsx
+  - id: react.inflight
+    roots:
+      - packages/react/src/features/inflight
+    allow:
+      boundaries: []
+      packages:
+        - "@pr-monitor/core"
+        - react
+        - react-aria
+        - react-aria-components
+        - "@floating-ui/dom"
+        - "@heroui/react"
+        - "@heroui/styles"
+        - "@theexperiencecompany/gaia-icons"
+        - simple-icons
+        - clsx
+        - tailwind-merge
+      builtins: []
+      runtimeReferences: []
+    entrypoints:
+      - packages/react/src/features/inflight/InflightBoard.tsx
+      # Pure presentation evidence seam, covered without loading a browser runtime.
+      - packages/react/src/features/inflight/lib/span-statistics.ts
+      # Browser visibility evidence, exercised with bounded geometry fixtures.
+      - packages/react/src/features/inflight/lib/board-observation.ts
+      # Agent card presentation, exercised with source-backed and legacy SSR inputs.
+      - packages/react/src/features/inflight/components/PanelCards.tsx
+    packageExports:
+      - ./inflight
   - id: core.tests
     roots:
       - packages/core/tests
@@ -223,6 +265,7 @@ boundaries:
         - react.module
         - react.public
         - react.adapters
+        - react.inflight
       packages:
         - "@pr-monitor/core"
         - "@pr-monitor/github"
@@ -239,6 +282,24 @@ boundaries:
         - node:http
         - node:events
         - node:timers/promises
+      runtimeReferences: []
+    entrypoints: []
+  - id: react.tooling
+    roots:
+      - packages/react/scripts
+    dependencyMode: development
+    allow:
+      boundaries: []
+      packages:
+        - "@heroui/styles"
+        - postcss
+        - simple-icons
+        - tailwindcss
+      builtins:
+        - node:assert/strict
+        - node:fs/promises
+        - node:module
+        - node:path
       runtimeReferences: []
     entrypoints: []
   - id: tooling
@@ -258,6 +319,7 @@ boundaries:
         - "@pr-monitor/core"
         - "@pr-monitor/github"
         - "@pr-monitor/react"
+        - simple-icons
         - react
         - react-dom
       builtins:

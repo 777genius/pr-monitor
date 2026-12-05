@@ -1,266 +1,34 @@
-import type {
-  Check,
-  Coverage,
-  PullRequestPage,
-  PullRequestReader,
-  PullRequestSnapshot,
-  PullRequestSummary,
-  ReaderResult,
-  Review,
-  SnapshotIssue,
-  WorkflowRun,
-} from "@pr-monitor/core";
-import { header, safeError } from "./errors.js";
-import {
-  mapCheck,
-  mapMerge,
-  mapPullRequest,
-  mapReview,
-  mapRun,
-  mapStatus,
-  responseItems,
-} from "./mapping.js";
-import { readPages, type ReadContext, type SourceItems } from "./pagination.js";
-import { createRequestClient, type Read } from "./request-client.js";
-import { isRepositoryKey } from "./remote.js";
+import { HISTORY_SLICE_CALLS } from "./stage-history-types.js";
+import { historyPolicy } from "./stage-history-policy.js";
+import type { PullRequestReaderWithBoard, RepositoryBoardReadRequest } from "@pr-monitor/core";
 import type { GitHubReaderOptions } from "./transport.js";
-import { InvalidResponse, timestamp } from "./validation.js";
-import { expandWorkflows } from "./workflow-details.js";
+import type { ReaderContext } from "./reader-context.js";
+import { limit, invalidRequest } from "./reader-context.js";
+import { coordinateSources } from "./source-coordinator.js";
+import { createRequestClient } from "./request-client.js";
+import { createBoardGraphQLSlice } from "./board-graphql-slice.js";
+import { listPullRequests, getPullRequest } from "./pull-request-reader.js";
+import { readBoardCi } from "./board-ci.js";
+import type { BoardCiState } from "./board-ci-types.js";
+import { safeError } from "./errors.js";
+import { createHistoryAccess } from "./history-access.js";
 
-interface ReaderContext extends ReadContext {
-  readonly now: () => string;
-  readonly maxRuns: number;
-  readonly maxAttempts: number;
-}
-interface Sources {
-  readonly checks: SourceItems<Check>;
-  readonly statuses: SourceItems<Check>;
-  readonly workflows: SourceItems<WorkflowRun>;
-  readonly reviews: SourceItems<Review>;
-}
-
-function limit(value: number | undefined, fallback: number, maximum: number): number {
-  if (value === undefined) {
-    return fallback;
-  }
-  if (!Number.isSafeInteger(value) || value < 1 || value > maximum) {
-    throw new RangeError(`Limit must be between 1 and ${maximum}.`);
-  }
-  return value;
-}
-
-function invalidRequest(): ReaderResult<never> {
-  return {
-    ok: false,
-    error: {
-      kind: "invalid_request",
-      message: "A valid GitHub repository and pull request number are required.",
-      retryAt: null,
-    },
-  };
-}
-
-function latestChecks(checks: readonly Check[]): readonly Check[] {
-  const result = new Map<string, Check>();
-  for (const check of checks) {
-    const key = check.source === "check" ? check.id : check.context;
-    if (!result.has(key)) {
-      result.set(key, check);
-    }
-  }
-  return [...result.values()];
-}
-
-async function listPullRequests(
-  request: Parameters<PullRequestReader["list"]>[0],
-  context: ReaderContext,
-): Promise<ReaderResult<PullRequestPage>> {
-  const page = request.page ?? 1;
-  if (
-    !isRepositoryKey(request.repository) ||
-    !Number.isSafeInteger(page) ||
-    page < 1 ||
-    page > 1000
-  ) {
-    return invalidRequest();
-  }
-  try {
-    const { owner, repo } = request.repository;
-    const response = await context.read(
-      `/repos/${owner}/${repo}/pulls?state=open&sort=updated&direction=desc&per_page=30&page=${page}`,
-    );
-    const items = responseItems(response.body).map((value) =>
-      mapPullRequest(value, request.repository),
-    );
-    return {
-      ok: true,
-      value: {
-        items,
-        nextPage: /;\s*rel="?next"?/.test(header(response, "link") ?? "") ? page + 1 : null,
-        fetchedAt: timestamp(context.now()),
-      },
-    };
-  } catch (error) {
-    return { ok: false, error: safeError(error, context.signal) };
-  }
-}
-
-async function collectSources(
-  prefix: string,
-  request: PullRequestSnapshot["pullRequest"],
-  context: ReadContext,
-): Promise<Sources> {
-  const head = request.headSha;
-  const [checks, statuses, workflows, reviews] = await Promise.all([
-    readPages(
-      {
-        section: "checks",
-        path: `${prefix}/commits/${head}/check-runs?filter=latest`,
-        key: "check_runs",
-        map: (value) => {
-          const check = mapCheck(value);
-          if (check.headSha !== head) {
-            throw new InvalidResponse();
-          }
-          return check;
-        },
-      },
-      context,
-    ),
-    readPages(
-      {
-        section: "checks",
-        path: `${prefix}/commits/${head}/statuses`,
-        map: (value) => mapStatus(value, head),
-      },
-      context,
-    ),
-    readPages(
-      {
-        section: "workflows",
-        path: `${prefix}/actions/runs?head_sha=${head}`,
-        key: "workflow_runs",
-        map: (value) => {
-          const run = mapRun(value, request.repository);
-          if (run.headSha !== head) {
-            throw new InvalidResponse();
-          }
-          return run;
-        },
-      },
-      context,
-    ),
-    readPages(
-      { section: "reviews", path: `${prefix}/pulls/${request.number}/reviews`, map: mapReview },
-      context,
-    ),
-  ]);
-  return { checks, statuses, workflows, reviews };
-}
-
-function checksCoverage(sources: Sources): Coverage {
-  if (sources.checks.coverage === "complete" && sources.statuses.coverage === "complete") {
-    return "complete";
-  }
-  return sources.checks.coverage === "unavailable" && sources.statuses.coverage === "unavailable"
-    ? "unavailable"
-    : "partial";
-}
-
-async function verifyHead(
-  prefix: string,
-  original: PullRequestSummary,
-  read: Read,
-): Promise<readonly SnapshotIssue[]> {
-  const response = await read(`${prefix}/pulls/${original.number}`);
-  const current = mapPullRequest(response.body, original.repository);
-  if (current.number !== original.number) {
-    throw new InvalidResponse();
-  }
-  if (current.headSha === original.headSha) {
-    return [];
-  }
-  return [
-    {
-      section: "head",
-      code: "head_changed",
-      message: "The pull request changed while loading. Refresh to read its new head.",
-      retryAt: null,
-    },
-  ];
-}
-
-async function getPullRequest(
-  request: Parameters<PullRequestReader["get"]>[0],
-  context: ReaderContext,
-  verifyRead: Read,
-): Promise<ReaderResult<PullRequestSnapshot>> {
-  const { repository, number } = request.pullRequest;
-  if (
-    !isRepositoryKey(repository) ||
-    !Number.isSafeInteger(number) ||
-    number < 1 ||
-    number > 2_147_483_647
-  ) {
-    return invalidRequest();
-  }
-  try {
-    const prefix = `/repos/${repository.owner}/${repository.repo}`;
-    const response = await context.read(`${prefix}/pulls/${number}`);
-    const pullRequest = mapPullRequest(response.body, repository);
-    if (pullRequest.number !== number) {
-      throw new InvalidResponse();
-    }
-    const sources = await collectSources(prefix, pullRequest, context);
-    const details = await expandWorkflows(
-      sources.workflows,
-      { prefix, repository, maxRuns: context.maxRuns, maxAttempts: context.maxAttempts },
-      context,
-    );
-    const issues = [
-      ...sources.checks.issues,
-      ...sources.statuses.issues,
-      ...sources.workflows.issues,
-      ...sources.reviews.issues,
-      ...details.issues,
-    ];
-    issues.push(...(await verifyHead(prefix, pullRequest, verifyRead)));
-    return {
-      ok: true,
-      value: {
-        pullRequest,
-        checks: latestChecks([...sources.checks.items, ...sources.statuses.items]),
-        runs: details.runs,
-        reviews: sources.reviews.items,
-        merge: mapMerge(response.body),
-        coverage: {
-          checks: checksCoverage(sources),
-          workflows: sources.workflows.coverage,
-          jobs: details.coverage,
-          reviews: sources.reviews.coverage,
-        },
-        fetchedAt: timestamp(context.now()),
-        issues,
-      },
-    };
-  } catch (error) {
-    return { ok: false, error: safeError(error, context.signal) };
-  }
-}
-
-/** One reader instance belongs to one host authorization scope; recreate it when the grant changes. */
-export function createGitHubReader(options: GitHubReaderOptions): PullRequestReader {
+export function createGitHubReader(options: GitHubReaderOptions): PullRequestReaderWithBoard {
   const limits = {
     maxPages: limit(options.maxPages, 3, 10),
     maxRuns: limit(options.maxRuns, 4, 10),
     maxAttempts: limit(options.maxAttempts, 2, 3),
   };
   const now = options.now ?? (() => new Date().toISOString());
-  const createRead = createRequestClient(options, now);
+  const expectedRepositoryId = options.expectedRepositoryId;
+  const sources = coordinateSources(options);
+  const createRead = createRequestClient(sources, now);
   const context = (budget: number, signal?: AbortSignal): ReaderContext => ({
     ...limits,
+    observeDeployments: options.observeDeployments === true,
     now,
     read: createRead(budget, signal),
+    ...(expectedRepositoryId !== undefined ? { expectedRepositoryId } : {}),
     ...(signal ? { signal } : {}),
   });
   return {
@@ -268,5 +36,90 @@ export function createGitHubReader(options: GitHubReaderOptions): PullRequestRea
     // Reserve the final request for head verification within the same total limit.
     get: (request) =>
       getPullRequest(request, context(99, request.signal), createRead(1, request.signal)),
+    repositoryBoard: createBoardAccessor(sources, context, createRead),
   };
+}
+
+function createBoardAccessor(
+  sources: GitHubReaderOptions,
+  context: (budget: number, signal?: AbortSignal) => ReaderContext,
+  createRead: ReturnType<typeof createRequestClient>,
+): NonNullable<PullRequestReaderWithBoard["repositoryBoard"]> {
+  const boardStates = new Map<string, BoardCiState>();
+  const boardGenerations = new Map<string, object>();
+  return async (request) => {
+    if (!validBoardRequest(request)) {
+      return invalidRequest();
+    }
+    const key = boardStateKey(request);
+    const generation = {};
+    boardGenerations.set(key, generation);
+    const history = createHistoryAccess(
+      sources,
+      request,
+      () => boardGenerations.get(key) === generation,
+    );
+    try {
+      // One budget across all REST workflow reads and final head checks in this slice.
+      const result = await readBoardCi(request, {
+        ...createBoardGraphQLSlice(sources, request.stageHistory !== undefined),
+        reader: context(request.stageHistory ? 56 - HISTORY_SLICE_CALLS : 56, request.signal),
+        historyRead: request.stageHistory
+          ? createRead(HISTORY_SLICE_CALLS, request.signal)
+          : undefined,
+        verifyRead: createRead(4, request.signal),
+        previous: boardStates.get(key),
+        ...(history ? { history } : {}),
+        save: (state) => {
+          if (boardGenerations.get(key) !== generation) {
+            return;
+          }
+          // Most hosts use one reader per grant; bound generic multi-repository consumers too.
+          boardStates.delete(key);
+          boardStates.set(key, state);
+          if (boardStates.size > 8) {
+            boardStates.delete(boardStates.keys().next().value!);
+          }
+        },
+      });
+      if (!result.ok && boardGenerations.get(key) === generation) {
+        boardStates.delete(key);
+      }
+      return result;
+    } catch (error) {
+      if (boardGenerations.get(key) === generation) {
+        boardStates.delete(key);
+      }
+      return { ok: false, error: safeError(error, request.signal) };
+    } finally {
+      if (boardGenerations.get(key) === generation) {
+        boardGenerations.delete(key);
+      }
+    }
+  };
+}
+
+function boardStateKey(request: RepositoryBoardReadRequest): string {
+  return JSON.stringify([
+    request.repository.owner.toLowerCase(),
+    request.repository.repo.toLowerCase(),
+    request.includeDeployments === true,
+    request.stageHistory ?? null,
+  ]);
+}
+
+function validBoardRequest(
+  request: Parameters<NonNullable<PullRequestReaderWithBoard["repositoryBoard"]>>[0],
+): boolean {
+  if (request.includeDeployments !== undefined && typeof request.includeDeployments !== "boolean") {
+    return false;
+  }
+  try {
+    if (request.stageHistory !== undefined) {
+      historyPolicy(request.stageHistory);
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }

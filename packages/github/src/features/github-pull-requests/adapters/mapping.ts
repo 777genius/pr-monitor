@@ -1,14 +1,6 @@
-import type {
-  Check,
-  Conclusion,
-  ExecutionStatus,
-  PullRequestSummary,
-  RepositoryKey,
-  Review,
-  WorkflowJob,
-  WorkflowRun,
-} from "@pr-monitor/core";
 import {
+  hasNonzeroNumber,
+  hasText,
   array,
   boolean,
   integer,
@@ -20,6 +12,17 @@ import {
   string,
   timestamp,
 } from "./validation.js";
+import type {
+  Check,
+  Conclusion,
+  ExecutionStatus,
+  PullRequestSummary,
+  RepositoryKey,
+  Review,
+  WorkflowJob,
+  WorkflowRun,
+} from "@pr-monitor/core";
+import { assertRepositoryIdentity } from "./repository-binding.js";
 
 function executionStatus(value: unknown): ExecutionStatus {
   switch (value) {
@@ -55,11 +58,17 @@ function conclusion(value: unknown): Conclusion | null {
   }
 }
 
-export function mapPullRequest(value: unknown, repository: RepositoryKey): PullRequestSummary {
+export function mapPullRequest(
+  value: unknown,
+  repository: RepositoryKey,
+  expectedRepositoryId?: string,
+): PullRequestSummary {
   const row = record(value);
   const head = record(row.head);
   const base = record(row.base);
   const baseRepo = record(base.repo);
+  assertRepositoryIdentity(baseRepo.node_id, expectedRepositoryId);
+  const repositoryId = repositoryIdentity(baseRepo).nodeId;
   const baseOwner = record(baseRepo.owner);
   if (
     string(baseOwner.login).toLowerCase() !== repository.owner.toLowerCase() ||
@@ -74,6 +83,7 @@ export function mapPullRequest(value: unknown, repository: RepositoryKey): PullR
   const number = integer(row.number);
   return {
     repository,
+    ...(hasText(repositoryId) ? { repositoryId } : {}),
     number,
     title: string(row.title),
     url: `https://github.com/${repository.owner}/${repository.repo}/pull/${number}`,
@@ -149,6 +159,49 @@ export function mapJob(value: unknown): WorkflowJob {
   };
 }
 
+function repositoryIdentity(value: unknown): { nodeId?: string; databaseId?: number } {
+  if (!(value !== null) || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  const row = value as Record<string, unknown>;
+  return {
+    ...(typeof row.node_id === "string" && row.node_id.length > 0 && row.node_id.length <= 512
+      ? { nodeId: row.node_id }
+      : {}),
+    ...(typeof row.id === "number" && Number.isSafeInteger(row.id) && row.id > 0
+      ? { databaseId: row.id }
+      : {}),
+  };
+}
+
+function pullRequestRefs(value: unknown): NonNullable<WorkflowRun["pullRequestRefs"]> {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return array(value).flatMap((item) => {
+    try {
+      const row = record(item);
+      const head = record(row.head);
+      const base = record(row.base);
+      const headRepo = repositoryIdentity(head.repo);
+      const baseRepo = repositoryIdentity(base.repo);
+      if (!hasNonzeroNumber(headRepo.databaseId) || !hasNonzeroNumber(baseRepo.databaseId)) {
+        return [];
+      }
+      return [
+        {
+          number: integer(row.number),
+          headSha: sha(head.sha),
+          headRepositoryDatabaseId: headRepo.databaseId,
+          baseRepositoryDatabaseId: baseRepo.databaseId,
+        },
+      ];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export function mapRun(
   value: unknown,
   repository: RepositoryKey,
@@ -156,9 +209,27 @@ export function mapRun(
 ): WorkflowRun {
   const row = record(value);
   const id = integer(row.id);
+  const runRepo = repositoryIdentity(row.repository);
+  const headRepo = repositoryIdentity(row.head_repository);
   return {
     id,
+    ...(typeof row.node_id === "string" ? { nodeId: string(row.node_id, 512) } : {}),
     workflowId: integer(row.workflow_id),
+    ...(hasText(runRepo.nodeId) ? { repositoryId: runRepo.nodeId } : {}),
+    ...(hasNonzeroNumber(runRepo.databaseId) ? { repositoryDatabaseId: runRepo.databaseId } : {}),
+    ...(hasText(headRepo.nodeId) ? { headRepositoryId: headRepo.nodeId } : {}),
+    ...(hasNonzeroNumber(headRepo.databaseId)
+      ? { headRepositoryDatabaseId: headRepo.databaseId }
+      : {}),
+    ...(typeof row.event === "string" ? { event: string(row.event, 128) } : {}),
+    ...(typeof row.head_branch === "string" ? { headBranch: string(row.head_branch, 512) } : {}),
+    ...(typeof row.path === "string" ? { definitionPath: string(row.path, 2048) } : {}),
+    ...(Array.isArray(row.pull_requests)
+      ? {
+          pullRequestNumbers: array(row.pull_requests).map((item) => integer(record(item).number)),
+          pullRequestRefs: pullRequestRefs(row.pull_requests),
+        }
+      : {}),
     name: row.name === null || row.name === undefined ? "Workflow" : string(row.name, 512),
     headSha: sha(row.head_sha),
     attempt: integer(row.run_attempt),

@@ -115,10 +115,39 @@
               "root": "packages/react/src/features/timeline/index.ts"
             }
           ]
+        },
+        {
+          "id": "inflight",
+          "root": "packages/react/src/features/inflight",
+          "layers": [
+            {
+              "role": "adapters",
+              "root": "packages/react/src/features/inflight/components"
+            },
+            {
+              "role": "adapters",
+              "root": "packages/react/src/features/inflight/lib"
+            },
+            {
+              "role": "adapters",
+              "root": "packages/react/src/features/inflight/model.ts"
+            },
+            {
+              "role": "adapters",
+              "root": "packages/react/src/features/inflight/assets.d.ts"
+            },
+            {
+              "role": "composition",
+              "root": "packages/react/src/features/inflight/InflightBoard.tsx"
+            }
+          ]
         }
       ],
       "surfaces": {
-        "public": ["packages/react/src/features/timeline/index.ts"]
+        "public": [
+          "packages/react/src/features/timeline/index.ts",
+          "packages/react/src/features/inflight/InflightBoard.tsx"
+        ]
       },
       "moduleAssembly": ["packages/react/src/index.ts"],
       "generatedRoots": []

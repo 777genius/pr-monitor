@@ -1,0 +1,878 @@
+{
+  "schema": 1,
+  "sourceRepository": "https://github.com/theexperiencecompany/inflight",
+  "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
+  "patchSha256": "a2a224ae8f09d6ab5a8c153267c4f89b5647fe4499a9a88940a5a555cf2a7766",
+  "files": [
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
+      "source": "collector/assemble.ts",
+      "blob": "1341d5cfbec199bcca207b4c77e61ceb80e14c61",
+      "sha256": "826d419da112d5a9755404383b2c8d73f641cc6c1a25f8db86bde3ba91e5b9a2"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/history-run-projection.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "05d885f70e54c95bdea7d58d2921b6054f443fd8d6d81753d02cc6781cdaf67a"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/index.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "efd70a899cdf71191e28691b2e7a4252c0a4417679a3108d43867c2336b4060e"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/production-projection.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "bea2d64a603bd6561bfa40ee5cd48248e441937b6a261519b38222a4442b57d3"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-commands.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "ad066b48649d635e7c68d3eb0cc67b4b7f1796a366e811243ec86c2b5a4435ec"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-local-spans.ts",
+      "source": "collector/assemble.ts",
+      "blob": "1341d5cfbec199bcca207b4c77e61ceb80e14c61",
+      "sha256": "ca2a5ef4545a36bea7b1c719ae3984c4c0f817e1d9d1bacf60844350bd45e141"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-local.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "46d7bcf759b486dc9015f889f31592e73a70a73db89ce28f9a7e2793f4ec4ff5"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-markers.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "7676624fd3d009070f59f5886854974929927b6b9fc5c5b6733d6aa44fbf9ed8"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-projection.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "96fcb7d8651334483ff8baec1d7c66226d011ef766b40e7a6f90152d59b0c16a"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-row.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "efeeac5ffd7f81fa8834e1e84a229338be8222e00071739111a4cffe7d85e630"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-run-history.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "d2cd6aae1fd1490f4c758987b5eabd352ce80c2c0e6ba528bd3b308e537d5b32"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-session-bounds.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "fc1c055b6c891bf71f6eab55d7e0560bd013d404fa5ba8a0ef003e592c84549e"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-sessions.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "61bc7c7d5e5bd9b01b3059f515e2410e06a4950a318a81c2128909c5aa853436"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-span.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "b07d4c919988f4061147d9097841ba4b3c852b9c9aff4e04ea567f444d3a2cb4"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-stacks.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "09fa9ccb5d9e3a26e3c518763974d836c83fbbea657e0748b37d043a432afad6"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/repository-board-workflows.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "d1502255b1d5f920e9b8bd3430906a90e2c395631e3568e568a8b31169b29b5a"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-evidence.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "b496aa754153012d0e01bfa660b2178dc1422f0bb637cec33d58f536d620608d"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-projection.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "330429a334b31b7205dc5dbf509e9b7733ce9fedb121a66b6ee7dc90c45ed5f7"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/shipping-span.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "b473928e37906d0e23ff3ed63e7bfbae88d2226102ce0a766a912e14a1649298"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/stage-history-projection.ts",
+      "source": "collector/github-state.ts",
+      "blob": "bc95f1866b401492439d46bbc7a184fa4857eeda",
+      "sha256": "9ba91493c417bcdab6dfdbf1ca2aca9234f723f12504b4815fe1c92f261d8f48"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-evidence.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "e2260bf83993477fc4fb701fc6174577343019cbb64c1764c7940e63707a7a02"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-log.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "95e886c87ceaca599698a17637b7a46a097ea95c35e455084e926bbce124290d"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy-types.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "78b00a494c788c3c19c6ba1c683218fca25a50fb1da5f49196bef3cf26832696"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/collector/accuracy.ts",
+      "source": "collector/accuracy.ts",
+      "blob": "cc3ab6db2740b67e09d7779fcae02614de8f2b85",
+      "sha256": "b2418775ad4442d34d7dbaa6739e2a42afc90380302c5911bda7dd0ec719a485"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/backtest.ts",
+      "source": "src/lib/backtest.ts",
+      "blob": "7eb13c975dd6a2b368f3fe2f88ab72b5e319498d",
+      "sha256": "e6645e775948d3b11919de78a55d9a67fb868bfa30fef3bd9c590ed82890b2e7"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/derive-types.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "4e89cb7a6783caa95ee4970ebd763eef33bc176a303a3aa17bd6c779d1c31c2f"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/derive.ts",
+      "source": "src/lib/derive.ts",
+      "blob": "2d60edec838ffda1ff4b448393232ad3dd13e990",
+      "sha256": "1717a9c8891de57819889a4e53c07bdb4b9459c205539fec9054f2d2f994c778"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/explain.ts",
+      "source": "src/lib/explain.ts",
+      "blob": "7d9b4bcce5c8a2669995375124893ceb48ec3da8",
+      "sha256": "5487f370196a881763749189af0c24bedb7fa0a65fdee74b3abbe1c9e4561af0"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/flow-graph.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "f1140489d39943386e471d836bd31e57a6ce5c1daf42cb8a50abe842701ab55b"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/flow-groups.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "331eadc251d24e070bb190a68226e56e1915f46fa437291735d984fbc14c6de0"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/flow-layout.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "bb6627977a255b02200337bb25c59eeb0b4aa58470911fdbb9638b0da6d72500"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/flow-matching.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "baf31acff9ea329223183f751fb3411f89de189ad8cb4599a0d770322bfa9ad7"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/flow-nodes.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "e66a5fea3d42a870082b74964524df6f310613cf32f9e5cde851fd3324152466"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/flow-statistics.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "b76a3e981eb8017e8e20fc05483cc5df78ffdcdaf13ef71540fbbdb978c854db"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/flow-types.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "e4dcc284173946c80fe9bcb70120bcca8ccd1d1a249bae1d2f7443da1403df74"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/flow.ts",
+      "source": "src/lib/flow.ts",
+      "blob": "e95344bcfd396f30b50699ca4cf5ae746d590b7e",
+      "sha256": "e6e48cf17409c3966fdffc66c44acb7a46eeb74303330aaad980bdf30684f73f"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/forecast.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "6f43286581a164f9867a5e463df444d963b56c40cda697a3fd17cb69beb7191d"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/groups.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "e04dad54c71c8b1edabe3b4827647f1170e47c9a9228a436cffca83a5855cd03"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/history-evidence.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "d0c527848d685a8a3a07cf3e56651234d4cd7ecc928102611d15e3d9308a809e"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/history.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "42e5ddae2dabf22f855ed64ba99a7023bee4dc53acd41eef25a3bf9b1c180dfa"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/sections.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "64c455fa6a9acfcd957b99a8f3754d89ea79a4b338ff4867fae9eeae3931c01c"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/span-selection.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "5db80d4babd7262d6ed4e75626fe4ff3bc4efdf35e816a1ced6c07138f057f0c"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/stage.ts",
+      "source": "src/lib/stage.ts",
+      "blob": "9201f70f4d76951e16af9a7ee893f988136f9f6a",
+      "sha256": "42373e9775a1b8202ab4141e7777831bcf8d69d0c167f4ab4fc52d0c8ff0806a"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-ci.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "a2bd368dcdf22b20fc8991cba48ee1b95ec9acb3797b57b79bba6fda1b61e40c"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-context.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "74e2da90044187500f0cc4b76486afcb5d6497882613a43fe7f3bc3177c328e9"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-open.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "61f40947cab816a9259dfb1ad753033c7235b60079cb7cb7a11ce615c3e98e44"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status-production.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "0722283e2b2a437456eea896e023ff6121a85cbdeb4ab298c0436c42e8834604"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/status.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "b97b0145f55d448b72181e3b6170d2aac377c8d9f570bb6a85048abd53b5e9f6"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/summary.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "4a053552b704ebd34686c66491971cc3de13a3e34ef28d4ccac7d764ccc48ea6"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/text.ts",
+      "source": "src/lib/text.ts",
+      "blob": "1f52d819e1a5e4d9afab1320a330755cc6bcac88",
+      "sha256": "f9753f8dc7c0018c0ff188c2db9cb6239278b2d7feff6288cdf78f013907f9c9"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/time-split.ts",
+      "source": "src/lib/time-split.ts",
+      "blob": "cfd0cdae10d4a2c06ecb06de8c3226133ab7e2f3",
+      "sha256": "5704b64e40c4c2d7720678490ca16097d87cf4008f8eef878d1a372436a92948"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/time.ts",
+      "source": "src/lib/time.ts",
+      "blob": "add80fc2500d3731c3c72bb0ffed9c2d20b9bc30",
+      "sha256": "8a5b54c38b7c2cc3bc77a6c62914a52bec4f6c2a545ad693879a4ae76928368e"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/lib/tools.ts",
+      "source": "src/lib/tools.ts",
+      "blob": "37cd737a3aaacfcf5b85049aef242276f47526eb",
+      "sha256": "5b89b6123cf04382556e519dcd7a8bc32befc545680df030697aa040534fc6b7"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/upstream/src/model.ts",
+      "source": "src/model.ts",
+      "blob": "6d84633a7a3bf910f9bf31f02e7663913b8708b7",
+      "sha256": "44a44d417eb834d04c608b080209aadbbe95a7120b2fa1e2122efec90e448514"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-definition-binding.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "83df112915515a69c6d62f2c3cf08ab25c25fc3d11cd1e71a42503309e708277"
+    },
+    {
+      "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/workflow-timing.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "de145afddddf703cb3751cd8e19085112e9dd42152068ced414e649c7a052ccc"
+    },
+    {
+      "target": "packages/react/assets/inflight/Allo-OFL.txt",
+      "source": "public/fonts/Allo-OFL.txt",
+      "blob": "da7fe9443835ec7c4524cadf18ca8d8c37836e57",
+      "sha256": "abd0d6f604be7d1471efaa0bf89bca030d4a666437bfb507b85974d127902690"
+    },
+    {
+      "target": "packages/react/assets/inflight/AlloVariable.woff2",
+      "source": "public/fonts/AlloVariable.woff2",
+      "blob": "23d4309ba33ba26b507d95ff7b43be4e438fd4aa",
+      "sha256": "9fcf83756500769576e7253bc6dac94ddfa16769468faa8edecf416a60b12d8c"
+    },
+    {
+      "target": "packages/react/assets/inflight/conductor.png",
+      "source": "public/brand/conductor.png",
+      "blob": "effb721d8b36c50e0b15901e0bd8c3d30c7397fe",
+      "sha256": "ecdf193b21f3a1d03306762a0ff61599bafb5127953c92aafd965e2c34b7b842"
+    },
+    {
+      "target": "packages/react/assets/inflight/opencode.png",
+      "source": "public/brand/opencode.png",
+      "blob": "77a427b4b5d349aa5484753796a3700dc8ae0332",
+      "sha256": "8ce96bdc9289a54c3745eceda673f82bb5c518818ad8e3988a078cc785cbf2f5"
+    },
+    {
+      "target": "packages/react/scripts/copy-assets.mjs",
+      "source": null,
+      "blob": null,
+      "sha256": "af66d5083178ce9e09184b4793378f7480986c85a30d99309758cea3c0a86452"
+    },
+    {
+      "target": "packages/react/src/features/inflight/InflightBoard.tsx",
+      "source": "src/App.tsx",
+      "blob": "858b47f55e209dd4345e0cd5fcac3e2fc152d307",
+      "sha256": "cf4944d77f340a79bed71f8a724e272d8caa84bb28d40ecb6735f8a6287ae3f9"
+    },
+    {
+      "target": "packages/react/src/features/inflight/assets.d.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "d2c662ed056273919b1682156cd78ef37595782e12a31240c18bc5ca8a06c62b"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/ActivityTip.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "0d8f2ebbf98898222085f78caf73b8606150e38e5eddde25a69fb4dba2a37a67"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/DeployTip.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "8a847c80f49a3082c5531e7ff26f248d07aa4e680c29f73ae6d76416d0f37194"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/DetailContext.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "865b2f9f57a293607f55e56c574f3469acfd676d5dbebb33ce709c1dde566a01"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/DetailEvidence.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "c1283b2d681cd1a38782ffbbb2b3c41fae8ac77dfbca38b87acaebd6773695d2"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/DetailHeader.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "3ec8b4fa4133444107b272937eaf75701d039e5c86dc811fdeae9e4c2f5dd62e"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/DetailPanel.tsx",
+      "source": "src/components/DetailPanel.tsx",
+      "blob": "2b2d4b27fc4ae8ebb7be1219a2cb63223d122550",
+      "sha256": "6715e20a1af0510378bb56f7fccce89d8268c29826c58b8ce879f5c474e4d304"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/DetailPath.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "a2a910aab2b7e5559b34bb756fcc491f8715d583589ce2c7cbb65055e89360e6"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/ForecastTip.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "a1d82c3e226aceec3d3bdaf52c16b0d92f303e16eda6390ccd457923299d9134"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/ImageList.tsx",
+      "source": "src/components/ImageList.tsx",
+      "blob": "5f9f53bda00dddc4bbae62533219974852deef22",
+      "sha256": "a1eb595887548d15ee802810e8cf9cad988073e6c14cd35743a98277709db2ae"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/Key.tsx",
+      "source": "src/components/Key.tsx",
+      "blob": "c24a8b0d63e1e2b594533780eb90bb92f874059e",
+      "sha256": "48fbab0a13ac5e498929ce2b0c9a0581b400de575c0a29be345c296eb2a340d8"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/LocalCard.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "a47689d70959f4224949b7fad27732d27ff1c621033849b02714120db8ce77f7"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/MarkerTip.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "3986266122f2bfe64164d9410ddeaa3b89d2e4df1fe19a2ec33fd3bd8ae26c9a"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/PanelCards.tsx",
+      "source": "src/components/PanelCards.tsx",
+      "blob": "5bae757617f2453182e7ee78a49f7ac6c10ca8f8",
+      "sha256": "26baa7911ff30db3dd3cbd28ef34b8561ca4536dd06e79fe5a0a302399c12f11"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/ProgressPill.tsx",
+      "source": "src/components/ProgressPill.tsx",
+      "blob": "57ebc6090d936c7701dd31e150008e7d4ac10332",
+      "sha256": "b2d485be21fd5e3f2f137782a758850cc56466aa3773cb12e27da68042f8da74"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/RefreshButton.tsx",
+      "source": "src/components/RefreshButton.tsx",
+      "blob": "cbf940d66b9ed0edb2be05f223f5e7c35a4ac1f1",
+      "sha256": "19bd87bbdaa6ca0ca8bafc873c89e5a838b087b072e2172fc2b8c8af726ad09b"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/RowLabel.tsx",
+      "source": "src/components/RowLabel.tsx",
+      "blob": "1a822ca0994e287cebc4c83cc826be1e66812967",
+      "sha256": "74d4d8e47370b8dc8b74a861f33a978474c4a3e0f5ce068169932bac57bb9682"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/RowTips.tsx",
+      "source": "src/components/RowTips.tsx",
+      "blob": "5e7d7b9034548269a1240c93118fc6d37b8527c7",
+      "sha256": "3bd4c18a2b4c2c438bf08dfdf8835a80db6d05f768ad641f06ad4bdda7f7cc20"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/RunGraph.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "49ebba310b5c86378145b304c3aad7594d93332dc67b03d36a4feb217a535b4a"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/RunNode.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "2f4ae8eba51a94d45f9f36f6a6c8002079b1c2dbcdc90a936a370ef9a1290ef9"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/RunSheet.tsx",
+      "source": "src/components/RunSheet.tsx",
+      "blob": "32cd60f29567fe145620d9c5bdd43f075894b1ac",
+      "sha256": "d0f404a0edf6232bd9b7d7afb719d48f441e35622531cda56933692aac9e182f"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/RunSheetHeader.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "a6bd3af45f2320312d442e66f20d089799c689cca1d9a940cc3151908ed5fcfd"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/RunTips.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "51642fbb1018b2b7f0b7b8ab2b65763a5f488131122f4a0cfbe060adfe1c921c"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/Text.tsx",
+      "source": "src/components/Text.tsx",
+      "blob": "00d72553f12501b9b5cd67530620c645617d3e52",
+      "sha256": "aef1a2acf54b6f532b6c2d4166a8e9b615ada93203e94e9ce09a9cf8f89f71e5"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/Timeline.tsx",
+      "source": "src/components/Timeline.tsx",
+      "blob": "02acfbfb2328a085bf0b77f8b3a17ba9abdc2e46",
+      "sha256": "6717dbc9d3decb71cbdf68becf15bc339889a5a9099184d1d991f442e6bd185e"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/Tip.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "57f8a929b79058b2dd76c5a70958bcd963e8cf79946179a3b133911c06bc840b"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/Tips.tsx",
+      "source": "src/components/Tips.tsx",
+      "blob": "b1908d8a10b76a44bb5bb17030e3f7138b7b5e6e",
+      "sha256": "9fd904768e26f01476cfbbc5b65a26dcc8f238e49f096d69ec3d130cf2920db9"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/TopBar.tsx",
+      "source": "src/components/TopBar.tsx",
+      "blob": "a3a4da768aea31da539ca426c03d33f68c1facac",
+      "sha256": "c342b95b1588ad6268e1f89722c15d4d803eb8f342c9fe1f5c172ad5b57864b1"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/TopBarControls.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "c667b7aa90276c95775c0e7d87cce1c41d61f016b09be1ff3d4c6f5cae6aee32"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/TopBarStats.tsx",
+      "source": "src/components/TopBarStats.tsx",
+      "blob": "f5dad8d1e73db7a3792f9587ea102ad59f92a632",
+      "sha256": "5e5930b26e7603278d026249846b072eaa277bd72a03c7b5aa9e38c8d77a61ca"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/TopBarSummary.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "29ecf61c13634fa248cafa6a840bdf3010b88c90ca8e794ebd78da29460a20e7"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/Track.tsx",
+      "source": "src/components/Track.tsx",
+      "blob": "109ba7932a1987d6180d9d6375af32876a6e1fd2",
+      "sha256": "91f1b1bb5cbe2b40fa2325fd23968ec653b9b7b2fdce1a7ea73c6a794c7197ea"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/TrackForecast.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "5b566c0f78cdb6889a2b5156c1ca70cda861241500e9f41cf766f821ca89c4e6"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/TrackLocal.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "7c0a63f3a7edcfb633687742e0d2bb076e1fc14887a7e410bbdfa670aa7a4759"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/TrackMarks.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "bb21b3732525fa93548d4b35a95f5a1a56fa67a883b61bb0aa48e56fdf6c1b51"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/TrackStages.tsx",
+      "source": null,
+      "blob": null,
+      "sha256": "4cc1a4b5e1a0da2a34933a5e389bbb9290e1c4ca7c5a2d03211d49be4b457e24"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/dither-kit/gradient.tsx",
+      "source": "src/components/dither-kit/gradient.tsx",
+      "blob": "0918b1bf497246141205fc61b85a8b67705ed783",
+      "sha256": "a93606d67900522f871fb21b35c6769fac26f1b75ef99865c7f9815f4d46e146"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/dither-kit/lib.ts",
+      "source": "src/components/dither-kit/lib.ts",
+      "blob": "da71254e2f9f0852944ca8f9eaf3401483e7c983",
+      "sha256": "3ddec74b40996743f7507c6a9ae5cec486d9c8f2736e8cead747747f6ba06132"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/dither-kit/palette.ts",
+      "source": "src/components/dither-kit/palette.ts",
+      "blob": "93faa58eae81fdfdddaee2a7f99c397291d04464",
+      "sha256": "e2d2e01145b9f2fd87cbb966c57409650feadb768ea6e84cd9a1875ea78b1868"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/dither-kit/pixel.ts",
+      "source": "src/components/dither-kit/pixel.ts",
+      "blob": "3a0dbef66c253876b0acb44d621acac1d2c5d374",
+      "sha256": "1400d8099f861535bbb875e18e68257bb443aa502e01729b169dda25a6f8497c"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/icons.tsx",
+      "source": "src/components/icons.tsx",
+      "blob": "02d8d6d669a89991b67bf4af7e59f53dec51e4d6",
+      "sha256": "14ddd19572e1928ec79c27e35ab308c6475369eaa2c385e88a35997f3b8df8d7"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/run-geometry.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "f3fd0dc557ab2c6f3f1eb7813e5b8f3aae3ac33c1b4a22df8fc89ade0e0867b3"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/run-lineage.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "edef04c0d6c1d9e90d069b70c5ac014d6425a7ac57279c16749a1e2152215365"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/run-progress.tsx",
+      "source": "src/components/run-progress.tsx",
+      "blob": "b972fc9e71750c5bd40f35ca82b58e7e5659e90f",
+      "sha256": "b55e90f6887f2e0249210b71e0d8bb2329a8ccc534d6056d5a61716a43cd9165"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/track-layout.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "7c7876ac8429da56570f18d3d1fbdb56fe81a5a9834ddaf4ea00ab50dd4ad59c"
+    },
+    {
+      "target": "packages/react/src/features/inflight/components/track-segments.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "dd75d03ee5bdb41aff3d5429d1b2967dd635168b3ef7f3a01077c02abaa252ec"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/board-observation.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "83ae0db89944d50d4cc5c1fee9f24990e5380b944f6521f07bb239136122082b"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/board-props.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "299fa7ff868c2b1e3da62cb52c708576fb83128d7b9c4f7f422ed07ae6deb280"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/board-state.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "0bc482d809708443a04f8508453ea90b4171fa2a76179ce107692998782ba400"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/board-tooltip-position.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "173226a34f206645608b27b0e766a09e65c6dfe56ab4cb9e6caf77575e5d774b"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/board-viewport.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "818b17ef38ef042e31cd6eee975e4f8679cd97dd10efa6e37ff2f0e8fd1caf99"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/claude-code-mark.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "28cbfa38ae79a77f3f456a0d49a241af5899d45354a5672cc433c7e9b6ac7960"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/context.ts",
+      "source": "src/lib/context.ts",
+      "blob": "bfb6fa8472cbe082c9f2cfa709f449953fdedfd6",
+      "sha256": "a036906713791909491e0fb7277ee29d23b9a95778611f5429892694cb1c21b5"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/derive.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "4a2c4f8981e3b47ec7788c5b68e0a3453a5f8b93506e490129bec913126756b2"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/explain.ts",
+      "source": "src/lib/explain.ts",
+      "blob": "7d9b4bcce5c8a2669995375124893ceb48ec3da8",
+      "sha256": "f80e105724430535ad8c02d92a4ccf73c4c5cbbc324bd90938024f11dd75f9ab"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/flow.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "8649369132d7b8de332877f2efae14ba78caea782e2b83340986a69a51ffe116"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/freshness.ts",
+      "source": "src/lib/freshness.ts",
+      "blob": "15b302f5b4c3019681b88b730cdfdaf966eebc02",
+      "sha256": "64926d60dc34a9646742269240151a1309bec5984e2441cddb686d5a48dcaa3c"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/images.ts",
+      "source": "src/lib/images.ts",
+      "blob": "db38f2e7c36e4a53d2db34ab5dde8086414bda71",
+      "sha256": "3accf37d6c5e56a08511682dcc8c55239257d9e6f149d94cde61a2ec2a8c8c8c"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/key.ts",
+      "source": "src/lib/key.ts",
+      "blob": "20454da7fb6a44d24d67c7f09ccfac66b45003cc",
+      "sha256": "1b1d105290e3d682f999855e98e73a063b0abd922ce3abc7c3d2161ffb945ed4"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/span-statistics.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "220c553bc151726b14523624090d3455b6befec43ad70c03d4eee1ad641785ed"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/stage.ts",
+      "source": "src/lib/stage.ts",
+      "blob": "9201f70f4d76951e16af9a7ee893f988136f9f6a",
+      "sha256": "42373e9775a1b8202ab4141e7777831bcf8d69d0c167f4ab4fc52d0c8ff0806a"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/text.ts",
+      "source": "src/lib/text.ts",
+      "blob": "1f52d819e1a5e4d9afab1320a330755cc6bcac88",
+      "sha256": "cae35c53ba38af9482ee8f27c6164415aa293c5b631288a42207b19807e34cc6"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/time-split.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "28fabd898c322845a7b82795296a77c827a0959f2f6abc44b578d983830de2b6"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/time.ts",
+      "source": "src/lib/time.ts",
+      "blob": "add80fc2500d3731c3c72bb0ffed9c2d20b9bc30",
+      "sha256": "8a5b54c38b7c2cc3bc77a6c62914a52bec4f6c2a545ad693879a4ae76928368e"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/tools.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "db34b09008dbfd3981dafe24300daf0568e03552bcb4d5898facbfbd83528cf5"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/values.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "b1dbfa1ce8cde9f2f17e1c47fe8aa71ab89acd1ad246c03b4827c24ebf7e9ae4"
+    },
+    {
+      "target": "packages/react/src/features/inflight/lib/view-prefs.ts",
+      "source": "src/lib/view-prefs.ts",
+      "blob": "7efec8b9a70d082794edd661fb3c8f843e49c78a",
+      "sha256": "81247654591eb2b9072eda17b9e66ba3c30e57203ff6d49bcde55c4f072d8c14"
+    },
+    {
+      "target": "packages/react/src/features/inflight/model.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "de826ab50de0a590442b4766affffea3e27b71d04dbb34051cd142b80691be59"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/DetailPanel.css",
+      "source": "src/components/DetailPanel.css",
+      "blob": "4c1497f15612b83781de6da65be2b15fd7a255cc",
+      "sha256": "787f5c9a243832c77a737e6755c39fad06f352f54e3c6cfc89985bdd5312a868"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/ImageList.css",
+      "source": "src/components/ImageList.css",
+      "blob": "a182ac50100893021ad958420552b60e023c4111",
+      "sha256": "f2e469ba8138fe89c669f301d59ff833f3b1e583011a7072f3c5dc2531eccc00"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/Key.css",
+      "source": "src/components/Key.css",
+      "blob": "e594fba9a13208bf2f9919f07bdc464f041948e9",
+      "sha256": "461997dbf9dc0e2a0c3f7d862a4ab6c1a6d4da6c2667bf6e9f2ca6fc2031093f"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/PanelCards.css",
+      "source": "src/components/PanelCards.css",
+      "blob": "899a9314e3b91d34829d150ffbf582f547196f37",
+      "sha256": "bd7ea4a1d692845f0946f8a4ef33fc22620e3f05abac18290e937a64134ab500"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/ProgressPill.css",
+      "source": "src/components/ProgressPill.css",
+      "blob": "e8e3a79ec1d9c6a01cde47bf446dde27a2343de6",
+      "sha256": "c05468c0a0d677cd0fd764e661389e2de60ac16c30d63a3476d43e76fdc79b38"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/RefreshButton.css",
+      "source": "src/components/RefreshButton.css",
+      "blob": "ba069720af379b5d656b8903fd094358827e366b",
+      "sha256": "cfb04e7085a20183f22125b3c666c3ff877451de64bf8f3a15cdebc37de7eb8e"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/RowLabel.css",
+      "source": "src/components/RowLabel.css",
+      "blob": "c251577d6b1cebd37b6480c42cba3b125a1920a3",
+      "sha256": "80810d22a9d3c58680592eed5af2ad56b4ec1b61584f22b6e95f80bc3e7861dc"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/RunSheet.css",
+      "source": "src/components/RunSheet.css",
+      "blob": "c999f99da255c638c88db1cd3a9c11392337e003",
+      "sha256": "b29ee89597b8d6f1f28099923b75a0523885da20d0d20e7433ea53fe679e9ef0"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/Timeline.css",
+      "source": "src/components/Timeline.css",
+      "blob": "917f739e854c6b14ee04ed26457147a3d8e02cc0",
+      "sha256": "8c6a9fd9bb1e0e7afff199ad991c7a0828797610da395decffc15a565c84e704"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/Tips.css",
+      "source": "src/components/Tips.css",
+      "blob": "cf6c8b6249e3d988b8bad997d0d2ca3202ce348d",
+      "sha256": "38623dbe1d4d2f1c1640f2bb228e94a15f212d64176ac47ee6540618776a5da1"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/TopBar.css",
+      "source": "src/components/TopBar.css",
+      "blob": "46b8c2d55cee4e08b719a199e651c7bfa5e12b89",
+      "sha256": "37ecab8ff9998ab0561aa06a7da198d66978accfe466d411360a9a044a459687"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/Track.css",
+      "source": "src/components/Track.css",
+      "blob": "19703b81470e1c56efc2278a19c84d0546346ac2",
+      "sha256": "6b94c5fd37121207521d89d70cf519d431a79623e329ed517b27e0118eddae42"
+    },
+    {
+      "target": "packages/react/styles/inflight/components/icons.css",
+      "source": "src/components/icons.css",
+      "blob": "9920782d2edc3084b412c2e9bf95dfe0504b7921",
+      "sha256": "ff22e9c9e59fff858531e2f487f985c01c984dbdda5b8c0e3861d34403204966"
+    },
+    {
+      "target": "packages/react/styles/inflight/inflight-base.css",
+      "source": "src/index.css",
+      "blob": "0a54e98af1724a471676c3dd6725102107005b43",
+      "sha256": "35b449ffb46d778441292b49165bb7db16fb27ee1966f606acbd970f77b1679f"
+    },
+    {
+      "target": "packages/react/styles/inflight/inflight.css",
+      "source": null,
+      "blob": null,
+      "sha256": "c0df50ee456fa71afea469791d3e46753e51c795cc6f22f8a1b3c67693952ef6"
+    }
+  ]
+}

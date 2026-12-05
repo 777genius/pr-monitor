@@ -1,6 +1,7 @@
 packages:
   - packages/*
 catalog:
+  "@floating-ui/dom": 1.7.6
   "@get-modular/core": 0.8.0
   "@get-modular/assembly": 0.8.0
   "@get-modular/conformance": 0.5.2
@@ -11,5 +12,15 @@ catalog:
   react: 19.2.5
   react-dom: 19.2.5
   eslint: 10.3.0
+  postcss: 8.5.28
+  tailwindcss: 4.3.5
+  react-aria: 3.53.1
+  react-aria-components: 1.22.1
   yaml: 2.9.1
+  "@heroui/react": 3.2.8
+  "@heroui/styles": 3.2.8
+  "@theexperiencecompany/gaia-icons": 1.9.1
+  simple-icons: 16.38.1
+  clsx: 2.1.1
+  tailwind-merge: 3.7.1
 catalogMode: strict

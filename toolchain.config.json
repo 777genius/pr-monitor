@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "profile": "typescript-node",
   "typecheck": {
-    "projects": ["tsconfig.json"]
+    "projects": ["tsconfig.json", "tsconfig.node-quality.json"]
   },
   "lint": {
     "config": ".oxlintrc.type-aware.json",

@@ -75,3 +75,20 @@ await test("missing credential-owning host binding is rejected during preparatio
   });
   assert.notEqual(result.status, "prepared");
 });
+
+await test("the trusted GitHubHost capability preserves the optional immutable repository binding", async () => {
+  const api = fixture();
+  await using reader = await isolate(githubModule, {
+    dependencies: {
+      host: {
+        transport: api.transport,
+        now: () => now,
+        expectedRepositoryId: "expected-repository",
+      },
+    },
+  });
+  const result = await reader.capabilities["pr-monitor/github/reader"].list({ repository });
+  assert.ok(!result.ok);
+  assert.equal(result.error.kind, "invalid_request");
+  assert.equal(api.calls.length, 1);
+});
