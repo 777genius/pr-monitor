@@ -1,61 +1,7 @@
-import {
-  autoUpdate,
-  computePosition,
-  flip,
-  getOverflowAncestors,
-  offset,
-  type Placement,
-  shift,
-  size,
-} from "@floating-ui/dom";
+import { autoUpdate, getOverflowAncestors } from "@floating-ui/dom";
 import { type RefObject, useLayoutEffect, useState } from "react";
+import { type BoardTooltipPosition, computeBoardTooltipLayout } from "./board-tooltip-layout.js";
 import { useBoardOverlayBoundary } from "./context.js";
-
-interface TooltipPosition {
-  x: number;
-  y: number;
-  placement: Placement;
-  anchor: string;
-}
-
-async function computeBoardTooltipPosition(
-  target: Element,
-  overlay: HTMLDivElement,
-  constraints: { boundary: Element[]; widthCap: number },
-  isCurrent: () => boolean,
-): Promise<TooltipPosition> {
-  const collision = { boundary: constraints.boundary, padding: 12 };
-  let anchor = "";
-  overlay.style.removeProperty("max-width");
-  overlay.style.removeProperty("max-height");
-  const position = await computePosition(target, overlay, {
-    placement: "top",
-    strategy: "absolute",
-    middleware: [
-      offset(3),
-      flip({ ...collision, crossAxis: false }),
-      shift(collision),
-      size({
-        ...collision,
-        apply({ availableWidth, availableHeight }) {
-          if (isCurrent()) {
-            overlay.style.maxWidth = `${Math.max(0, Math.min(constraints.widthCap, availableWidth))}px`;
-            overlay.style.maxHeight = `${Math.max(0, availableHeight)}px`;
-          }
-        },
-      }),
-      {
-        name: "triggerAnchor",
-        fn({ x, rects, placement }) {
-          const center = rects.reference.x + rects.reference.width / 2 - x;
-          anchor = `${center}px ${placement === "top" ? rects.floating.height : 0}px`;
-          return {};
-        },
-      },
-    ],
-  });
-  return { x: position.x, y: position.y, placement: position.placement, anchor };
-}
 
 /** Use a single DOM positioner that converts the host offset-parent coordinates correctly. */
 export function useBoardTooltipPosition(
@@ -64,7 +10,7 @@ export function useBoardTooltipPosition(
   overlayRef: RefObject<HTMLDivElement | null>,
 ) {
   const { boundaryElement } = useBoardOverlayBoundary();
-  const [position, setPosition] = useState<TooltipPosition | null>(null);
+  const [position, setPosition] = useState<BoardTooltipPosition | null>(null);
 
   useLayoutEffect(() => {
     const target = targetRef.current;
@@ -89,7 +35,7 @@ export function useBoardTooltipPosition(
       const generation = ++sequence;
       const isCurrent = () => active && generation === sequence;
       try {
-        const next = await computeBoardTooltipPosition(
+        const next = await computeBoardTooltipLayout(
           target,
           overlay,
           { boundary, widthCap },
