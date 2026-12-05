@@ -1,0 +1,225 @@
+@scope (.inflight-board) {/* The run graph takes the whole window: it is a place you go into, then leave with Esc. */
+:scope .sheet {
+  position: fixed;
+  inset: 12px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  box-shadow: 0 -12px 64px rgba(0, 0, 0, 0.65);
+  animation: inflight-board-sheet-in 180ms var(--ease);
+  overflow: hidden;
+}
+@keyframes inflight-board-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+:scope .sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 16px 14px 22px;
+  box-shadow: 0 1px 0 var(--hairline);
+}
+:scope .sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+:scope .sheet-pr {
+  color: var(--text-2);
+  font-weight: 600;
+}
+:scope .sheet-name {
+  font-size: 15px;
+  font-weight: 650;
+}
+:scope .sheet-outcome {
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+:scope .sheet-outcome.o-success {
+  background: rgba(82, 207, 145, 0.16);
+  color: var(--live);
+}
+:scope .sheet-outcome.o-failure {
+  background: rgba(239, 91, 96, 0.16);
+  color: var(--danger);
+}
+:scope .sheet-outcome.o-running {
+  background: rgba(154, 161, 255, 0.18);
+  color: var(--queue);
+}
+:scope .sheet-facts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 18px;
+  color: var(--text-3);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+:scope .sheet-facts b {
+  color: var(--text);
+  font-weight: 620;
+}
+:scope .sheet-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:scope .key-critical {
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--queue);
+}
+:scope .sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:scope .ctl.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 36px;
+}
+:scope .sheet-body {
+  flex: 1;
+  overflow: auto;
+  contain: strict;
+}
+:scope .graph {
+  position: relative;
+}
+:scope .edges {
+  position: absolute;
+  inset: 0;
+}
+:scope .edges path {
+  fill: none;
+  stroke: var(--hairline-strong);
+  stroke-width: 1.5;
+}
+
+:scope .edges path.critical {
+  stroke: var(--queue);
+  stroke-width: 2;
+}
+:scope .edges path.lit {
+  stroke: var(--text-2);
+  stroke-width: 2;
+}
+:scope .edges path.critical.lit {
+  stroke: var(--queue);
+}
+:scope .edges path.dim {
+  opacity: 0.12;
+}
+
+:scope .node {
+  position: absolute;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 120ms var(--ease);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px 6px;
+  border-radius: 12px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+:scope .node.critical {
+  box-shadow: inset 0 0 0 1.5px rgba(154, 161, 255, 0.55);
+}
+:scope .node.s-failure {
+  background: color-mix(in srgb, var(--danger) 13%, var(--surface-3));
+}
+.node.s-pending,
+:scope .node.s-queued {
+  background: transparent;
+  outline: 1px dashed var(--hairline-strong);
+  outline-offset: -1px;
+}
+:scope .node.s-running {
+  box-shadow: inset 0 0 0 1.5px var(--queue);
+}
+:scope .node-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:scope .node-name {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+:scope .node-time {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+:scope .node-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 23px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+:scope .node-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 7px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.05);
+}
+:scope .node-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text-3);
+}
+:scope .s-failure .node-fill {
+  background: var(--danger);
+}
+:scope .s-running .node-fill {
+  background: var(--queue);
+}
+:scope .node-usual {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-2);
+}
+
+:scope .node:hover:not(.inert) {
+  background: color-mix(in srgb, var(--text) 8%, var(--surface-3));
+}
+:scope .node.inert {
+  cursor: default;
+}
+:scope .node.dim {
+  opacity: 0.25;
+}
+}

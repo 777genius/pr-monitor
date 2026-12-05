@@ -1,0 +1,44 @@
+@scope (.inflight-board) {:scope .image-list {
+  display: grid;
+  grid-template-columns: 18px max-content max-content 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+}
+:scope .image-row {
+  display: contents;
+}
+:scope .image-icon {
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+:scope .image-name {
+  color: var(--text);
+}
+:scope .image-tag {
+  color: var(--text-2);
+}
+:scope .image-meta {
+  color: var(--text-3);
+}
+:scope .image-state {
+  justify-self: end;
+  font-weight: 560;
+}
+:scope .image-state.s-live {
+  color: var(--ship);
+}
+:scope .image-state.s-waiting {
+  color: var(--attention);
+}
+:scope .image-state.s-replaced {
+  color: var(--text-3);
+}
+:scope .image-state.s-down {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--danger);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+}

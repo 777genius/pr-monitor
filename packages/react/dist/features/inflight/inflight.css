@@ -1,0 +1,40 @@
+@import "./heroui-scoped.css";
+@import "./inflight-base.css" layer(inflight-board);
+@import "./components/icons.css" layer(inflight-board);
+@import "./components/ImageList.css" layer(inflight-board);
+@import "./components/Key.css" layer(inflight-board);
+@import "./components/Tips.css" layer(inflight-board);
+@import "./components/PanelCards.css" layer(inflight-board);
+@import "./components/DetailPanel.css" layer(inflight-board);
+@import "./components/RunSheet.css" layer(inflight-board);
+@import "./components/RowLabel.css" layer(inflight-board);
+@import "./components/ProgressPill.css" layer(inflight-board);
+@import "./components/Track.css" layer(inflight-board);
+@import "./components/Timeline.css" layer(inflight-board);
+@import "./components/RefreshButton.css" layer(inflight-board);
+@import "./components/TopBar.css" layer(inflight-board);
+
+/* Ignore host unlayered resets inside the board. The original layer order stays
+   intact: HeroUI theme/base/components/utilities, then the board's own overrides.
+   Normal inline geometry and presentation attributes retain their native priority. */
+@scope (.inflight-board) {
+  :scope,
+  :scope *,
+  :scope::before,
+  :scope::after,
+  :scope *::before,
+  :scope *::after {
+    all: revert-layer;
+  }
+
+  :scope::-webkit-scrollbar,
+  :scope *::-webkit-scrollbar,
+  :scope::-webkit-scrollbar-thumb,
+  :scope *::-webkit-scrollbar-thumb,
+  :scope::-webkit-scrollbar-track,
+  :scope *::-webkit-scrollbar-track,
+  :scope::-webkit-scrollbar-corner,
+  :scope *::-webkit-scrollbar-corner {
+    all: revert-layer;
+  }
+}
