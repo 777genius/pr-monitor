@@ -120,9 +120,10 @@ function BoardTooltipSurface({
           position: "absolute",
           width: "max-content",
           left: position?.x ?? 0,
-          top: position?.y ?? 0,
+          top: position === null ? 0 : position.top,
+          bottom: position?.bottom,
           zIndex: 100000,
-          overflow: "auto",
+          overflow: position?.overflow ?? "visible",
           visibility: ready ? undefined : "hidden",
           "--trigger-anchor-point": position?.anchor,
         } as CSSProperties

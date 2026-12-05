@@ -10224,7 +10224,7 @@ index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..bf8598c400d8470d99ad6382aae01022
    return (
      <div className="card">
        <div className="card-head">
-@@ -47,29 +59,14 @@
+@@ -47,29 +59,14 @@ export function AgentCard({ session, branch, now }: { session: Session; branch:
          session.lastWords && (
            <Hint content={<TextTip text={session.lastWords.text} />} className="quote">
              <span className="quote-text">{session.lastWords.text}</span>
@@ -10259,7 +10259,7 @@ index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..bf8598c400d8470d99ad6382aae01022
      </div>
    );
  }
-@@ -98,7 +95,9 @@
+@@ -98,7 +95,9 @@ function Conversation({ session, now }: { session: Session; now: number }) {
    const list = useRef<HTMLDivElement>(null);
    // Start at the newest message, scrolling only the conversation, never the panel around it.
    useEffect(() => {
@@ -10270,7 +10270,7 @@ index 5bae757617f2453182e7ee78a49f7ac6c10ca8f8..bf8598c400d8470d99ad6382aae01022
    }, [session.recent]);
    return (
      <ScrollShadow ref={list} className="convo" hideScrollBar={false}>
-@@ -118,72 +117,69 @@
+@@ -118,72 +117,69 @@ function Conversation({ session, now }: { session: Session; now: number }) {
    );
  }
  
@@ -11867,66 +11867,15 @@ index 0000000000000000000000000000000000000000..fe818f9c01ea8a664cc74714e09373e5
 +  );
 +}
 diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages/react/src/features/inflight/components/Text.tsx
+index 00d72553f12501b9b5cd67530620c645617d3e52..0602423d362f36eea5f8f0dd7c1fc98d71f40a29 100644
 --- a/packages/react/src/features/inflight/components/Text.tsx
 +++ b/packages/react/src/features/inflight/components/Text.tsx
-@@ -1,56 +1,250 @@
--import { Tooltip } from "@heroui/react";
+@@ -1,32 +1,216 @@
+ import { Tooltip } from "@heroui/react";
 -import { type ComponentProps, type PointerEvent, type ReactNode, useState } from "react";
 -import { usePrUrl } from "../lib/context.ts";
 -import { tokens } from "../lib/text.ts";
 -import { TextTip } from "./Tips.tsx";
--
--type TriggerProps = Omit<ComponentProps<typeof Tooltip.Trigger>, "children">;
--
--/** A HeroUI tooltip whose trigger is the element itself, so absolutely placed marks keep their position. */
--export function Hint({ content, children, disabled = false, ...trigger }: TriggerProps & { content: ReactNode; children?: ReactNode; disabled?: boolean }) {
--  return (
--    <Tooltip delay={200} closeDelay={0} isDisabled={disabled}>
--      <Tooltip.Trigger {...trigger}>{children}</Tooltip.Trigger>
--      <Tooltip.Content placement="top" className="max-w-xl break-normal text-sm">
--        {content}
--      </Tooltip.Content>
--    </Tooltip>
--  );
--}
--
--/** Single-line text that shows its full content on hover whenever it had to be cut. */
--export function Truncate({ text, className = "" }: { text: string; className?: string }) {
--  const [cut, setCut] = useState(false);
--  return (
--    <Hint
--      content={<TextTip text={text} />}
--      disabled={!cut}
--      className={`truncate ${className}`}
--      onPointerEnter={(e: PointerEvent<HTMLDivElement>) => setCut(e.currentTarget.scrollWidth > e.currentTarget.clientWidth)}
--    >
--      {text}
--    </Hint>
--  );
--}
--
--/** Text with every "#1234" turned into a link to that PR. */
--export function Linked({ text }: { text: string }) {
--  return (
--    <>
--      {tokens(text, /(#\d+)/).map(({ part, at }) => {
--        const m = /^#(\d+)$/.exec(part);
--        return m ? <PrLink key={at} n={Number(m[1])} /> : <span key={at}>{part}</span>;
--      })}
--    </>
--  );
--}
--
--/** Every PR number on the board opens that PR on GitHub. */
--export function PrLink({ n, className = "" }: { n: number; className?: string }) {
--  const url = usePrUrl();
--  return (
--    <a className={`pr-link num ${className}`} href={url(n)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
--      #{n}
--    </a>
--  );
--}
-+import { Tooltip } from "@heroui/react";
 +import {
 +  type ComponentProps,
 +  type CSSProperties,
@@ -11954,9 +11903,9 @@ diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages
 +import { useOpenUrl, usePrUrl } from "../lib/context.js";
 +import { tokens } from "../lib/text.js";
 +import { TextTip } from "./Tips.js";
-+
-+type TriggerProps = Omit<ComponentProps<typeof Tooltip.Trigger>, "children">;
-+
+ 
+ type TriggerProps = Omit<ComponentProps<typeof Tooltip.Trigger>, "children">;
+ 
 +interface BoardTooltipSurfaceProps {
 +  children: ReactNode;
 +  state: TooltipTriggerState;
@@ -12048,9 +11997,10 @@ diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages
 +          position: "absolute",
 +          width: "max-content",
 +          left: position?.x ?? 0,
-+          top: position?.y ?? 0,
++          top: position === null ? 0 : position.top,
++          bottom: position?.bottom,
 +          zIndex: 100000,
-+          overflow: "auto",
++          overflow: position?.overflow ?? "visible",
 +          visibility: ready ? undefined : "hidden",
 +          "--trigger-anchor-point": position?.anchor,
 +        } as CSSProperties
@@ -12092,25 +12042,30 @@ diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages
 +  );
 +}
 +
-+/** A HeroUI tooltip whose trigger is the element itself, so absolutely placed marks keep their position. */
+ /** A HeroUI tooltip whose trigger is the element itself, so absolutely placed marks keep their position. */
+-export function Hint({ content, children, disabled = false, ...trigger }: TriggerProps & { content: ReactNode; children?: ReactNode; disabled?: boolean }) {
 +export function Hint({
 +  content,
 +  children,
 +  disabled = false,
 +  ...trigger
 +}: TriggerProps & { content: ReactNode; children?: ReactNode; disabled?: boolean }) {
-+  return (
-+    <Tooltip delay={200} closeDelay={0} isDisabled={disabled}>
-+      <Tooltip.Trigger {...trigger}>{children}</Tooltip.Trigger>
+   return (
+     <Tooltip delay={200} closeDelay={0} isDisabled={disabled}>
+       <Tooltip.Trigger {...trigger}>{children}</Tooltip.Trigger>
+-      <Tooltip.Content placement="top" className="max-w-xl break-normal text-sm">
+-        {content}
+-      </Tooltip.Content>
 +      <BoardTooltipContent>{content}</BoardTooltipContent>
-+    </Tooltip>
-+  );
-+}
-+
+     </Tooltip>
+   );
+ }
+ 
+-/** Single-line text that shows its full content on hover whenever it had to be cut. */
 +/** Single-line text that reveals its full content on pointer or keyboard focus when cut. */
-+export function Truncate({ text, className = "" }: { text: string; className?: string }) {
+ export function Truncate({ text, className = "" }: { text: string; className?: string }) {
 +  const id = useId();
-+  const [cut, setCut] = useState(false);
+   const [cut, setCut] = useState(false);
 +  useLayoutEffect(() => {
 +    // HeroUI owns the trigger ref used for focus and positioning; preserve that ref.
 +    const element = document.getElementById(id);
@@ -12129,38 +12084,26 @@ diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages
 +      element.ownerDocument.fonts.removeEventListener("loadingdone", measure);
 +    };
 +  }, [id, text, className]);
-+  return (
-+    <Hint
+   return (
+     <Hint
 +      id={id}
-+      content={<TextTip text={text} />}
-+      disabled={!cut}
-+      className={`truncate ${className}`}
+       content={<TextTip text={text} />}
+       disabled={!cut}
+       className={`truncate ${className}`}
+-      onPointerEnter={(e: PointerEvent<HTMLDivElement>) => setCut(e.currentTarget.scrollWidth > e.currentTarget.clientWidth)}
 +      onPointerEnter={(e: PointerEvent<HTMLDivElement>) => {
 +        setCut(e.currentTarget.scrollWidth > e.currentTarget.clientWidth);
 +      }}
-+    >
-+      {text}
-+    </Hint>
-+  );
-+}
-+
-+/** Text with every "#1234" turned into a link to that PR. */
-+export function Linked({ text }: { text: string }) {
-+  return (
-+    <>
-+      {tokens(text, /(#\d+)/).map(({ part, at }) => {
-+        const m = /^#(\d+)$/.exec(part);
-+        return m ? <PrLink key={at} n={Number(m[1])} /> : <span key={at}>{part}</span>;
-+      })}
-+    </>
-+  );
-+}
-+
-+/** Every PR number on the board opens that PR on GitHub. */
-+export function PrLink({ n, className = "" }: { n: number; className?: string }) {
-+  const url = usePrUrl();
+     >
+       {text}
+     </Hint>
+@@ -48,8 +232,19 @@ export function Linked({ text }: { text: string }) {
+ /** Every PR number on the board opens that PR on GitHub. */
+ export function PrLink({ n, className = "" }: { n: number; className?: string }) {
+   const url = usePrUrl();
 +  const openUrl = useOpenUrl();
-+  return (
+   return (
+-    <a className={`pr-link num ${className}`} href={url(n)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
 +    <a
 +      className={`pr-link num ${className}`}
 +      href={url(n)}
@@ -12172,10 +12115,9 @@ diff --git a/packages/react/src/features/inflight/components/Text.tsx b/packages
 +        openUrl(url(n));
 +      }}
 +    >
-+      #{n}
-+    </a>
-+  );
-+}
+       #{n}
+     </a>
+   );
 diff --git a/packages/react/src/features/inflight/components/Timeline.tsx b/packages/react/src/features/inflight/components/Timeline.tsx
 index 02acfbfb2328a085bf0b77f8b3a17ba9abdc2e46..0328115e9f25da5545f01d8da6cfe68b641f6dbb 100644
 --- a/packages/react/src/features/inflight/components/Timeline.tsx
@@ -15491,38 +15433,75 @@ index 0000000000000000000000000000000000000000..394e77651b66d329ea237023ddf9b745
 +    },
 +  };
 +}
-diff --git a/packages/react/src/features/inflight/lib/board-tooltip-position.ts b/packages/react/src/features/inflight/lib/board-tooltip-position.ts
+diff --git a/packages/react/src/features/inflight/lib/board-tooltip-layout.ts b/packages/react/src/features/inflight/lib/board-tooltip-layout.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b386b54f64458111fd8152a45f594a8318f24743
+index 0000000000000000000000000000000000000000..38174c5e5ffd2f92475515a85b08bcc0984e75e2
 --- /dev/null
-+++ b/packages/react/src/features/inflight/lib/board-tooltip-position.ts
-@@ -0,0 +1,122 @@
++++ b/packages/react/src/features/inflight/lib/board-tooltip-layout.ts
+@@ -0,0 +1,104 @@
 +import {
-+  autoUpdate,
 +  computePosition,
++  type ComputePositionReturn,
 +  flip,
-+  getOverflowAncestors,
 +  offset,
 +  type Placement,
++  platform,
 +  shift,
 +  size,
 +} from "@floating-ui/dom";
-+import { type RefObject, useLayoutEffect, useState } from "react";
-+import { useBoardOverlayBoundary } from "./context.js";
 +
-+interface TooltipPosition {
++export interface BoardTooltipPosition {
 +  x: number;
-+  y: number;
++  top: number | undefined;
++  bottom: number | undefined;
 +  placement: Placement;
 +  anchor: string;
++  overflow: "auto" | "visible";
 +}
 +
-+async function computeBoardTooltipPosition(
++async function containingHeight(overlay: HTMLDivElement) {
++  const offsetParent = await platform.getOffsetParent(overlay);
++  if (!("clientHeight" in offsetParent)) {
++    return overlay.ownerDocument.documentElement.clientHeight;
++  }
++  const style = overlay.ownerDocument.defaultView?.getComputedStyle(offsetParent);
++  if (style === undefined) {
++    return offsetParent.clientHeight;
++  }
++  const adjustment =
++    style.boxSizing === "border-box"
++      ? -Number.parseFloat(style.borderTopWidth) - Number.parseFloat(style.borderBottomWidth)
++      : Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
++  const paddingHeight = Number.parseFloat(style.height) + adjustment;
++  // Restore the fractional padding-box height while retaining native scrollbar exclusion.
++  return Number.isFinite(paddingHeight)
++    ? offsetParent.clientHeight + paddingHeight - Math.round(paddingHeight)
++    : offsetParent.clientHeight;
++}
++
++async function tooltipInsets(position: ComputePositionReturn, overlay: HTMLDivElement) {
++  const height = await containingHeight(overlay);
++  return {
++    // React Aria floors the primary CSS edge, and anchors a top tooltip by bottom.
++    top: position.placement === "top" ? undefined : Math.floor(position.y),
++    bottom:
++      position.placement === "top"
++        ? Math.floor(height - position.y - overlay.offsetHeight)
++        : undefined,
++    overflow:
++      overlay.scrollWidth > overlay.clientWidth || overlay.scrollHeight > overlay.clientHeight
++        ? ("auto" as const)
++        : ("visible" as const),
++  };
++}
++
++/** Retain source layout metrics while keeping the board's collision constraints. */
++export async function computeBoardTooltipLayout(
 +  target: Element,
 +  overlay: HTMLDivElement,
 +  constraints: { boundary: Element[]; widthCap: number },
 +  isCurrent: () => boolean,
-+): Promise<TooltipPosition> {
++): Promise<BoardTooltipPosition> {
 +  const collision = { boundary: constraints.boundary, padding: 12 };
 +  let anchor = "";
 +  overlay.style.removeProperty("max-width");
@@ -15530,6 +15509,10 @@ index 0000000000000000000000000000000000000000..b386b54f64458111fd8152a45f594a83
 +  const position = await computePosition(target, overlay, {
 +    placement: "top",
 +    strategy: "absolute",
++    platform: {
++      ...platform,
++      getDimensions: () => ({ width: overlay.offsetWidth, height: overlay.offsetHeight }),
++    },
 +    middleware: [
 +      offset(3),
 +      flip({ ...collision, crossAxis: false }),
@@ -15553,8 +15536,23 @@ index 0000000000000000000000000000000000000000..b386b54f64458111fd8152a45f594a83
 +      },
 +    ],
 +  });
-+  return { x: position.x, y: position.y, placement: position.placement, anchor };
++  return {
++    x: position.x,
++    placement: position.placement,
++    anchor,
++    ...(await tooltipInsets(position, overlay)),
++  };
 +}
+diff --git a/packages/react/src/features/inflight/lib/board-tooltip-position.ts b/packages/react/src/features/inflight/lib/board-tooltip-position.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7bc756a6dc2a795e420553e8d11e57e7b7783595
+--- /dev/null
++++ b/packages/react/src/features/inflight/lib/board-tooltip-position.ts
+@@ -0,0 +1,68 @@
++import { autoUpdate, getOverflowAncestors } from "@floating-ui/dom";
++import { type RefObject, useLayoutEffect, useState } from "react";
++import { type BoardTooltipPosition, computeBoardTooltipLayout } from "./board-tooltip-layout.js";
++import { useBoardOverlayBoundary } from "./context.js";
 +
 +/** Use a single DOM positioner that converts the host offset-parent coordinates correctly. */
 +export function useBoardTooltipPosition(
@@ -15563,7 +15561,7 @@ index 0000000000000000000000000000000000000000..b386b54f64458111fd8152a45f594a83
 +  overlayRef: RefObject<HTMLDivElement | null>,
 +) {
 +  const { boundaryElement } = useBoardOverlayBoundary();
-+  const [position, setPosition] = useState<TooltipPosition | null>(null);
++  const [position, setPosition] = useState<BoardTooltipPosition | null>(null);
 +
 +  useLayoutEffect(() => {
 +    const target = targetRef.current;
@@ -15588,7 +15586,7 @@ index 0000000000000000000000000000000000000000..b386b54f64458111fd8152a45f594a83
 +      const generation = ++sequence;
 +      const isCurrent = () => active && generation === sequence;
 +      try {
-+        const next = await computeBoardTooltipPosition(
++        const next = await computeBoardTooltipLayout(
 +          target,
 +          overlay,
 +          { boundary, widthCap },
