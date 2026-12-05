@@ -1,0 +1,100 @@
+@scope (.inflight-board) {:scope .key-row {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline-strong);
+}
+:scope .key-sw {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 22px;
+}
+:scope .key-meaning {
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+:scope .ksw-bar {
+  width: 40px;
+  height: 18px;
+  border-radius: 6px;
+}
+:scope .ksw-bar.failed {
+  box-shadow: inset 0 0 0 1px rgba(239, 91, 96, 0.5);
+}
+:scope .ksw-bar.cancelled {
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+:scope .ksw-proj {
+  width: 40px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px dashed color-mix(in srgb, currentColor 65%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+:scope .ksw-marker {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+:scope .ksw-marker.marker-opened {
+  width: 6px;
+  height: 6px;
+  background: var(--text-3);
+}
+:scope .ksw-marker.marker-enqueued {
+  box-shadow: inset 0 0 0 2px var(--queue);
+}
+:scope .ksw-marker.marker-ejected {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+:scope .ksw-marker.marker-merged {
+  background: var(--pr-merged);
+}
+:scope .ksw-marker.marker-deployed {
+  background: var(--ship);
+  border-radius: 50%;
+  transform: none;
+}
+.ksw-marker.marker-commit,
+.ksw-marker.marker-gate,
+:scope .ksw-marker.marker-push {
+  width: 3px;
+  height: 10px;
+  border-radius: 2px;
+  transform: none;
+  background: var(--text-2);
+}
+:scope .ksw-marker.failed {
+  background: var(--danger);
+}
+:scope .ksw-line {
+  width: 40px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text-2);
+}
+:scope .ksw-local {
+  width: 30px;
+  height: 7px;
+  border-radius: 4px;
+  background: #44444d;
+}
+:scope .ksw-local.failed {
+  background: rgba(239, 91, 96, 0.7);
+}
+:scope .ksw-deploy {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ship) 18%, transparent);
+  color: var(--ship);
+}
+}
