@@ -115,13 +115,15 @@ export function FreshnessStamp({ fresh, now }: { fresh: Freshness; now: number }
     <Hint
       className={`tb-stamp num${hasText(problem) ? " tb-behind" : ""}`}
       content={
-        <Tip
-          title={hasText(problem) ? "Some data is behind" : "Everything is current"}
-          list={fresh.problems.map((p) => (
-            <div key={p}>{p}</div>
-          ))}
-          facts={fresh.sources}
-        />
+        <div className="freshness-tip">
+          <Tip
+            title={hasText(problem) ? "Some data is behind" : "Everything is current"}
+            list={fresh.problems.map((p) => (
+              <div key={p}>{p}</div>
+            ))}
+            facts={fresh.sources}
+          />
+        </div>
       }
     >
       {problem ?? `as of ${formatClock(now)}`}

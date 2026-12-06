@@ -80,6 +80,9 @@
   color: var(--attention);
   font-weight: 560;
 }
+.inflight-board .freshness-tip .tip-facts {
+  column-gap: 12px;
+}
 .inflight-board .tb-strong {
   color: var(--text);
   font-weight: 620;

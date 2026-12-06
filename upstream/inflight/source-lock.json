@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "a2a224ae8f09d6ab5a8c153267c4f89b5647fe4499a9a88940a5a555cf2a7766",
+  "patchSha256": "4f6e5258b1834dd5d58fc13f33fb1e18da5a59915d54242746ce005e42e4a0f1",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -518,7 +518,7 @@
       "target": "packages/react/src/features/inflight/components/Text.tsx",
       "source": "src/components/Text.tsx",
       "blob": "00d72553f12501b9b5cd67530620c645617d3e52",
-      "sha256": "aef1a2acf54b6f532b6c2d4166a8e9b615ada93203e94e9ce09a9cf8f89f71e5"
+      "sha256": "586712da34575d1bc24c2aaced70f35f22ae67a30465920602e0b497e56d5d6c"
     },
     {
       "target": "packages/react/src/features/inflight/components/Timeline.tsx",
@@ -554,7 +554,7 @@
       "target": "packages/react/src/features/inflight/components/TopBarStats.tsx",
       "source": "src/components/TopBarStats.tsx",
       "blob": "f5dad8d1e73db7a3792f9587ea102ad59f92a632",
-      "sha256": "5e5930b26e7603278d026249846b072eaa277bd72a03c7b5aa9e38c8d77a61ca"
+      "sha256": "3446feca2a91725846fe8804b2a643f4704ebef8226a4544a1d4f3cd9509241a"
     },
     {
       "target": "packages/react/src/features/inflight/components/TopBarSummary.tsx",
@@ -671,10 +671,16 @@
       "sha256": "0bc482d809708443a04f8508453ea90b4171fa2a76179ce107692998782ba400"
     },
     {
+      "target": "packages/react/src/features/inflight/lib/board-tooltip-layout.ts",
+      "source": null,
+      "blob": null,
+      "sha256": "48e873d6ce7a94c18633574327a5dd37f64ab4e363c148910953bc25495c9a6a"
+    },
+    {
       "target": "packages/react/src/features/inflight/lib/board-tooltip-position.ts",
       "source": null,
       "blob": null,
-      "sha256": "173226a34f206645608b27b0e766a09e65c6dfe56ab4cb9e6caf77575e5d774b"
+      "sha256": "f2e49405959bd5705057c1dcdff1c04593da985e4dadf57da0afd19cd4fee9fb"
     },
     {
       "target": "packages/react/src/features/inflight/lib/board-viewport.ts",
@@ -716,7 +722,7 @@
       "target": "packages/react/src/features/inflight/lib/freshness.ts",
       "source": "src/lib/freshness.ts",
       "blob": "15b302f5b4c3019681b88b730cdfdaf966eebc02",
-      "sha256": "64926d60dc34a9646742269240151a1309bec5984e2441cddb686d5a48dcaa3c"
+      "sha256": "aefff5dfcd21e0a3c3b23cf6af0337b8c01fe9edb405b52674a8ea6b6c0b94c1"
     },
     {
       "target": "packages/react/src/features/inflight/lib/images.ts",
@@ -848,7 +854,7 @@
       "target": "packages/react/styles/inflight/components/TopBar.css",
       "source": "src/components/TopBar.css",
       "blob": "46b8c2d55cee4e08b719a199e651c7bfa5e12b89",
-      "sha256": "37ecab8ff9998ab0561aa06a7da198d66978accfe466d411360a9a044a459687"
+      "sha256": "b91adc5279b62e0e285bfe2f6d1001b23902ec7d248990ed96a202956974bbdb"
     },
     {
       "target": "packages/react/styles/inflight/components/Track.css",
