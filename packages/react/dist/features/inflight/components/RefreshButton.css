@@ -1,0 +1,38 @@
+@scope (.inflight-board) {:scope .refresh-tip {
+  min-width: 400px;
+}
+:scope .refresh-steps {
+  display: grid;
+  grid-template-columns: 16px max-content 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+}
+:scope .refresh-step {
+  display: contents;
+}
+:scope .refresh-icon {
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+:scope .s-done .refresh-icon {
+  color: var(--pr-open);
+}
+.s-failed .refresh-icon,
+:scope .s-failed .refresh-name {
+  color: var(--danger);
+}
+:scope .s-running .refresh-name {
+  color: var(--text);
+}
+:scope .refresh-name {
+  color: var(--text-2);
+}
+:scope .refresh-detail {
+  color: var(--text-3);
+}
+:scope .refresh-time {
+  color: var(--text-2);
+  text-align: right;
+}
+}

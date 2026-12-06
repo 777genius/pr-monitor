@@ -1,0 +1,1 @@
+{"version":3,"file":"board-inventory.d.ts","sourceRoot":"","sources":["../../../../src/features/github-pull-requests/adapters/board-inventory.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,YAAY,EAAE,UAAU,EAAE,MAAM,oBAAoB,CAAC;AAyEnE,wBAAsB,aAAa,CACjC,OAAO,EAAE,YAAY,EACrB,KAAK,EAAE,UAAU,EACjB,MAAM,EAAE,SAAS,MAAM,EAAE,EACzB,OAAO,EAAE,OAAO,GACf,OAAO,CAAC,IAAI,CAAC,CAiDf"}
