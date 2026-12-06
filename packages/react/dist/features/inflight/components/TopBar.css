@@ -1,0 +1,151 @@
+@scope (.inflight-board) {:scope .topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--header);
+  padding: 0 12px;
+}
+
+/* Flat: each block is a tint of the board's surface, no outline. */
+:scope .tb-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+:scope .tb-block > svg {
+  flex: none;
+}
+:scope .tb-n {
+  font-size: 17px;
+  font-weight: 680;
+}
+:scope .tb-label {
+  font-weight: 620;
+}
+:scope .tb-sub {
+  color: var(--text-3);
+  font-size: 13px;
+}
+:scope .tb-needs {
+  color: var(--attention);
+}
+:scope .tb-needs .tb-label {
+  color: var(--text);
+}
+:scope .tb-needs.calm {
+  color: var(--text-4);
+}
+:scope .tb-next {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  /* On a narrow display the last item fades out instead of being cut mid-word. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  color: var(--ship);
+}
+:scope .tb-next .tb-label {
+  color: var(--text);
+  margin-right: 4px;
+}
+:scope .tb-next-item {
+  gap: 6px;
+  color: var(--text-2);
+}
+:scope .tb-at {
+  color: var(--text-3);
+  font-weight: 500;
+}
+:scope .tb-landed .tb-n {
+  color: var(--ship);
+}
+:scope .tb-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+:scope .tb-stamp {
+  padding: 0 6px;
+  color: var(--text-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+:scope .tb-behind {
+  color: var(--attention);
+  font-weight: 560;
+}
+:scope .freshness-tip .tip-facts {
+  column-gap: 12px;
+}
+:scope .tb-strong {
+  color: var(--text);
+  font-weight: 620;
+}
+
+/* Last day's PR time as one thin bar, each stage its share. */
+:scope .tb-split {
+  gap: 10px;
+}
+:scope .split-bar {
+  display: flex;
+  gap: 2px;
+  width: 72px;
+  height: 6px;
+}
+:scope .split-bar > span {
+  min-width: 3px;
+  border-radius: 3px;
+}
+:scope .split-row {
+  display: grid;
+  grid-template-columns: 10px 1fr auto 40px;
+  align-items: center;
+  gap: 10px;
+}
+:scope .split-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.split-val,
+:scope .split-pct {
+  text-align: right;
+  color: var(--text-2);
+}
+:scope .split-pct {
+  color: var(--text-3);
+}
+:scope .acc-block {
+  display: grid;
+  gap: 6px;
+}
+:scope .acc-block + .acc-block {
+  margin-top: 6px;
+}
+
+:scope .display-pop {
+  min-width: 280px;
+}
+:scope .display-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+/* How far off "next live" times have been, right beside them. */
+:scope .tb-accuracy {
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  cursor: default;
+}
+}
