@@ -23,6 +23,26 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .node-version
+      - name: Keep Windows temporary fixtures on the checkout volume
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { appendFileSync, realpathSync, statSync } from "node:fs";
+          import { parse, relative, sep } from "node:path";
+
+          const workspace = realpathSync(process.env.GITHUB_WORKSPACE);
+          const runnerTemp = realpathSync(process.env.RUNNER_TEMP);
+          assert.ok(statSync(runnerTemp).isDirectory(), "Runner temp must be an existing directory.");
+          assert.equal(parse(runnerTemp).root.toLowerCase(), parse(workspace).root.toLowerCase(),
+            "Runner temp must use the checkout volume.");
+          const toTemp = relative(workspace, runnerTemp);
+          assert.ok(toTemp === ".." || toTemp.startsWith(`..${sep}`),
+            "Runner temp must remain outside the checkout.");
+          appendFileSync(process.env.GITHUB_ENV, `TMP=${runnerTemp}\nTEMP=${runnerTemp}\n`);
+          console.log(`Windows temporary fixtures: ${runnerTemp}`);
+          NODE
       - run: npm install --global pnpm@11.25.0 --ignore-scripts
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm check
