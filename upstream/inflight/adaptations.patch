@@ -13167,7 +13167,7 @@ index 0000000000000000000000000000000000000000..f0c14c3c1845d3cb923a6af080a25f6c
 +  );
 +}
 diff --git a/packages/react/src/features/inflight/components/TopBarStats.tsx b/packages/react/src/features/inflight/components/TopBarStats.tsx
-index f5dad8d1e73db7a3792f9587ea102ad59f92a632..f9ac090e58e8b012a1efb1cde6da1b1f5b9a2f04 100644
+index f5dad8d1e73db7a3792f9587ea102ad59f92a632..251f56546be922729bb41ddb50f246f798ed5bc0 100644
 --- a/packages/react/src/features/inflight/components/TopBarStats.tsx
 +++ b/packages/react/src/features/inflight/components/TopBarStats.tsx
 @@ -1,17 +1,20 @@
@@ -13239,7 +13239,7 @@ index f5dad8d1e73db7a3792f9587ea102ad59f92a632..f9ac090e58e8b012a1efb1cde6da1b1f
      </Hint>
    );
  }
-@@ -102,8 +113,16 @@ export function FreshnessStamp({ fresh, now }: { fresh: Freshness; now: number }
+@@ -102,8 +113,18 @@ export function FreshnessStamp({ fresh, now }: { fresh: Freshness; now: number }
    const problem = fresh.problems[0];
    return (
      <Hint
@@ -13247,13 +13247,15 @@ index f5dad8d1e73db7a3792f9587ea102ad59f92a632..f9ac090e58e8b012a1efb1cde6da1b1f
 -      content={<Tip title={problem ? "Some data is behind" : "Everything is current"} list={fresh.problems.map((p) => <div key={p}>{p}</div>)} facts={fresh.sources} />}
 +      className={`tb-stamp num${hasText(problem) ? " tb-behind" : ""}`}
 +      content={
-+        <Tip
-+          title={hasText(problem) ? "Some data is behind" : "Everything is current"}
-+          list={fresh.problems.map((p) => (
-+            <div key={p}>{p}</div>
-+          ))}
-+          facts={fresh.sources}
-+        />
++        <div className="freshness-tip">
++          <Tip
++            title={hasText(problem) ? "Some data is behind" : "Everything is current"}
++            list={fresh.problems.map((p) => (
++              <div key={p}>{p}</div>
++            ))}
++            facts={fresh.sources}
++          />
++        </div>
 +      }
      >
        {problem ?? `as of ${formatClock(now)}`}
@@ -16042,7 +16044,7 @@ index 0000000000000000000000000000000000000000..d3162867fdaa8785d7f2abe82355095b
 +export { buildFlow, estimateEnd, progressOf, remainingFor, typicalOf } from "@pr-monitor/core";
 +export type { Estimate, Flow, FlowEdge, FlowNode, NodeStatus, Progress } from "@pr-monitor/core";
 diff --git a/packages/react/src/features/inflight/lib/freshness.ts b/packages/react/src/features/inflight/lib/freshness.ts
-index 15b302f5b4c3019681b88b730cdfdaf966eebc02..383663b37980ab6bdcba70e7367e15805cd17883 100644
+index 15b302f5b4c3019681b88b730cdfdaf966eebc02..5533b6b42bd90468e0326659de3dfb3e6b2ba614 100644
 --- a/packages/react/src/features/inflight/lib/freshness.ts
 +++ b/packages/react/src/features/inflight/lib/freshness.ts
 @@ -1,61 +1,53 @@
@@ -16147,7 +16149,7 @@ index 15b302f5b4c3019681b88b730cdfdaf966eebc02..383663b37980ab6bdcba70e7367e1580
        ["GitHub", ago(githubAt, wall)],
 -      ["Agents on the Mac", ago(localAt, wall)],
 -      ["Server connection", stream ? (stream.connected ? (stream.lastHeardAt ? ago(stream.lastHeardAt, wall) : "connected") : "reconnecting") : "demo, not live"],
-+      ["Agents on this device", ago(localAt, wall)],
++      ["Local agents", ago(localAt, wall)],
 +      [
 +        "Desktop updates",
 +        stream
@@ -16156,7 +16158,7 @@ index 15b302f5b4c3019681b88b730cdfdaf966eebc02..383663b37980ab6bdcba70e7367e1580
 +              ? ago(stream.lastHeardAt, wall)
 +              : "connected"
 +            : "reconnecting"
-+          : "host-managed",
++          : "managed locally",
 +      ],
      ],
    };
@@ -18349,7 +18351,7 @@ index cf6c8b6249e3d988b8bad997d0d2ca3202ce348d..d7f8772d33c81d96f56a43b93cc368f2
    grid-template-columns: 14px minmax(0, 1fr) auto;
    align-items: center;
 diff --git a/packages/react/styles/inflight/components/TopBar.css b/packages/react/styles/inflight/components/TopBar.css
-index 46b8c2d55cee4e08b719a199e651c7bfa5e12b89..5c0c4128f80cd1bd45d5c8aa1915b8e659a64d9f 100644
+index 46b8c2d55cee4e08b719a199e651c7bfa5e12b89..64e62d4dfca0ddd835ca6791f4ed6611843122ba 100644
 --- a/packages/react/styles/inflight/components/TopBar.css
 +++ b/packages/react/styles/inflight/components/TopBar.css
 @@ -1,4 +1,4 @@
@@ -18406,7 +18408,7 @@ index 46b8c2d55cee4e08b719a199e651c7bfa5e12b89..5c0c4128f80cd1bd45d5c8aa1915b8e6
    flex: 1;
    min-width: 0;
    overflow: hidden;
-@@ -49,87 +49,87 @@
+@@ -49,87 +49,90 @@
    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
    color: var(--ship);
  }
@@ -18449,6 +18451,9 @@ index 46b8c2d55cee4e08b719a199e651c7bfa5e12b89..5c0c4128f80cd1bd45d5c8aa1915b8e6
    font-weight: 560;
  }
 -.tb-strong {
++.inflight-board .freshness-tip .tip-facts {
++  column-gap: 12px;
++}
 +.inflight-board .tb-strong {
    color: var(--text);
    font-weight: 620;
@@ -18513,7 +18518,7 @@ index 46b8c2d55cee4e08b719a199e651c7bfa5e12b89..5c0c4128f80cd1bd45d5c8aa1915b8e6
    display: flex;
    align-items: center;
    justify-content: space-between;
-@@ -138,7 +138,7 @@
+@@ -138,7 +141,7 @@
  }
  
  /* How far off "next live" times have been, right beside them. */

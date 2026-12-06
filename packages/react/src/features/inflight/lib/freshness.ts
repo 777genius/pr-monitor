@@ -67,7 +67,7 @@ export function freshness(
     problems,
     sources: [
       ["GitHub", ago(githubAt, wall)],
-      ["Agents on this device", ago(localAt, wall)],
+      ["Local agents", ago(localAt, wall)],
       [
         "Desktop updates",
         stream
@@ -76,7 +76,7 @@ export function freshness(
               ? ago(stream.lastHeardAt, wall)
               : "connected"
             : "reconnecting"
-          : "host-managed",
+          : "managed locally",
       ],
     ],
   };

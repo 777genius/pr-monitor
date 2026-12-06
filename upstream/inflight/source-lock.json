@@ -2,7 +2,7 @@
   "schema": 1,
   "sourceRepository": "https://github.com/theexperiencecompany/inflight",
   "sourceRef": "55f9859add5a5e968b5af95940d7ab7524abef64",
-  "patchSha256": "22809414f8d5a8c106f4bae276db86045561c9d529f8697fd09126e1e620d491",
+  "patchSha256": "4f6e5258b1834dd5d58fc13f33fb1e18da5a59915d54242746ce005e42e4a0f1",
   "files": [
     {
       "target": "packages/core/src/features/pull-request-lifecycle/application/inflight/calibration-projection.ts",
@@ -554,7 +554,7 @@
       "target": "packages/react/src/features/inflight/components/TopBarStats.tsx",
       "source": "src/components/TopBarStats.tsx",
       "blob": "f5dad8d1e73db7a3792f9587ea102ad59f92a632",
-      "sha256": "5e5930b26e7603278d026249846b072eaa277bd72a03c7b5aa9e38c8d77a61ca"
+      "sha256": "3446feca2a91725846fe8804b2a643f4704ebef8226a4544a1d4f3cd9509241a"
     },
     {
       "target": "packages/react/src/features/inflight/components/TopBarSummary.tsx",
@@ -722,7 +722,7 @@
       "target": "packages/react/src/features/inflight/lib/freshness.ts",
       "source": "src/lib/freshness.ts",
       "blob": "15b302f5b4c3019681b88b730cdfdaf966eebc02",
-      "sha256": "64926d60dc34a9646742269240151a1309bec5984e2441cddb686d5a48dcaa3c"
+      "sha256": "aefff5dfcd21e0a3c3b23cf6af0337b8c01fe9edb405b52674a8ea6b6c0b94c1"
     },
     {
       "target": "packages/react/src/features/inflight/lib/images.ts",
@@ -854,7 +854,7 @@
       "target": "packages/react/styles/inflight/components/TopBar.css",
       "source": "src/components/TopBar.css",
       "blob": "46b8c2d55cee4e08b719a199e651c7bfa5e12b89",
-      "sha256": "37ecab8ff9998ab0561aa06a7da198d66978accfe466d411360a9a044a459687"
+      "sha256": "b91adc5279b62e0e285bfe2f6d1001b23902ec7d248990ed96a202956974bbdb"
     },
     {
       "target": "packages/react/styles/inflight/components/Track.css",
